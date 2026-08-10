@@ -1,0 +1,259 @@
+enum InspectionItemType {
+  simpleOkNg, // 단순 OK/NG + 사진 (예: 외관검사)
+  checklistTable, // 항목별 위치/결과 테이블 (예: Mark, Cover, Door, Label)
+  measurement, // 탭(PM1/PM2/PM3) 별 포인트 측정값 입력 + Spec 판정 (예: Heater Block, Clamp Ring)
+  photoLog, // 사진 슬롯 기록 (예: 정비 사진)
+  dataTable, // PM1/PM2/PM3 등 다중 컬럼 표 (OK/NG, 숫자 Spec, S/N 대조 등 범용)
+}
+
+/// dataTable 항목의 셀 입력 방식
+enum CellKind {
+  okNg, // OK / NG 2단 토글
+  number, // 숫자 입력 + Spec 상하한 판정
+  text, // 자유 텍스트 (S/N, 모델명 등 대조 확인용)
+}
+
+String cellKindToStr(CellKind k) => k.toString().split('.').last;
+CellKind cellKindFromStr(String s) =>
+    CellKind.values.firstWhere((e) => cellKindToStr(e) == s, orElse: () => CellKind.okNg);
+
+/// dataTable 한 행의 템플릿 (예: "EFEM" 행, Spec "정 위치")
+class TableRowTemplate {
+  final String label; // Check Point 명
+  final String specText; // Spec 표시 텍스트 (예: "정 위치", "15.8±0.05mm")
+  final CellKind cellKind;
+  final double? specMin; // number 셀일 때 하한
+  final double? specMax; // number 셀일 때 상한
+  final String unit; // number 셀 단위
+
+  TableRowTemplate({
+    required this.label,
+    this.specText = '',
+    this.cellKind = CellKind.okNg,
+    this.specMin,
+    this.specMax,
+    this.unit = '',
+  });
+
+  Map<String, dynamic> toJson() => {
+    'label': label,
+    'specText': specText,
+    'cellKind': cellKindToStr(cellKind),
+    'specMin': specMin,
+    'specMax': specMax,
+    'unit': unit,
+  };
+
+  factory TableRowTemplate.fromJson(Map<dynamic, dynamic> j) => TableRowTemplate(
+    label: j['label'] as String,
+    specText: j['specText'] as String? ?? '',
+    cellKind: cellKindFromStr(j['cellKind'] as String? ?? 'okNg'),
+    specMin: (j['specMin'] as num?)?.toDouble(),
+    specMax: (j['specMax'] as num?)?.toDouble(),
+    unit: j['unit'] as String? ?? '',
+  );
+}
+
+String itemTypeToStr(InspectionItemType t) => t.toString().split('.').last;
+
+InspectionItemType itemTypeFromStr(String s) =>
+    InspectionItemType.values.firstWhere(
+      (e) => itemTypeToStr(e) == s,
+      orElse: () => InspectionItemType.simpleOkNg,
+    );
+
+/// 체크리스트 테이블의 행 템플릿 (예: Chamber Module / Main Module ...)
+class ChecklistRowTemplate {
+  final String name; // Check Item 명
+  final String location; // 위치 (참고 텍스트, 예: "정면, 후면")
+
+  ChecklistRowTemplate({required this.name, this.location = ''});
+
+  Map<String, dynamic> toJson() => {'name': name, 'location': location};
+
+  factory ChecklistRowTemplate.fromJson(Map<dynamic, dynamic> j) =>
+      ChecklistRowTemplate(
+        name: j['name'] as String,
+        location: j['location'] as String? ?? '',
+      );
+}
+
+/// 측정 탭 템플릿 (예: PM1 / PM2 / PM3)
+class MeasurementTabTemplate {
+  final String tabName; // PM1, PM2, PM3
+  final int pointCount; // 측정 포인트 개수 (①~⑧ 등)
+  final double specMin;
+  final double specMax;
+  final String unit; // mm, rpm 등
+  final String specLabel; // 화면 표시용 (예: "Spec : 15.8mm(0/-0.05)")
+
+  MeasurementTabTemplate({
+    required this.tabName,
+    required this.pointCount,
+    required this.specMin,
+    required this.specMax,
+    this.unit = 'mm',
+    this.specLabel = '',
+  });
+
+  Map<String, dynamic> toJson() => {
+    'tabName': tabName,
+    'pointCount': pointCount,
+    'specMin': specMin,
+    'specMax': specMax,
+    'unit': unit,
+    'specLabel': specLabel,
+  };
+
+  factory MeasurementTabTemplate.fromJson(Map<dynamic, dynamic> j) =>
+      MeasurementTabTemplate(
+        tabName: j['tabName'] as String,
+        pointCount: (j['pointCount'] as num).toInt(),
+        specMin: (j['specMin'] as num).toDouble(),
+        specMax: (j['specMax'] as num).toDouble(),
+        unit: j['unit'] as String? ?? 'mm',
+        specLabel: j['specLabel'] as String? ?? '',
+      );
+}
+
+/// 검사 항목 템플릿 (설비군별 검사 시트를 구성하는 단위)
+class InspectionItemTemplate {
+  final String id;
+  final int order; // 표시 순서
+  final String title; // 예: "1.1 Slider 외관 확인 (OK / NG)"
+  final String shortTitle; // 목록에 표시할 짧은 이름 (예: "장비 외관")
+  final InspectionItemType type;
+  final String description; // 검사 방법 설명
+  final List<String> ngReasons; // 단순 OK/NG용 NG 사유 목록
+  final List<ChecklistRowTemplate> checklistRows; // checklistTable용
+  final List<MeasurementTabTemplate> measurementTabs; // measurement용
+  final List<String> photoSlotLabels; // photoLog / simpleOkNg 참고 사진 라벨
+  final List<String> referenceImageUrls; // 참고(모범) 사진 URL
+  final List<String> tableColumns; // dataTable용 컬럼명 (예: [PM1, PM2, PM3])
+  final List<TableRowTemplate> tableRows; // dataTable용 행 정의
+
+  InspectionItemTemplate({
+    required this.id,
+    required this.order,
+    required this.title,
+    required this.shortTitle,
+    required this.type,
+    this.description = '',
+    this.ngReasons = const [],
+    this.checklistRows = const [],
+    this.measurementTabs = const [],
+    this.photoSlotLabels = const [],
+    this.referenceImageUrls = const [],
+    this.tableColumns = const [],
+    this.tableRows = const [],
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'order': order,
+    'title': title,
+    'shortTitle': shortTitle,
+    'type': itemTypeToStr(type),
+    'description': description,
+    'ngReasons': ngReasons,
+    'checklistRows': checklistRows.map((e) => e.toJson()).toList(),
+    'measurementTabs': measurementTabs.map((e) => e.toJson()).toList(),
+    'photoSlotLabels': photoSlotLabels,
+    'referenceImageUrls': referenceImageUrls,
+    'tableColumns': tableColumns,
+    'tableRows': tableRows.map((e) => e.toJson()).toList(),
+  };
+
+  factory InspectionItemTemplate.fromJson(
+    Map<dynamic, dynamic> j,
+  ) => InspectionItemTemplate(
+    id: j['id'] as String,
+    order: (j['order'] as num).toInt(),
+    title: j['title'] as String,
+    shortTitle: j['shortTitle'] as String? ?? j['title'] as String,
+    type: itemTypeFromStr(j['type'] as String),
+    description: j['description'] as String? ?? '',
+    ngReasons:
+        (j['ngReasons'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    checklistRows:
+        (j['checklistRows'] as List?)
+            ?.map(
+              (e) => ChecklistRowTemplate.fromJson(
+                Map<dynamic, dynamic>.from(e as Map),
+              ),
+            )
+            .toList() ??
+        [],
+    measurementTabs:
+        (j['measurementTabs'] as List?)
+            ?.map(
+              (e) => MeasurementTabTemplate.fromJson(
+                Map<dynamic, dynamic>.from(e as Map),
+              ),
+            )
+            .toList() ??
+        [],
+    photoSlotLabels:
+        (j['photoSlotLabels'] as List?)?.map((e) => e.toString()).toList() ??
+        [],
+    referenceImageUrls:
+        (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
+        [],
+    tableColumns:
+        (j['tableColumns'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    tableRows:
+        (j['tableRows'] as List?)
+            ?.map(
+              (e) => TableRowTemplate.fromJson(
+                Map<dynamic, dynamic>.from(e as Map),
+              ),
+            )
+            .toList() ??
+        [],
+  );
+}
+
+/// 설비군(+고객사)에 매핑된 검사 양식(체크시트) 세트.
+///
+/// 실무에서는 "설비군" 폴더 안에 "고객사"별 하위 폴더로 양식을 관리한다.
+/// 즉 양식의 실제 키는 (groupId, customerId) 조합이며, customerId가 null/빈 값이면
+/// 해당 설비군의 "공통/기본" 양식(고객사별 하위 폴더가 없을 때 사용하는 기본값)이다.
+/// 사이트(라인)는 양식 내용에는 영향을 주지 않고 설비 호기 조직화 용도로만 쓰인다.
+class InspectionTemplateSet {
+  final String id;
+  final String groupId; // EquipGroup.id
+  final String? customerId; // null이면 해당 설비군의 공통/기본 양식
+  final String name; // 양식 이름 예: "Load Lock Robot 검수 양식"
+  final List<InspectionItemTemplate> items;
+
+  InspectionTemplateSet({
+    required this.id,
+    required this.groupId,
+    this.customerId,
+    required this.name,
+    required this.items,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'groupId': groupId,
+    'customerId': customerId,
+    'name': name,
+    'items': items.map((e) => e.toJson()).toList(),
+  };
+
+  factory InspectionTemplateSet.fromJson(Map<dynamic, dynamic> j) =>
+      InspectionTemplateSet(
+        id: j['id'] as String,
+        groupId: j['groupId'] as String,
+        customerId: j['customerId'] as String?,
+        name: j['name'] as String,
+        items: (j['items'] as List)
+            .map(
+              (e) => InspectionItemTemplate.fromJson(
+                Map<dynamic, dynamic>.from(e as Map),
+              ),
+            )
+            .toList(),
+      );
+}

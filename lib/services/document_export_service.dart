@@ -1,0 +1,572 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
+import 'dart:io';
+
+import '../models/inspection_result.dart';
+import '../models/inspection_item_template.dart';
+import 'docx_builder.dart';
+
+class DocumentExportService {
+  static String _fileBaseName(InspectionSession s) {
+    final date = DateFormat(
+      'yyyyMMdd_HHmm',
+    ).format(s.completedAt ?? s.startedAt);
+    return '검수결과_${s.equipSerial}_$date';
+  }
+
+  // ============================= PDF =============================
+  static Future<Uint8List> buildPdfBytes(InspectionSession session) async {
+    final doc = pw.Document();
+    final fontData = await PdfGoogleFonts.notoSansKRRegular();
+    final fontBold = await PdfGoogleFonts.notoSansKRBold();
+
+    final okColor = PdfColor.fromHex('#28A745');
+    final ngColor = PdfColor.fromHex('#DC3545');
+    final primaryColor = PdfColor.fromHex('#1B365D');
+
+    pw.Widget statusBadge(String label, PdfColor color) => pw.Container(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: pw.BoxDecoration(
+        color: color,
+        borderRadius: pw.BorderRadius.circular(4),
+      ),
+      child: pw.Text(
+        label,
+        style: pw.TextStyle(
+          color: PdfColors.white,
+          fontSize: 9,
+          font: fontBold,
+        ),
+      ),
+    );
+
+    List<pw.Widget> buildItemBlock(InspectionItemResult item, int index) {
+      final type = itemTypeFromStr(item.typeStr);
+      final widgets = <pw.Widget>[];
+      widgets.add(
+        pw.Container(
+          margin: const pw.EdgeInsets.only(top: 14, bottom: 6),
+          padding: const pw.EdgeInsets.symmetric(vertical: 6),
+          decoration: const pw.BoxDecoration(
+            border: pw.Border(
+              bottom: pw.BorderSide(color: PdfColors.grey400, width: 0.7),
+            ),
+          ),
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                '${index + 1}. ${item.title}',
+                style: pw.TextStyle(
+                  font: fontBold,
+                  fontSize: 12,
+                  color: primaryColor,
+                ),
+              ),
+              item.hasNg
+                  ? statusBadge('NG', ngColor)
+                  : statusBadge('OK', okColor),
+            ],
+          ),
+        ),
+      );
+
+      switch (type) {
+        case InspectionItemType.simpleOkNg:
+          widgets.add(
+            pw.Text(
+              '판정 결과 : ${item.overallResult == JudgeResult.ok ? 'OK' : (item.overallResult == JudgeResult.ng ? 'NG' : '-')}',
+              style: pw.TextStyle(font: fontData, fontSize: 10),
+            ),
+          );
+          if (item.overallResult == JudgeResult.ng) {
+            widgets.add(pw.SizedBox(height: 3));
+            widgets.add(
+              pw.Text(
+                'NG 사유 : ${item.ngCauses.join(", ")}',
+                style: pw.TextStyle(
+                  font: fontData,
+                  fontSize: 10,
+                  color: ngColor,
+                ),
+              ),
+            );
+            if (item.ngDetail.isNotEmpty) {
+              widgets.add(
+                pw.Text(
+                  '상세 내용 : ${item.ngDetail}',
+                  style: pw.TextStyle(font: fontData, fontSize: 10),
+                ),
+              );
+            }
+          }
+          break;
+        case InspectionItemType.checklistTable:
+          widgets.add(
+            pw.Table(
+              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              columnWidths: const {
+                0: pw.FlexColumnWidth(3),
+                1: pw.FlexColumnWidth(2),
+                2: pw.FlexColumnWidth(2),
+              },
+              children: [
+                pw.TableRow(
+                  decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                  children: [
+                    _cell('Check Item', fontBold, isHeader: true),
+                    _cell('위치', fontBold, isHeader: true),
+                    _cell('결과', fontBold, isHeader: true),
+                  ],
+                ),
+                ...item.checklistRows.map(
+                  (r) => pw.TableRow(
+                    children: [
+                      _cell(r.name, fontData),
+                      _cell(r.location, fontData),
+                      _cell(
+                        r.result == JudgeResult.ok
+                            ? 'OK'
+                            : (r.result == JudgeResult.ng ? 'NG' : '-'),
+                        fontData,
+                        color: r.result == JudgeResult.ng
+                            ? ngColor
+                            : (r.result == JudgeResult.ok ? okColor : null),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+          if (item.overallResult == JudgeResult.ng ||
+              item.checklistRows.any((r) => r.result == JudgeResult.ng)) {
+            if (item.ngCauses.isNotEmpty) {
+              widgets.add(pw.SizedBox(height: 4));
+              widgets.add(
+                pw.Text(
+                  'NG 사유 : ${item.ngCauses.join(", ")}',
+                  style: pw.TextStyle(
+                    font: fontData,
+                    fontSize: 10,
+                    color: ngColor,
+                  ),
+                ),
+              );
+            }
+            if (item.ngDetail.isNotEmpty) {
+              widgets.add(
+                pw.Text(
+                  '상세 내용 : ${item.ngDetail}',
+                  style: pw.TextStyle(font: fontData, fontSize: 10),
+                ),
+              );
+            }
+          }
+          break;
+        case InspectionItemType.measurement:
+          for (final tab in item.measurementTabs) {
+            widgets.add(pw.SizedBox(height: 6));
+            widgets.add(
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(
+                    '[${tab.tabName}]  ${tab.specLabel}',
+                    style: pw.TextStyle(font: fontBold, fontSize: 10),
+                  ),
+                  statusBadge(
+                    tab.isComplete ? (tab.isPass ? 'PASS' : 'FAIL') : '미완료',
+                    tab.isComplete
+                        ? (tab.isPass ? okColor : ngColor)
+                        : PdfColors.grey,
+                  ),
+                ],
+              ),
+            );
+            widgets.add(
+              pw.Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: tab.values.asMap().entries.map((e) {
+                  final v = e.value;
+                  final outOfSpec =
+                      v != null && (v < tab.specMin || v > tab.specMax);
+                  return pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(
+                        color: outOfSpec ? ngColor : PdfColors.grey400,
+                        width: 0.6,
+                      ),
+                      borderRadius: pw.BorderRadius.circular(3),
+                    ),
+                    child: pw.Text(
+                      '#${e.key + 1}: ${v?.toStringAsFixed(3) ?? "-"}${tab.unit}',
+                      style: pw.TextStyle(
+                        font: fontData,
+                        fontSize: 9,
+                        color: outOfSpec ? ngColor : PdfColors.black,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            );
+          }
+          break;
+        case InspectionItemType.photoLog:
+          widgets.add(
+            pw.Text(
+              '사진 기록 항목 ${item.photoSlots.length}건',
+              style: pw.TextStyle(font: fontData, fontSize: 10),
+            ),
+          );
+          break;
+        case InspectionItemType.dataTable:
+          final cols = item.tableColumns;
+          widgets.add(
+            pw.Table(
+              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              columnWidths: {
+                0: const pw.FlexColumnWidth(2.4),
+                1: const pw.FlexColumnWidth(1.6),
+                for (var i = 0; i < cols.length; i++)
+                  2 + i: const pw.FlexColumnWidth(1.2),
+              },
+              children: [
+                pw.TableRow(
+                  decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                  children: [
+                    _cell('Check Point', fontBold, isHeader: true),
+                    _cell('Spec', fontBold, isHeader: true),
+                    ...cols.map((c) => _cell(c, fontBold, isHeader: true)),
+                  ],
+                ),
+                ...item.tableRows.map((r) {
+                  return pw.TableRow(
+                    children: [
+                      _cell(r.label, fontData),
+                      _cell(
+                        r.specText.isNotEmpty
+                            ? r.specText
+                            : (r.specMin != null || r.specMax != null
+                                  ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
+                                  : '-'),
+                        fontData,
+                      ),
+                      ...List.generate(cols.length, (ci) {
+                        final cell = ci < r.cells.length
+                            ? r.cells[ci]
+                            : TableCellResult();
+                        String text;
+                        PdfColor? color;
+                        if (r.cellKindStr == 'number') {
+                          text = cell.numberValue?.toStringAsFixed(2) ?? '-';
+                          if (cell.numberValue != null) {
+                            final outOfSpec =
+                                (r.specMin != null &&
+                                    cell.numberValue! < r.specMin!) ||
+                                (r.specMax != null &&
+                                    cell.numberValue! > r.specMax!);
+                            color = outOfSpec ? ngColor : okColor;
+                          }
+                        } else if (r.cellKindStr == 'text') {
+                          text = cell.textValue.isNotEmpty
+                              ? cell.textValue
+                              : '-';
+                        } else {
+                          text = cell.judge == JudgeResult.ok
+                              ? 'OK'
+                              : (cell.judge == JudgeResult.ng ? 'NG' : '-');
+                          color = cell.judge == JudgeResult.ng
+                              ? ngColor
+                              : (cell.judge == JudgeResult.ok
+                                    ? okColor
+                                    : null);
+                        }
+                        return _cell(text, fontData, color: color);
+                      }),
+                    ],
+                  );
+                }),
+              ],
+            ),
+          );
+          if (item.ngCauses.isNotEmpty) {
+            widgets.add(pw.SizedBox(height: 4));
+            widgets.add(
+              pw.Text(
+                'NG 사유 : ${item.ngCauses.join(", ")}',
+                style: pw.TextStyle(
+                  font: fontData,
+                  fontSize: 10,
+                  color: ngColor,
+                ),
+              ),
+            );
+          }
+          if (item.ngDetail.isNotEmpty) {
+            widgets.add(
+              pw.Text(
+                '상세 내용 : ${item.ngDetail}',
+                style: pw.TextStyle(font: fontData, fontSize: 10),
+              ),
+            );
+          }
+          break;
+      }
+
+      // Photos
+      final photos = <MapEntry<String, String>>[];
+      for (final p in item.photoSlots) {
+        if (p.base64Data != null) photos.add(MapEntry(p.label, p.base64Data!));
+      }
+      for (var i = 0; i < item.ngPhotos.length; i++) {
+        photos.add(MapEntry('NG 사진 ${i + 1}', item.ngPhotos[i]));
+      }
+      if (photos.isNotEmpty) {
+        widgets.add(pw.SizedBox(height: 6));
+        widgets.add(
+          pw.Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: photos.map((p) {
+              final bytes = base64Decode(p.value);
+              return pw.Column(
+                children: [
+                  pw.Container(
+                    width: 80,
+                    height: 80,
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(color: PdfColors.grey400),
+                    ),
+                    child: pw.Image(
+                      pw.MemoryImage(bytes),
+                      fit: pw.BoxFit.cover,
+                    ),
+                  ),
+                  pw.SizedBox(height: 2),
+                  pw.SizedBox(
+                    width: 80,
+                    child: pw.Text(
+                      p.key,
+                      textAlign: pw.TextAlign.center,
+                      style: pw.TextStyle(
+                        font: fontData,
+                        fontSize: 7,
+                        color: PdfColors.grey700,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }).toList(),
+          ),
+        );
+      }
+
+      return widgets;
+    }
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        header: (context) => pw.Column(
+          children: [
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  '설비 검수 결과 보고서',
+                  style: pw.TextStyle(
+                    font: fontBold,
+                    fontSize: 18,
+                    color: primaryColor,
+                  ),
+                ),
+                pw.Text(
+                  'Inspection Report',
+                  style: pw.TextStyle(
+                    font: fontData,
+                    fontSize: 10,
+                    color: PdfColors.grey600,
+                  ),
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 10),
+            pw.Divider(color: primaryColor, thickness: 1.4),
+          ],
+        ),
+        footer: (context) => pw.Container(
+          alignment: pw.Alignment.centerRight,
+          margin: const pw.EdgeInsets.only(top: 8),
+          child: pw.Text(
+            '${context.pageNumber} / ${context.pagesCount}',
+            style: pw.TextStyle(
+              font: fontData,
+              fontSize: 9,
+              color: PdfColors.grey600,
+            ),
+          ),
+        ),
+        build: (context) => [
+          pw.Table(
+            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+            columnWidths: const {
+              0: pw.FlexColumnWidth(1.4),
+              1: pw.FlexColumnWidth(2),
+              2: pw.FlexColumnWidth(1.4),
+              3: pw.FlexColumnWidth(2),
+            },
+            children: [
+              pw.TableRow(
+                children: [
+                  _cell('고객사', fontBold, isHeader: true),
+                  _cell(session.customerName, fontData),
+                  _cell('설비군', fontBold, isHeader: true),
+                  _cell(session.groupName, fontData),
+                ],
+              ),
+              pw.TableRow(
+                children: [
+                  _cell('설비호기', fontBold, isHeader: true),
+                  _cell(session.equipSerial, fontData),
+                  _cell('작업자', fontBold, isHeader: true),
+                  _cell(session.inspectorName, fontData),
+                ],
+              ),
+              pw.TableRow(
+                children: [
+                  _cell('검사 시작', fontBold, isHeader: true),
+                  _cell(
+                    DateFormat('yyyy-MM-dd HH:mm').format(session.startedAt),
+                    fontData,
+                  ),
+                  _cell('검사 완료', fontBold, isHeader: true),
+                  _cell(
+                    session.completedAt != null
+                        ? DateFormat(
+                            'yyyy-MM-dd HH:mm',
+                          ).format(session.completedAt!)
+                        : '-',
+                    fontData,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 12),
+          pw.Row(
+            children: [
+              _summaryChip(
+                '전체',
+                session.totalCount.toString(),
+                primaryColor,
+                fontBold,
+              ),
+              pw.SizedBox(width: 8),
+              _summaryChip('OK', session.okCount.toString(), okColor, fontBold),
+              pw.SizedBox(width: 8),
+              _summaryChip('NG', session.ngCount.toString(), ngColor, fontBold),
+            ],
+          ),
+          ...session.items.asMap().entries.expand(
+            (e) => buildItemBlock(e.value, e.key),
+          ),
+        ],
+      ),
+    );
+
+    return doc.save();
+  }
+
+  static pw.Widget _cell(
+    String text,
+    pw.Font font, {
+    bool isHeader = false,
+    PdfColor? color,
+  }) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      child: pw.Text(
+        text,
+        style: pw.TextStyle(
+          font: font,
+          fontSize: isHeader ? 10 : 9.5,
+          color: color ?? PdfColors.black,
+        ),
+      ),
+    );
+  }
+
+  static pw.Widget _summaryChip(
+    String label,
+    String value,
+    PdfColor color,
+    pw.Font font,
+  ) {
+    return pw.Expanded(
+      child: pw.Container(
+        padding: const pw.EdgeInsets.symmetric(vertical: 8),
+        decoration: pw.BoxDecoration(
+          color: PdfColor(color.red, color.green, color.blue, 0.08),
+          border: pw.Border.all(color: color, width: 0.7),
+          borderRadius: pw.BorderRadius.circular(4),
+        ),
+        child: pw.Column(
+          children: [
+            pw.Text(
+              value,
+              style: pw.TextStyle(font: font, fontSize: 15, color: color),
+            ),
+            pw.Text(
+              label,
+              style: pw.TextStyle(font: font, fontSize: 8, color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Future<void> exportAndSharePdf(InspectionSession session) async {
+    final bytes = await buildPdfBytes(session);
+    final dir = await getTemporaryDirectory();
+    final path = '${dir.path}/${_fileBaseName(session)}.pdf';
+    final file = File(path);
+    await file.writeAsBytes(bytes);
+    await Printing.sharePdf(
+      bytes: bytes,
+      filename: '${_fileBaseName(session)}.pdf',
+    );
+  }
+
+  // ============================= WORD (DOCX) =============================
+  static Future<Uint8List> buildDocxBytes(InspectionSession session) async {
+    return DocxBuilder.build(session);
+  }
+
+  static Future<void> exportAndShareWord(InspectionSession session) async {
+    final bytes = await buildDocxBytes(session);
+    final dir = await getTemporaryDirectory();
+    final path = '${dir.path}/${_fileBaseName(session)}.docx';
+    final file = File(path);
+    await file.writeAsBytes(bytes);
+    await Share.shareXFiles([
+      XFile(path),
+    ], text: '${_fileBaseName(session)}.docx');
+  }
+}

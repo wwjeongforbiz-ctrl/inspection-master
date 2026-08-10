@@ -1,0 +1,407 @@
+enum JudgeResult { none, ok, ng }
+
+String judgeToStr(JudgeResult r) => r.toString().split('.').last;
+JudgeResult judgeFromStr(String s) => JudgeResult.values.firstWhere(
+  (e) => judgeToStr(e) == s,
+  orElse: () => JudgeResult.none,
+);
+
+/// 사진 슬롯 결과 (라벨 + base64 인코딩된 이미지 데이터)
+class PhotoSlotResult {
+  String label;
+  String? base64Data; // null이면 미촬영
+
+  PhotoSlotResult({required this.label, this.base64Data});
+
+  Map<String, dynamic> toJson() => {'label': label, 'base64Data': base64Data};
+
+  factory PhotoSlotResult.fromJson(Map<dynamic, dynamic> j) => PhotoSlotResult(
+    label: j['label'] as String,
+    base64Data: j['base64Data'] as String?,
+  );
+}
+
+/// 체크리스트 테이블의 행 결과
+class ChecklistRowResult {
+  String name;
+  String location;
+  JudgeResult result;
+
+  ChecklistRowResult({
+    required this.name,
+    this.location = '',
+    this.result = JudgeResult.none,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'location': location,
+    'result': judgeToStr(result),
+  };
+
+  factory ChecklistRowResult.fromJson(Map<dynamic, dynamic> j) =>
+      ChecklistRowResult(
+        name: j['name'] as String,
+        location: j['location'] as String? ?? '',
+        result: judgeFromStr(j['result'] as String? ?? 'none'),
+      );
+}
+
+/// dataTable 한 셀의 결과값. cellKind에 따라 사용하는 필드가 다름.
+/// okNg: judge 사용 / number: numberValue 사용 / text: textValue 사용
+class TableCellResult {
+  JudgeResult judge;
+  double? numberValue;
+  String textValue;
+
+  TableCellResult({
+    this.judge = JudgeResult.none,
+    this.numberValue,
+    this.textValue = '',
+  });
+
+  bool get isFilled =>
+      judge != JudgeResult.none || numberValue != null || textValue.isNotEmpty;
+
+  Map<String, dynamic> toJson() => {
+    'judge': judgeToStr(judge),
+    'numberValue': numberValue,
+    'textValue': textValue,
+  };
+
+  factory TableCellResult.fromJson(Map<dynamic, dynamic> j) => TableCellResult(
+    judge: judgeFromStr(j['judge'] as String? ?? 'none'),
+    numberValue: (j['numberValue'] as num?)?.toDouble(),
+    textValue: j['textValue'] as String? ?? '',
+  );
+}
+
+/// dataTable 한 행의 결과 (여러 컬럼의 셀을 가짐)
+class TableRowResult {
+  String label;
+  String specText;
+  String cellKindStr;
+  double? specMin;
+  double? specMax;
+  String unit;
+  List<TableCellResult> cells; // tableColumns 순서와 동일
+
+  TableRowResult({
+    required this.label,
+    this.specText = '',
+    this.cellKindStr = 'okNg',
+    this.specMin,
+    this.specMax,
+    this.unit = '',
+    required this.cells,
+  });
+
+  bool get isComplete => cells.every((c) => c.isFilled);
+
+  bool get hasNg {
+    if (cellKindStr == 'okNg') {
+      return cells.any((c) => c.judge == JudgeResult.ng);
+    }
+    if (cellKindStr == 'number') {
+      return cells.any(
+        (c) =>
+            c.numberValue != null &&
+            ((specMin != null && c.numberValue! < specMin!) ||
+                (specMax != null && c.numberValue! > specMax!)),
+      );
+    }
+    return false;
+  }
+
+  Map<String, dynamic> toJson() => {
+    'label': label,
+    'specText': specText,
+    'cellKindStr': cellKindStr,
+    'specMin': specMin,
+    'specMax': specMax,
+    'unit': unit,
+    'cells': cells.map((e) => e.toJson()).toList(),
+  };
+
+  factory TableRowResult.fromJson(Map<dynamic, dynamic> j) => TableRowResult(
+    label: j['label'] as String,
+    specText: j['specText'] as String? ?? '',
+    cellKindStr: j['cellKindStr'] as String? ?? 'okNg',
+    specMin: (j['specMin'] as num?)?.toDouble(),
+    specMax: (j['specMax'] as num?)?.toDouble(),
+    unit: j['unit'] as String? ?? '',
+    cells:
+        (j['cells'] as List?)
+            ?.map(
+              (e) =>
+                  TableCellResult.fromJson(Map<dynamic, dynamic>.from(e as Map)),
+            )
+            .toList() ??
+        [],
+  );
+}
+
+/// 측정 탭 하나의 결과 (포인트별 측정값)
+class MeasurementTabResult {
+  String tabName;
+  List<double?> values; // 포인트별 측정값 (index 0 = 포인트1)
+  double specMin;
+  double specMax;
+  String unit;
+  String specLabel;
+
+  MeasurementTabResult({
+    required this.tabName,
+    required this.values,
+    required this.specMin,
+    required this.specMax,
+    this.unit = 'mm',
+    this.specLabel = '',
+  });
+
+  bool get isPass {
+    final filled = values.where((v) => v != null).cast<double>();
+    if (filled.isEmpty) return false;
+    return filled.every((v) => v >= specMin && v <= specMax);
+  }
+
+  bool get isComplete => values.every((v) => v != null);
+
+  double? get average {
+    final filled = values.where((v) => v != null).cast<double>();
+    if (filled.isEmpty) return null;
+    return filled.reduce((a, b) => a + b) / filled.length;
+  }
+
+  Map<String, dynamic> toJson() => {
+    'tabName': tabName,
+    'values': values,
+    'specMin': specMin,
+    'specMax': specMax,
+    'unit': unit,
+    'specLabel': specLabel,
+  };
+
+  factory MeasurementTabResult.fromJson(Map<dynamic, dynamic> j) =>
+      MeasurementTabResult(
+        tabName: j['tabName'] as String,
+        values: (j['values'] as List)
+            .map((e) => e == null ? null : (e as num).toDouble())
+            .toList(),
+        specMin: (j['specMin'] as num).toDouble(),
+        specMax: (j['specMax'] as num).toDouble(),
+        unit: j['unit'] as String? ?? 'mm',
+        specLabel: j['specLabel'] as String? ?? '',
+      );
+}
+
+/// 검사 항목 하나에 대한 결과 (세션 내)
+class InspectionItemResult {
+  final String templateId;
+  final String title;
+  final String shortTitle;
+  final String typeStr; // InspectionItemType 문자열 그대로 저장
+  final String description;
+  final List<String> ngReasonOptions; // 템플릿에서 가져온 NG 사유 선택지
+  JudgeResult overallResult; // simpleOkNg 에 사용
+  List<String> ngCauses; // 다중 선택 사유 (체크박스)
+  String ngDetail; // 상세 사유 / 조치 내용
+  List<String> ngPhotos; // NG 근거 사진 (복수, base64)
+  List<PhotoSlotResult> photoSlots; // 라벨별 사진 슬롯
+  List<ChecklistRowResult> checklistRows;
+  List<MeasurementTabResult> measurementTabs;
+  List<String> tableColumns; // dataTable 컬럼명 (예: PM1/PM2/PM3)
+  List<TableRowResult> tableRows; // dataTable 결과
+  bool completed;
+
+  InspectionItemResult({
+    required this.templateId,
+    required this.title,
+    required this.shortTitle,
+    required this.typeStr,
+    this.description = '',
+    this.ngReasonOptions = const [],
+    this.overallResult = JudgeResult.none,
+    this.ngCauses = const [],
+    this.ngDetail = '',
+    this.ngPhotos = const [],
+    this.photoSlots = const [],
+    this.checklistRows = const [],
+    this.measurementTabs = const [],
+    this.tableColumns = const [],
+    this.tableRows = const [],
+    this.completed = false,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'templateId': templateId,
+    'title': title,
+    'shortTitle': shortTitle,
+    'typeStr': typeStr,
+    'description': description,
+    'ngReasonOptions': ngReasonOptions,
+    'overallResult': judgeToStr(overallResult),
+    'ngCauses': ngCauses,
+    'ngDetail': ngDetail,
+    'ngPhotos': ngPhotos,
+    'photoSlots': photoSlots.map((e) => e.toJson()).toList(),
+    'checklistRows': checklistRows.map((e) => e.toJson()).toList(),
+    'measurementTabs': measurementTabs.map((e) => e.toJson()).toList(),
+    'tableColumns': tableColumns,
+    'tableRows': tableRows.map((e) => e.toJson()).toList(),
+    'completed': completed,
+  };
+
+  factory InspectionItemResult.fromJson(
+    Map<dynamic, dynamic> j,
+  ) => InspectionItemResult(
+    templateId: j['templateId'] as String,
+    title: j['title'] as String,
+    shortTitle: j['shortTitle'] as String? ?? j['title'] as String,
+    typeStr: j['typeStr'] as String,
+    description: j['description'] as String? ?? '',
+    ngReasonOptions:
+        (j['ngReasonOptions'] as List?)?.map((e) => e.toString()).toList() ??
+        [],
+    overallResult: judgeFromStr(j['overallResult'] as String? ?? 'none'),
+    ngCauses: (j['ngCauses'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    ngDetail: j['ngDetail'] as String? ?? '',
+    ngPhotos: (j['ngPhotos'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    photoSlots:
+        (j['photoSlots'] as List?)
+            ?.map(
+              (e) => PhotoSlotResult.fromJson(
+                Map<dynamic, dynamic>.from(e as Map),
+              ),
+            )
+            .toList() ??
+        [],
+    checklistRows:
+        (j['checklistRows'] as List?)
+            ?.map(
+              (e) => ChecklistRowResult.fromJson(
+                Map<dynamic, dynamic>.from(e as Map),
+              ),
+            )
+            .toList() ??
+        [],
+    measurementTabs:
+        (j['measurementTabs'] as List?)
+            ?.map(
+              (e) => MeasurementTabResult.fromJson(
+                Map<dynamic, dynamic>.from(e as Map),
+              ),
+            )
+            .toList() ??
+        [],
+    tableColumns:
+        (j['tableColumns'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    tableRows:
+        (j['tableRows'] as List?)
+            ?.map(
+              (e) =>
+                  TableRowResult.fromJson(Map<dynamic, dynamic>.from(e as Map)),
+            )
+            .toList() ??
+        [],
+    completed: j['completed'] as bool? ?? false,
+  );
+
+  /// 이 항목이 하나라도 NG를 포함하는지
+  bool get hasNg {
+    if (overallResult == JudgeResult.ng) return true;
+    if (checklistRows.any((r) => r.result == JudgeResult.ng)) return true;
+    if (measurementTabs.any((m) => m.isComplete && !m.isPass)) return true;
+    if (tableRows.any((r) => r.hasNg)) return true;
+    return false;
+  }
+}
+
+/// 검사 세션 (하나의 설비 검수 건)
+class InspectionSession {
+  final String id;
+  final String customerId;
+  final String customerName;
+  final String siteId; // 고객사 하위 사이트(라인) id (양식 내용에는 영향 없음, 조직화/이력 조회용)
+  final String siteName;
+  final String groupId;
+  final String groupName;
+  final String equipUnitId;
+  final String equipSerial;
+  final String templateSetId;
+  final String inspectorName;
+  final DateTime startedAt;
+  DateTime? completedAt;
+  List<InspectionItemResult> items;
+  String partLabel; // 예: "검사 항목 (PART 1)"
+
+  InspectionSession({
+    required this.id,
+    required this.customerId,
+    required this.customerName,
+    this.siteId = '',
+    this.siteName = '',
+    required this.groupId,
+    required this.groupName,
+    required this.equipUnitId,
+    required this.equipSerial,
+    required this.templateSetId,
+    required this.inspectorName,
+    required this.startedAt,
+    this.completedAt,
+    required this.items,
+    this.partLabel = '검사 항목',
+  });
+
+  int get totalCount => items.length;
+  int get doneCount => items.where((e) => e.completed).length;
+  int get okCount => items.where((e) => e.completed && !e.hasNg).length;
+  int get ngCount => items.where((e) => e.completed && e.hasNg).length;
+  bool get isCompleted => completedAt != null;
+  double get progress => totalCount == 0 ? 0 : doneCount / totalCount;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'customerId': customerId,
+    'customerName': customerName,
+    'siteId': siteId,
+    'siteName': siteName,
+    'groupId': groupId,
+    'groupName': groupName,
+    'equipUnitId': equipUnitId,
+    'equipSerial': equipSerial,
+    'templateSetId': templateSetId,
+    'inspectorName': inspectorName,
+    'startedAt': startedAt.toIso8601String(),
+    'completedAt': completedAt?.toIso8601String(),
+    'items': items.map((e) => e.toJson()).toList(),
+    'partLabel': partLabel,
+  };
+
+  factory InspectionSession.fromJson(Map<dynamic, dynamic> j) =>
+      InspectionSession(
+        id: j['id'] as String,
+        customerId: j['customerId'] as String,
+        customerName: j['customerName'] as String,
+        siteId: j['siteId'] as String? ?? '',
+        siteName: j['siteName'] as String? ?? '',
+        groupId: j['groupId'] as String,
+        groupName: j['groupName'] as String,
+        equipUnitId: j['equipUnitId'] as String,
+        equipSerial: j['equipSerial'] as String,
+        templateSetId: j['templateSetId'] as String,
+        inspectorName: j['inspectorName'] as String? ?? '',
+        startedAt: DateTime.parse(j['startedAt'] as String),
+        completedAt: j['completedAt'] == null
+            ? null
+            : DateTime.parse(j['completedAt'] as String),
+        items: (j['items'] as List)
+            .map(
+              (e) => InspectionItemResult.fromJson(
+                Map<dynamic, dynamic>.from(e as Map),
+              ),
+            )
+            .toList(),
+        partLabel: j['partLabel'] as String? ?? '검사 항목',
+      );
+}

@@ -1,0 +1,369 @@
+import 'package:flutter/foundation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:uuid/uuid.dart';
+
+import '../models/customer.dart';
+import '../models/site.dart';
+import '../models/equip.dart';
+import '../models/inspection_item_template.dart';
+import '../models/inspection_result.dart';
+import '../data/seed_data.dart';
+
+/// Hive 기반 로컬 데이터 서비스 (앱 전체 상태의 단일 소스)
+class DataService extends ChangeNotifier {
+  static const _boxCustomers = 'customers';
+  static const _boxSites = 'sites';
+  static const _boxGroups = 'equip_groups';
+  static const _boxUnits = 'equip_units';
+  static const _boxTemplates = 'template_sets';
+  static const _boxCommonItems = 'common_items';
+  static const _boxSessions = 'inspection_sessions';
+  static const _boxMeta = 'meta';
+
+  late Box _customersBox;
+  late Box _sitesBox;
+  late Box _groupsBox;
+  late Box _unitsBox;
+  late Box _templatesBox;
+  late Box _commonItemsBox;
+  late Box _sessionsBox;
+  late Box _metaBox;
+
+  final _uuid = const Uuid();
+
+  List<Customer> customers = [];
+  List<Site> sites = [];
+  List<EquipGroup> groups = [];
+  List<EquipUnit> units = [];
+  List<InspectionTemplateSet> templateSets = [];
+  List<InspectionItemTemplate> commonItems = [];
+  List<InspectionSession> sessions = [];
+
+  Future<void> init() async {
+    await Hive.initFlutter();
+    _customersBox = await Hive.openBox(_boxCustomers);
+    _sitesBox = await Hive.openBox(_boxSites);
+    _groupsBox = await Hive.openBox(_boxGroups);
+    _unitsBox = await Hive.openBox(_boxUnits);
+    _templatesBox = await Hive.openBox(_boxTemplates);
+    _commonItemsBox = await Hive.openBox(_boxCommonItems);
+    _sessionsBox = await Hive.openBox(_boxSessions);
+    _metaBox = await Hive.openBox(_boxMeta);
+
+    // 시드 데이터 스키마/내용이 바뀔 때마다 이 버전을 올리면 기존 로컬 데이터를
+    // 지우고 새 템플릿(예: 실제 문서 기반 RTP600 재구성)으로 다시 시딩한다.
+    // 단, 이미 진행 중인 검사 세션(inspection_sessions)은 보존한다.
+    const seedVersion = 3;
+    if (_metaBox.get('seedVersion') != seedVersion) {
+      await _customersBox.clear();
+      await _sitesBox.clear();
+      await _groupsBox.clear();
+      await _unitsBox.clear();
+      await _templatesBox.clear();
+      await _commonItemsBox.clear();
+      await _seed();
+      await _metaBox.put('seedVersion', seedVersion);
+      await _metaBox.put('seeded', true);
+    }
+    _loadAll();
+  }
+
+  Future<void> _seed() async {
+    for (final c in SeedData.customers()) {
+      await _customersBox.put(c.id, c.toJson());
+    }
+    for (final s in SeedData.sites()) {
+      await _sitesBox.put(s.id, s.toJson());
+    }
+    for (final g in SeedData.equipGroups()) {
+      await _groupsBox.put(g.id, g.toJson());
+    }
+    for (final u in SeedData.equipUnits()) {
+      await _unitsBox.put(u.id, u.toJson());
+    }
+    for (final t in [
+      SeedData.lrTemplateSet(),
+      SeedData.mpTemplateSet(),
+      SeedData.rtpTemplateSet(),
+    ]) {
+      await _templatesBox.put(t.id, t.toJson());
+    }
+    for (final item in SeedData.allCommonItems()) {
+      await _commonItemsBox.put(item.id, item.toJson());
+    }
+  }
+
+  void _loadAll() {
+    customers = _customersBox.values
+        .map((e) => Customer.fromJson(Map<dynamic, dynamic>.from(e)))
+        .toList();
+    sites = _sitesBox.values
+        .map((e) => Site.fromJson(Map<dynamic, dynamic>.from(e)))
+        .toList();
+    groups = _groupsBox.values
+        .map((e) => EquipGroup.fromJson(Map<dynamic, dynamic>.from(e)))
+        .toList();
+    units = _unitsBox.values
+        .map((e) => EquipUnit.fromJson(Map<dynamic, dynamic>.from(e)))
+        .toList();
+    templateSets = _templatesBox.values
+        .map(
+          (e) => InspectionTemplateSet.fromJson(Map<dynamic, dynamic>.from(e)),
+        )
+        .toList();
+    commonItems = _commonItemsBox.values
+        .map(
+          (e) => InspectionItemTemplate.fromJson(Map<dynamic, dynamic>.from(e)),
+        )
+        .toList();
+    sessions = _sessionsBox.values
+        .map((e) => InspectionSession.fromJson(Map<dynamic, dynamic>.from(e)))
+        .toList();
+    sessions.sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    notifyListeners();
+  }
+
+  // ---------------- Query helpers ----------------
+  List<Site> sitesForCustomer(String customerId) =>
+      sites.where((s) => s.customerId == customerId).toList();
+
+  List<EquipUnit> unitsForSiteAndGroup(String siteId, String groupId) => units
+      .where((u) => u.siteId == siteId && u.groupId == groupId)
+      .toList();
+
+  List<EquipUnit> unitsForCustomerAndGroup(String customerId, String groupId) =>
+      units
+          .where((u) => u.customerId == customerId && u.groupId == groupId)
+          .toList();
+
+  /// 특정 사이트(라인)에 등록된 설비 호기들이 속한 설비군 목록
+  /// (사이트는 양식 내용에 영향을 주지 않지만, 조직화상 어떤 설비군이 있는지 필터링에 사용)
+  List<EquipGroup> groupsForSite(String siteId) {
+    final groupIds = units.where((u) => u.siteId == siteId).map((u) => u.groupId).toSet();
+    return groups.where((g) => groupIds.contains(g.id)).toList();
+  }
+
+  List<EquipGroup> groupsForCustomer(String customerId) {
+    final groupIds = units
+        .where((u) => u.customerId == customerId)
+        .map((u) => u.groupId)
+        .toSet();
+    return groups.where((g) => groupIds.contains(g.id)).toList();
+  }
+
+  /// (설비군, 고객사) 조합으로 양식을 찾는다. 고객사 전용 양식이 없으면
+  /// 해당 설비군의 공통/기본 양식(customerId == null)으로 폴백한다.
+  InspectionTemplateSet? templateSetFor(String groupId, String? customerId) {
+    if (customerId != null) {
+      try {
+        return templateSets.firstWhere(
+          (t) => t.groupId == groupId && t.customerId == customerId,
+        );
+      } catch (_) {
+        // 고객사 전용 양식이 없으면 공통 양식으로 폴백
+      }
+    }
+    try {
+      return templateSets.firstWhere(
+        (t) => t.groupId == groupId && t.customerId == null,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 특정 설비군에 등록된 모든 양식(공통 + 고객사별) 목록
+  List<InspectionTemplateSet> templateSetsForGroup(String groupId) =>
+      templateSets.where((t) => t.groupId == groupId).toList();
+
+  /// 하위호환/편의용: 설비군의 공통 양식만 조회 (customerId == null)
+  InspectionTemplateSet? templateSetForGroup(String groupId) {
+    try {
+      return templateSets.firstWhere(
+        (t) => t.groupId == groupId && t.customerId == null,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Customer? customerById(String id) {
+    try {
+      return customers.firstWhere((c) => c.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Site? siteById(String id) {
+    try {
+      return sites.firstWhere((s) => s.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  EquipGroup? groupById(String id) {
+    try {
+      return groups.firstWhere((g) => g.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  EquipUnit? unitById(String id) {
+    try {
+      return units.firstWhere((u) => u.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---------------- Session (검사 진행) ----------------
+  String newId() => _uuid.v4();
+
+  InspectionSession createSession({
+    required Customer customer,
+    Site? site,
+    required EquipGroup group,
+    required EquipUnit unit,
+    required InspectionTemplateSet templateSet,
+    required String inspectorName,
+  }) {
+    final items = templateSet.items
+        .map(
+          (t) => InspectionItemResult(
+            templateId: t.id,
+            title: t.title,
+            shortTitle: t.shortTitle,
+            typeStr: itemTypeToStr(t.type),
+            description: t.description,
+            ngReasonOptions: t.ngReasons.isEmpty
+                ? const ['외관 손상 / 파손', '이물질 / 오염', '구성품 누락', '기타']
+                : t.ngReasons,
+            photoSlots: t.photoSlotLabels
+                .map((l) => PhotoSlotResult(label: l))
+                .toList(),
+            checklistRows: t.checklistRows
+                .map(
+                  (r) => ChecklistRowResult(name: r.name, location: r.location),
+                )
+                .toList(),
+            measurementTabs: t.measurementTabs
+                .map(
+                  (m) => MeasurementTabResult(
+                    tabName: m.tabName,
+                    values: List<double?>.filled(m.pointCount, null),
+                    specMin: m.specMin,
+                    specMax: m.specMax,
+                    unit: m.unit,
+                    specLabel: m.specLabel,
+                  ),
+                )
+                .toList(),
+            tableColumns: t.tableColumns,
+            tableRows: t.tableRows
+                .map(
+                  (r) => TableRowResult(
+                    label: r.label,
+                    specText: r.specText,
+                    cellKindStr: cellKindToStr(r.cellKind),
+                    specMin: r.specMin,
+                    specMax: r.specMax,
+                    unit: r.unit,
+                    cells: List.generate(
+                      t.tableColumns.length,
+                      (_) => TableCellResult(),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        )
+        .toList();
+
+    final session = InspectionSession(
+      id: newId(),
+      customerId: customer.id,
+      customerName: customer.name,
+      siteId: site?.id ?? '',
+      siteName: site?.name ?? '',
+      groupId: group.id,
+      groupName: group.name,
+      equipUnitId: unit.id,
+      equipSerial: unit.serialNo,
+      templateSetId: templateSet.id,
+      inspectorName: inspectorName,
+      startedAt: DateTime.now(),
+      items: items,
+      partLabel: '검사 항목 (PART 1)',
+    );
+    sessions.insert(0, session);
+    _saveSession(session);
+    notifyListeners();
+    return session;
+  }
+
+  Future<void> _saveSession(InspectionSession session) async {
+    await _sessionsBox.put(session.id, session.toJson());
+  }
+
+  Future<void> updateSession(InspectionSession session) async {
+    await _saveSession(session);
+    notifyListeners();
+  }
+
+  Future<void> deleteSession(String id) async {
+    await _sessionsBox.delete(id);
+    sessions.removeWhere((s) => s.id == id);
+    notifyListeners();
+  }
+
+  InspectionSession? sessionById(String id) {
+    try {
+      return sessions.firstWhere((s) => s.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---------------- Admin: Template management ----------------
+  Future<void> saveTemplateSet(InspectionTemplateSet set) async {
+    await _templatesBox.put(set.id, set.toJson());
+    final idx = templateSets.indexWhere((t) => t.id == set.id);
+    if (idx >= 0) {
+      templateSets[idx] = set;
+    } else {
+      templateSets.add(set);
+    }
+    notifyListeners();
+  }
+
+  Future<void> addEquipGroup(
+    EquipGroup group,
+    InspectionTemplateSet emptyTemplateSet,
+  ) async {
+    await _groupsBox.put(group.id, group.toJson());
+    groups.add(group);
+    await saveTemplateSet(emptyTemplateSet);
+    notifyListeners();
+  }
+
+  Future<void> addEquipUnit(EquipUnit unit) async {
+    await _unitsBox.put(unit.id, unit.toJson());
+    units.add(unit);
+    notifyListeners();
+  }
+
+  Future<void> addCustomer(Customer c) async {
+    await _customersBox.put(c.id, c.toJson());
+    customers.add(c);
+    notifyListeners();
+  }
+
+  Future<void> addSite(Site s) async {
+    await _sitesBox.put(s.id, s.toJson());
+    sites.add(s);
+    notifyListeners();
+  }
+}

@@ -1,0 +1,459 @@
+import 'package:flutter/material.dart';
+
+import '../../models/inspection_item_template.dart';
+import '../../theme/app_theme.dart';
+
+class ItemEditScreen extends StatefulWidget {
+  final InspectionItemTemplate item;
+  final bool isNew;
+  const ItemEditScreen({super.key, required this.item, required this.isNew});
+
+  @override
+  State<ItemEditScreen> createState() => _ItemEditScreenState();
+}
+
+class _ItemEditScreenState extends State<ItemEditScreen> {
+  late TextEditingController _titleCtrl;
+  late TextEditingController _shortTitleCtrl;
+  late TextEditingController _descCtrl;
+  late InspectionItemType _type;
+  late List<String> _ngReasons;
+  late List<ChecklistRowTemplate> _rows;
+  late List<MeasurementTabTemplate> _tabs;
+  late List<String> _photoLabels;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleCtrl = TextEditingController(text: widget.item.title);
+    _shortTitleCtrl = TextEditingController(text: widget.item.shortTitle);
+    _descCtrl = TextEditingController(text: widget.item.description);
+    _type = widget.item.type;
+    _ngReasons = [...widget.item.ngReasons];
+    _rows = [...widget.item.checklistRows];
+    _tabs = [...widget.item.measurementTabs];
+    _photoLabels = [...widget.item.photoSlotLabels];
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _shortTitleCtrl.dispose();
+    _descCtrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final result = InspectionItemTemplate(
+      id: widget.item.id,
+      order: widget.item.order,
+      title: _titleCtrl.text.trim().isEmpty ? '검사 항목' : _titleCtrl.text.trim(),
+      shortTitle: _shortTitleCtrl.text.trim().isEmpty
+          ? _titleCtrl.text.trim()
+          : _shortTitleCtrl.text.trim(),
+      type: _type,
+      description: _descCtrl.text.trim(),
+      ngReasons: _ngReasons,
+      checklistRows: _rows,
+      measurementTabs: _tabs,
+      photoSlotLabels: _photoLabels,
+      referenceImageUrls: widget.item.referenceImageUrls,
+    );
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.isNew ? '항목 추가' : '항목 편집'),
+        actions: [
+          TextButton(
+            onPressed: _save,
+            child: const Text(
+              '저장',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _label('항목 제목 (예: 1.1 Slider 외관 확인 (OK / NG))'),
+            TextField(controller: _titleCtrl),
+            const SizedBox(height: 12),
+            _label('목록 표시명 (짧은 이름)'),
+            TextField(controller: _shortTitleCtrl),
+            const SizedBox(height: 12),
+            _label('검사 방법 설명'),
+            TextField(controller: _descCtrl, maxLines: 2),
+            const SizedBox(height: 16),
+            _label('항목 유형'),
+            DropdownButtonFormField<InspectionItemType>(
+              initialValue: _type,
+              items: InspectionItemType.values
+                  .map(
+                    (t) =>
+                        DropdownMenuItem(value: t, child: Text(_typeLabel(t))),
+                  )
+                  .toList(),
+              onChanged: (v) => setState(() => _type = v!),
+            ),
+            const SizedBox(height: 20),
+            _buildTypeSpecificEditor(),
+            const SizedBox(height: 20),
+            _label('사진 항목 (라벨, 쉼표로 구분)'),
+            TextField(
+              controller: TextEditingController(text: _photoLabels.join(', ')),
+              decoration: const InputDecoration(
+                hintText: '예: EFEM Front, EFEM Side',
+              ),
+              onChanged: (v) => _photoLabels = v
+                  .split(',')
+                  .map((e) => e.trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTypeSpecificEditor() {
+    switch (_type) {
+      case InspectionItemType.simpleOkNg:
+        return _ngReasonEditor();
+      case InspectionItemType.checklistTable:
+        return _checklistRowEditor();
+      case InspectionItemType.measurement:
+        return _measurementEditor();
+      case InspectionItemType.photoLog:
+        return const SizedBox.shrink();
+      case InspectionItemType.dataTable:
+        return _dataTableEditorNote();
+    }
+  }
+
+  Widget _dataTableEditorNote() {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.selectedBg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: const Text(
+        'PM1/PM2/PM3 등 다중 컬럼 테이블 항목입니다.\n행(Check Point)과 셀 타입(OK/NG, 숫자, 텍스트)은 시드 데이터 또는 코드에서 구성합니다.\n(관리자 화면 내 행 편집 UI는 추후 지원 예정)',
+        style: TextStyle(fontSize: 12, color: AppColors.pendingText),
+      ),
+    );
+  }
+
+  Widget _ngReasonEditor() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _label('NG 사유 선택지'),
+        ..._ngReasons.asMap().entries.map(
+          (e) => Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: TextEditingController(text: e.value),
+                    onChanged: (v) => _ngReasons[e.key] = v,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(
+                    Icons.remove_circle_outline,
+                    color: Colors.red,
+                  ),
+                  onPressed: () => setState(() => _ngReasons.removeAt(e.key)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        TextButton.icon(
+          onPressed: () => setState(() => _ngReasons.add('새 사유')),
+          icon: const Icon(Icons.add),
+          label: const Text('사유 추가'),
+        ),
+      ],
+    );
+  }
+
+  Widget _checklistRowEditor() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _label('Check Item 목록'),
+        ..._rows.asMap().entries.map(
+          (e) => Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: TextEditingController(text: e.value.name),
+                      decoration: const InputDecoration(
+                        labelText: 'Check Item',
+                      ),
+                      onChanged: (v) => _rows[e.key] = ChecklistRowTemplate(
+                        name: v,
+                        location: e.value.location,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: TextEditingController(text: e.value.location),
+                      decoration: const InputDecoration(labelText: '위치'),
+                      onChanged: (v) => _rows[e.key] = ChecklistRowTemplate(
+                        name: e.value.name,
+                        location: v,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.remove_circle_outline,
+                      color: Colors.red,
+                    ),
+                    onPressed: () => setState(() => _rows.removeAt(e.key)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        TextButton.icon(
+          onPressed: () =>
+              setState(() => _rows.add(ChecklistRowTemplate(name: '새 항목'))),
+          icon: const Icon(Icons.add),
+          label: const Text('Check Item 추가'),
+        ),
+      ],
+    );
+  }
+
+  Widget _measurementEditor() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _label('측정 탭 (PM1/PM2/PM3 등)'),
+        ..._tabs.asMap().entries.map(
+          (e) => Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: TextEditingController(
+                            text: e.value.tabName,
+                          ),
+                          decoration: const InputDecoration(labelText: '탭 이름'),
+                          onChanged: (v) =>
+                              _tabs[e.key] = MeasurementTabTemplate(
+                                tabName: v,
+                                pointCount: e.value.pointCount,
+                                specMin: e.value.specMin,
+                                specMax: e.value.specMax,
+                                unit: e.value.unit,
+                                specLabel: e.value.specLabel,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.remove_circle_outline,
+                          color: Colors.red,
+                        ),
+                        onPressed: () => setState(() => _tabs.removeAt(e.key)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: TextEditingController(
+                            text: e.value.pointCount.toString(),
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: '포인트 개수',
+                          ),
+                          keyboardType: TextInputType.number,
+                          onChanged: (v) =>
+                              _tabs[e.key] = MeasurementTabTemplate(
+                                tabName: e.value.tabName,
+                                pointCount:
+                                    int.tryParse(v) ?? e.value.pointCount,
+                                specMin: e.value.specMin,
+                                specMax: e.value.specMax,
+                                unit: e.value.unit,
+                                specLabel: e.value.specLabel,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: TextEditingController(
+                            text: e.value.specMin.toString(),
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Spec Min',
+                          ),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          onChanged: (v) =>
+                              _tabs[e.key] = MeasurementTabTemplate(
+                                tabName: e.value.tabName,
+                                pointCount: e.value.pointCount,
+                                specMin: double.tryParse(v) ?? e.value.specMin,
+                                specMax: e.value.specMax,
+                                unit: e.value.unit,
+                                specLabel: e.value.specLabel,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: TextEditingController(
+                            text: e.value.specMax.toString(),
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Spec Max',
+                          ),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          onChanged: (v) =>
+                              _tabs[e.key] = MeasurementTabTemplate(
+                                tabName: e.value.tabName,
+                                pointCount: e.value.pointCount,
+                                specMin: e.value.specMin,
+                                specMax: double.tryParse(v) ?? e.value.specMax,
+                                unit: e.value.unit,
+                                specLabel: e.value.specLabel,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: TextEditingController(text: e.value.unit),
+                          decoration: const InputDecoration(
+                            labelText: '단위 (mm, ℃ 등)',
+                          ),
+                          onChanged: (v) =>
+                              _tabs[e.key] = MeasurementTabTemplate(
+                                tabName: e.value.tabName,
+                                pointCount: e.value.pointCount,
+                                specMin: e.value.specMin,
+                                specMax: e.value.specMax,
+                                unit: v,
+                                specLabel: e.value.specLabel,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: TextEditingController(
+                            text: e.value.specLabel,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: '화면 표시 Spec 문구',
+                          ),
+                          onChanged: (v) =>
+                              _tabs[e.key] = MeasurementTabTemplate(
+                                tabName: e.value.tabName,
+                                pointCount: e.value.pointCount,
+                                specMin: e.value.specMin,
+                                specMax: e.value.specMax,
+                                unit: e.value.unit,
+                                specLabel: v,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        TextButton.icon(
+          onPressed: () => setState(
+            () => _tabs.add(
+              MeasurementTabTemplate(
+                tabName: 'PM${_tabs.length + 1}',
+                pointCount: 4,
+                specMin: 0,
+                specMax: 100,
+                specLabel: '',
+              ),
+            ),
+          ),
+          icon: const Icon(Icons.add),
+          label: const Text('측정 탭 추가'),
+        ),
+      ],
+    );
+  }
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 6, top: 4),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontWeight: FontWeight.w700,
+        fontSize: 13,
+        color: AppColors.primaryDark,
+      ),
+    ),
+  );
+
+  String _typeLabel(InspectionItemType t) {
+    switch (t) {
+      case InspectionItemType.simpleOkNg:
+        return '단순 OK/NG (외관, Cable 등)';
+      case InspectionItemType.checklistTable:
+        return '체크리스트 테이블 (Mark, Cover, Door, Label 등)';
+      case InspectionItemType.measurement:
+        return '측정값 입력 (Heater Block, Clamp Ring 등)';
+      case InspectionItemType.photoLog:
+        return '사진 기록 (정비 사진)';
+      case InspectionItemType.dataTable:
+        return 'PM 컬럼 테이블 (실제 문서 기반 OK/NG·숫자·S/N)';
+    }
+  }
+}

@@ -1,0 +1,285 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import '../services/data_service.dart';
+import '../services/document_export_service.dart';
+import '../theme/app_theme.dart';
+import 'home_screen.dart';
+
+class CompleteScreen extends StatefulWidget {
+  final String sessionId;
+  const CompleteScreen({super.key, required this.sessionId});
+
+  @override
+  State<CompleteScreen> createState() => _CompleteScreenState();
+}
+
+class _CompleteScreenState extends State<CompleteScreen> {
+  bool _exportingPdf = false;
+  bool _exportingWord = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = context.watch<DataService>();
+    final session = data.sessionById(widget.sessionId);
+    if (session == null) {
+      return const Scaffold(body: Center(child: Text('세션을 찾을 수 없습니다.')));
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(
+        title: const Text('검사 완료'),
+        automaticallyImplyLeading: false,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 88,
+                height: 88,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.ok,
+                ),
+                child: const Icon(Icons.check, color: Colors.white, size: 52),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                '검사가 완료되었습니다',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 20),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _infoRow('고객사', session.customerName),
+                      _infoRow('설비군', session.groupName),
+                      _infoRow('설비호기', session.equipSerial),
+                      _infoRow('작업자', session.inspectorName),
+                      _infoRow(
+                        '검사 일시',
+                        DateFormat(
+                          'yyyy-MM-dd HH:mm',
+                        ).format(session.completedAt ?? session.startedAt),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _summaryBox(
+                      '전체',
+                      session.totalCount.toString(),
+                      AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _summaryBox(
+                      'OK',
+                      session.okCount.toString(),
+                      AppColors.ok,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _summaryBox(
+                      'NG',
+                      session.ngCount.toString(),
+                      AppColors.ng,
+                    ),
+                  ),
+                ],
+              ),
+              if (session.ngCount > 0) ...[
+                const SizedBox(height: 16),
+                Card(
+                  color: AppColors.ng.withValues(alpha: 0.05),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'NG 항목',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ng,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ...session.items
+                            .where((i) => i.hasNg)
+                            .map(
+                              (i) => Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 3,
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.error,
+                                      color: AppColors.ng,
+                                      size: 16,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        i.shortTitle,
+                                        style: const TextStyle(fontSize: 13),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _exportingPdf
+                      ? null
+                      : () async {
+                          setState(() => _exportingPdf = true);
+                          try {
+                            await DocumentExportService.exportAndSharePdf(
+                              session,
+                            );
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('PDF 출력 실패: $e')),
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _exportingPdf = false);
+                          }
+                        },
+                  icon: _exportingPdf
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.picture_as_pdf),
+                  label: Text(_exportingPdf ? 'PDF 생성 중...' : 'PDF 출력'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _exportingWord
+                      ? null
+                      : () async {
+                          setState(() => _exportingWord = true);
+                          try {
+                            await DocumentExportService.exportAndShareWord(
+                              session,
+                            );
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Word 출력 실패: $e')),
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _exportingWord = false);
+                          }
+                        },
+                  icon: _exportingWord
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.description),
+                  label: Text(_exportingWord ? 'Word 생성 중...' : 'Word 출력'),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const HomeScreen()),
+                      (route) => false,
+                    );
+                  },
+                  child: const Text('메인으로'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 80,
+            child: Text(
+              label,
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryBox(String label, String value, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(label, style: TextStyle(fontSize: 12, color: color)),
+        ],
+      ),
+    );
+  }
+}

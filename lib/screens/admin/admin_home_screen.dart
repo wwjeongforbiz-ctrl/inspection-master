@@ -1,0 +1,142 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../services/data_service.dart';
+import '../../theme/app_theme.dart';
+import 'group_list_screen.dart';
+import 'equip_unit_manage_screen.dart';
+import 'customer_manage_screen.dart';
+import 'site_manage_screen.dart';
+
+class AdminHomeScreen extends StatelessWidget {
+  const AdminHomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final data = context.watch<DataService>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('관리자 모드')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _sectionTitle('설정 관리'),
+            _menuCard(
+              context,
+              icon: Icons.category,
+              title: '설비군 / 검사 양식 관리',
+              subtitle: '설비군별 검사 항목, 기준값(Spec), 측정포인트, 사진항목 설정',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const GroupListScreen()),
+              ),
+              trailing: Text(
+                '${data.groups.length}개',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            _menuCard(
+              context,
+              icon: Icons.factory,
+              title: '사이트(라인) 관리',
+              subtitle: '고객사 하위 사이트(라인) 등록/관리 (설비 호기 조직화용)',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SiteManageScreen()),
+              ),
+              trailing: Text(
+                '${data.sites.length}개',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            _menuCard(
+              context,
+              icon: Icons.precision_manufacturing,
+              title: '설비 호기 관리',
+              subtitle: '고객사별 설비 호기(자산) 등록/관리',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const EquipUnitManageScreen(),
+                ),
+              ),
+              trailing: Text(
+                '${data.units.length}대',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            _menuCard(
+              context,
+              icon: Icons.apartment,
+              title: '고객사 관리',
+              subtitle: '고객사 목록 등록/관리',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CustomerManageScreen()),
+              ),
+              trailing: Text(
+                '${data.customers.length}개',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _sectionTitle('안내'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  '• 설비군을 선택하면 해당 설비군의 검사 양식(체크시트)에 포함된 항목을 순서/기준값과 함께 관리할 수 있습니다.\n'
+                  '• 고객사와 설비호기를 등록한 뒤, 설비군을 매핑하면 작업자 화면에서 해당 설비의 전용 검사 양식이 자동으로 표시됩니다.',
+                  style: TextStyle(
+                    color: Colors.grey.shade700,
+                    fontSize: 13,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 8, top: 4),
+    child: Text(
+      text,
+      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+    ),
+  );
+
+  Widget _menuCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    Widget? trailing,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        onTap: onTap,
+        leading: CircleAvatar(
+          backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+          child: Icon(icon, color: AppColors.primary),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        trailing: trailing,
+      ),
+    );
+  }
+}

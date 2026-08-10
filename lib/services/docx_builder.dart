@@ -1,0 +1,455 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:intl/intl.dart';
+
+import '../models/inspection_result.dart';
+import '../models/inspection_item_template.dart';
+
+/// 순수 OOXML(.docx)을 직접 생성하는 빌더 (외부 Word 라이브러리 없이 archive 패키지만 사용)
+class DocxBuilder {
+  static const int _emuPerPixel = 9525; // 96dpi 기준 1px = 9525 EMU
+
+  static Uint8List build(InspectionSession session) {
+    final images = <_ImageRef>[]; // 문서에 삽입될 이미지 목록
+    final bodyXml = StringBuffer();
+
+    bodyXml.write(_titleParagraph('설비 검수 결과 보고서'));
+    bodyXml.write(_infoTable(session));
+    bodyXml.write(_summaryParagraph(session));
+
+    for (var i = 0; i < session.items.length; i++) {
+      bodyXml.write(_itemSection(session.items[i], i, images));
+    }
+
+    bodyXml.write(_sectPr());
+
+    final documentXml =
+        '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+  xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+  xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+  xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+  <w:body>
+    $bodyXml
+  </w:body>
+</w:document>''';
+
+    final archive = Archive();
+
+    void addText(String path, String content) {
+      final bytes = utf8.encode(content);
+      archive.addFile(ArchiveFile(path, bytes.length, bytes));
+    }
+
+    // [Content_Types].xml
+    addText(
+      '[Content_Types].xml',
+      '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="jpeg" ContentType="image/jpeg"/>
+  <Default Extension="png" ContentType="image/png"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>''',
+    );
+
+    // _rels/.rels
+    addText(
+      '_rels/.rels',
+      '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>''',
+    );
+
+    // docProps
+    final now = DateTime.now().toUtc().toIso8601String();
+    addText(
+      'docProps/core.xml',
+      '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
+  xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:title>설비 검수 결과 보고서</dc:title>
+  <dc:creator>Inspection Master</dc:creator>
+  <dcterms:created xsi:type="dcterms:W3CDTF">$now</dcterms:created>
+  <dcterms:modified xsi:type="dcterms:W3CDTF">$now</dcterms:modified>
+</cp:coreProperties>''',
+    );
+
+    addText(
+      'docProps/app.xml',
+      '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
+  <Application>Inspection Master</Application>
+</Properties>''',
+    );
+
+    // word/_rels/document.xml.rels
+    final relsBuffer = StringBuffer();
+    relsBuffer.write(
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+    );
+    for (final img in images) {
+      relsBuffer.write(
+        '<Relationship Id="${img.relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${img.fileName}"/>',
+      );
+    }
+    relsBuffer.write('</Relationships>');
+    addText('word/_rels/document.xml.rels', relsBuffer.toString());
+
+    addText('word/document.xml', documentXml);
+
+    // media files
+    for (final img in images) {
+      archive.addFile(
+        ArchiveFile('word/media/${img.fileName}', img.bytes.length, img.bytes),
+      );
+    }
+
+    final zipData = ZipEncoder().encode(archive) ?? <int>[];
+    return Uint8List.fromList(zipData);
+  }
+
+  // ---------------- XML helpers ----------------
+  static String _esc(String s) => s
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
+
+  static String _run(
+    String text, {
+    bool bold = false,
+    int size = 21,
+    String color = '000000',
+  }) {
+    final b = bold ? '<w:b/>' : '';
+    return '<w:r><w:rPr>$b<w:sz w:val="$size"/><w:color w:val="$color"/><w:rFonts w:ascii="Malgun Gothic" w:eastAsia="Malgun Gothic" w:hAnsi="Malgun Gothic"/></w:rPr><w:t xml:space="preserve">${_esc(text)}</w:t></w:r>';
+  }
+
+  static String _titleParagraph(String text) {
+    return '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="200"/></w:pPr>${_run(text, bold: true, size: 36, color: "1B365D")}</w:p>';
+  }
+
+  static String _para(
+    String text, {
+    bool bold = false,
+    int size = 21,
+    String color = '000000',
+    String align = 'left',
+  }) {
+    return '<w:p><w:pPr><w:jc w:val="$align"/><w:spacing w:after="80"/></w:pPr>${_run(text, bold: bold, size: size, color: color)}</w:p>';
+  }
+
+  static String _tcell(
+    String text, {
+    bool header = false,
+    int widthPct = 2500,
+    String color = '000000',
+  }) {
+    final shading = header ? '<w:shd w:val="clear" w:fill="E9EEF6"/>' : '';
+    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/>$shading</w:tcPr><w:p>${_run(text, bold: header, size: 20, color: color)}</w:p></w:tc>';
+  }
+
+  static String _infoTable(InspectionSession s) {
+    String row(String l1, String v1, String l2, String v2) =>
+        '<w:tr>${_tcell(l1, header: true, widthPct: 1200)}${_tcell(v1, widthPct: 1800)}${_tcell(l2, header: true, widthPct: 1200)}${_tcell(v2, widthPct: 1800)}</w:tr>';
+
+    return '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+        '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
+        '<w:bottom w:val="single" w:sz="4" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:color="CCCCCC"/>'
+        '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
+        '</w:tblBorders></w:tblPr>'
+        '${row("고객사", s.customerName, "설비군", s.groupName)}'
+        '${row("설비호기", s.equipSerial, "작업자", s.inspectorName)}'
+        '${row("검사 시작", DateFormat("yyyy-MM-dd HH:mm").format(s.startedAt), "검사 완료", s.completedAt != null ? DateFormat("yyyy-MM-dd HH:mm").format(s.completedAt!) : "-")}'
+        '</w:tbl><w:p/>';
+  }
+
+  static String _summaryParagraph(InspectionSession s) {
+    return '<w:p><w:pPr><w:spacing w:before="120" w:after="200"/></w:pPr>'
+        '${_run("전체 ${s.totalCount}건   ", bold: true, size: 22, color: "1B365D")}'
+        '${_run("OK ${s.okCount}건   ", bold: true, size: 22, color: "28A745")}'
+        '${_run("NG ${s.ngCount}건", bold: true, size: 22, color: "DC3545")}'
+        '</w:p>';
+  }
+
+  static String _sectPr() {
+    return '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>';
+  }
+
+  static String _itemSection(
+    InspectionItemResult item,
+    int index,
+    List<_ImageRef> images,
+  ) {
+    final buf = StringBuffer();
+    final statusText = item.completed ? (item.hasNg ? 'NG' : 'OK') : '미완료';
+    final statusColor = item.hasNg
+        ? 'DC3545'
+        : (item.completed ? '28A745' : '888888');
+
+    buf.write(
+      '<w:p><w:pPr><w:spacing w:before="240" w:after="80"/><w:pBdr><w:bottom w:val="single" w:sz="6" w:color="1B365D"/></w:pBdr></w:pPr>',
+    );
+    buf.write(
+      _run(
+        '${index + 1}. ${item.title}   ',
+        bold: true,
+        size: 24,
+        color: '1B365D',
+      ),
+    );
+    buf.write(_run('[$statusText]', bold: true, size: 22, color: statusColor));
+    buf.write('</w:p>');
+
+    final type = itemTypeFromStr(item.typeStr);
+    switch (type) {
+      case InspectionItemType.simpleOkNg:
+        buf.write(
+          _para(
+            '판정 결과 : ${item.overallResult == JudgeResult.ok ? "OK" : (item.overallResult == JudgeResult.ng ? "NG" : "-")}',
+          ),
+        );
+        if (item.overallResult == JudgeResult.ng) {
+          if (item.ngCauses.isNotEmpty)
+            buf.write(
+              _para('NG 사유 : ${item.ngCauses.join(", ")}', color: 'DC3545'),
+            );
+          if (item.ngDetail.isNotEmpty)
+            buf.write(_para('상세 내용 : ${item.ngDetail}'));
+        }
+        break;
+      case InspectionItemType.checklistTable:
+        buf.write(_checklistTable(item.checklistRows));
+        if (item.ngCauses.isNotEmpty)
+          buf.write(
+            _para('NG 사유 : ${item.ngCauses.join(", ")}', color: 'DC3545'),
+          );
+        if (item.ngDetail.isNotEmpty)
+          buf.write(_para('상세 내용 : ${item.ngDetail}'));
+        break;
+      case InspectionItemType.measurement:
+        for (final tab in item.measurementTabs) {
+          final passText = tab.isComplete
+              ? (tab.isPass ? 'PASS' : 'FAIL')
+              : '미완료';
+          final passColor = tab.isComplete
+              ? (tab.isPass ? '28A745' : 'DC3545')
+              : '888888';
+          buf.write(
+            _para(
+              '[${tab.tabName}] ${tab.specLabel}   [$passText]',
+              bold: true,
+              color: passColor,
+            ),
+          );
+          final valuesText = tab.values
+              .asMap()
+              .entries
+              .map(
+                (e) =>
+                    '#${e.key + 1}: ${e.value?.toStringAsFixed(3) ?? "-"}${tab.unit}',
+              )
+              .join('   ');
+          buf.write(_para(valuesText, size: 19));
+        }
+        break;
+      case InspectionItemType.photoLog:
+        buf.write(_para('사진 기록 항목 ${item.photoSlots.length}건'));
+        break;
+      case InspectionItemType.dataTable:
+        buf.write(_dataTable(item.tableColumns, item.tableRows));
+        if (item.ngCauses.isNotEmpty) {
+          buf.write(
+            _para('NG 사유 : ${item.ngCauses.join(", ")}', color: 'DC3545'),
+          );
+        }
+        if (item.ngDetail.isNotEmpty) {
+          buf.write(_para('상세 내용 : ${item.ngDetail}'));
+        }
+        break;
+    }
+
+    // Photos
+    final photoList = <MapEntry<String, String>>[];
+    for (final p in item.photoSlots) {
+      if (p.base64Data != null) photoList.add(MapEntry(p.label, p.base64Data!));
+    }
+    for (var i = 0; i < item.ngPhotos.length; i++) {
+      photoList.add(MapEntry('NG 사진 ${i + 1}', item.ngPhotos[i]));
+    }
+
+    if (photoList.isNotEmpty) {
+      buf.write('<w:p><w:pPr><w:spacing w:before="80"/></w:pPr></w:p>');
+      // Table of images, 3 per row
+      const perRow = 3;
+      for (var i = 0; i < photoList.length; i += perRow) {
+        final rowItems = photoList.sublist(
+          i,
+          (i + perRow > photoList.length) ? photoList.length : i + perRow,
+        );
+        buf.write(
+          '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+          '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+          '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
+        );
+        for (final p in rowItems) {
+          final imgRef = _registerImage(images, p.value);
+          buf.write(
+            '<w:tc><w:tcPr><w:tcW w:w="${(5000 / perRow).round()}" w:type="pct"/></w:tcPr>',
+          );
+          buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+          buf.write(_drawingXml(imgRef, 150, 150));
+          buf.write('</w:p>');
+          buf.write(
+            '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run(p.key, size: 16, color: "666666")}</w:p>',
+          );
+          buf.write('</w:tc>');
+        }
+        buf.write('</w:tr></w:tbl>');
+      }
+      buf.write('<w:p/>');
+    }
+
+    return buf.toString();
+  }
+
+  static String _checklistTable(List<ChecklistRowResult> rows) {
+    final buf = StringBuffer();
+    buf.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+      '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:bottom w:val="single" w:sz="4" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '</w:tblBorders></w:tblPr>',
+    );
+    buf.write(
+      '<w:tr>${_tcell("Check Item", header: true, widthPct: 2500)}${_tcell("위치", header: true, widthPct: 1500)}${_tcell("결과", header: true, widthPct: 1000)}</w:tr>',
+    );
+    for (final r in rows) {
+      final resultText = r.result == JudgeResult.ok
+          ? 'OK'
+          : (r.result == JudgeResult.ng ? 'NG' : '-');
+      final color = r.result == JudgeResult.ng
+          ? 'DC3545'
+          : (r.result == JudgeResult.ok ? '28A745' : '000000');
+      buf.write(
+        '<w:tr>${_tcell(r.name, widthPct: 2500)}${_tcell(r.location, widthPct: 1500)}${_tcell(resultText, widthPct: 1000, color: color)}</w:tr>',
+      );
+    }
+    buf.write('</w:tbl><w:p/>');
+    return buf.toString();
+  }
+
+  static String _dataTable(List<String> cols, List<TableRowResult> rows) {
+    final buf = StringBuffer();
+    final labelPct = 2000;
+    final specPct = 1200;
+    final colPct = cols.isEmpty
+        ? 1000
+        : ((5000 - labelPct - specPct) / cols.length).round();
+    buf.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+      '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:bottom w:val="single" w:sz="4" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '</w:tblBorders></w:tblPr>',
+    );
+    buf.write('<w:tr>');
+    buf.write(_tcell('Check Point', header: true, widthPct: labelPct));
+    buf.write(_tcell('Spec', header: true, widthPct: specPct));
+    for (final c in cols) {
+      buf.write(_tcell(c, header: true, widthPct: colPct));
+    }
+    buf.write('</w:tr>');
+    for (final r in rows) {
+      buf.write('<w:tr>');
+      buf.write(_tcell(r.label, widthPct: labelPct));
+      final specText = r.specText.isNotEmpty
+          ? r.specText
+          : (r.specMin != null || r.specMax != null
+                ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
+                : '-');
+      buf.write(_tcell(specText, widthPct: specPct));
+      for (var ci = 0; ci < cols.length; ci++) {
+        final cell = ci < r.cells.length ? r.cells[ci] : TableCellResult();
+        String text;
+        String color = '000000';
+        if (r.cellKindStr == 'number') {
+          text = cell.numberValue?.toStringAsFixed(2) ?? '-';
+          if (cell.numberValue != null) {
+            final outOfSpec =
+                (r.specMin != null && cell.numberValue! < r.specMin!) ||
+                (r.specMax != null && cell.numberValue! > r.specMax!);
+            color = outOfSpec ? 'DC3545' : '28A745';
+          }
+        } else if (r.cellKindStr == 'text') {
+          text = cell.textValue.isNotEmpty ? cell.textValue : '-';
+        } else {
+          text = cell.judge == JudgeResult.ok
+              ? 'OK'
+              : (cell.judge == JudgeResult.ng ? 'NG' : '-');
+          color = cell.judge == JudgeResult.ng
+              ? 'DC3545'
+              : (cell.judge == JudgeResult.ok ? '28A745' : '000000');
+        }
+        buf.write(_tcell(text, widthPct: colPct, color: color));
+      }
+      buf.write('</w:tr>');
+    }
+    buf.write('</w:tbl><w:p/>');
+    return buf.toString();
+  }
+
+  static _ImageRef _registerImage(List<_ImageRef> images, String base64Data) {
+    final id = images.length + 1;
+    final relId = 'rIdImg$id';
+    final bytes = base64Decode(base64Data);
+    final isPng =
+        bytes.length > 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47;
+    final fileName = isPng ? 'image$id.png' : 'image$id.jpg';
+    final ref = _ImageRef(relId: relId, fileName: fileName, bytes: bytes);
+    images.add(ref);
+    return ref;
+  }
+
+  static String _drawingXml(_ImageRef img, int widthPx, int heightPx) {
+    final cx = widthPx * _emuPerPixel;
+    final cy = heightPx * _emuPerPixel;
+    return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
+        '<wp:extent cx="$cx" cy="$cy"/>'
+        '<wp:effectExtent l="0" t="0" r="0" b="0"/>'
+        '<wp:docPr id="${img.relId.hashCode.abs() % 100000}" name="${img.fileName}"/>'
+        '<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>'
+        '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+        '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+        '<pic:nvPicPr><pic:cNvPr id="0" name="${img.fileName}"/><pic:cNvPicPr/></pic:nvPicPr>'
+        '<pic:blipFill><a:blip r:embed="${img.relId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+        '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$cx" cy="$cy"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+        '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+  }
+}
+
+class _ImageRef {
+  final String relId;
+  final String fileName;
+  final Uint8List bytes;
+  _ImageRef({required this.relId, required this.fileName, required this.bytes});
+}
