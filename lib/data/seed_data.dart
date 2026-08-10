@@ -1087,11 +1087,9 @@ class SeedData {
       _tableItem(
         id: 'rtp_2_11_maglev',
         order: 21,
-        title: '2.11 K-Maglev Check',
-        shortTitle: 'K-Maglev',
-        description:
-            'Gain Check 등 세부 파라미터는 전용 소프트웨어 화면(붉은색 텍스트 대조)으로 '
-            '확인하며, 상세 값은 스크린샷 사진으로 첨부하세요.',
+        title: '2.11 K-Maglev Check (1) - 기본 항목',
+        shortTitle: 'K-Maglev 기본',
+        description: 'Maglev Controller/Stator/SCB 기본 신호 및 S/N 확인.',
         rows: [
           _okRow('Stator Alignment 상태', '측면 밀착 유/무'),
           _numRow(
@@ -1126,6 +1124,90 @@ class SeedData {
           _textRow('Stator Serial Number'),
           _textRow('SCB Serial Number'),
           _textRow('Firmware Version'),
+        ],
+        photos: ['Stator Align', 'SCB Check'],
+      ),
+      _tableItem(
+        id: 'rtp_2_11a_maglev_gain_check',
+        order: 22,
+        title: '2.11 K-Maglev Check (2) - Maglev 부상 Gain Check',
+        shortTitle: 'K-Maglev Gain',
+        description:
+            '전용 소프트웨어 Gain 화면(붉은색 텍스트 대조)으로 각 파라미터 값을 확인하세요. '
+            '1~14번은 지정 값 일치 여부(OK/NG), 15~20번은 측정값 범위를 확인합니다.',
+        rows: [
+          _okRow('Gain Check 1', '2.8'),
+          _okRow('Gain Check 2', '0.00005'),
+          _okRow('Gain Check 3', '0.5 / 0.25'),
+          _okRow('Gain Check 4', '0'),
+          _okRow('Gain Check 5', '2.0'),
+          _okRow('Gain Check 6', '0.0001'),
+          _okRow('Gain Check 7', '160'),
+          _okRow('Gain Check 8', '120'),
+          _okRow('Gain Check 9', '100'),
+          _okRow('Gain Check 10', '110'),
+          _okRow('Gain Check 11', '100'),
+          _okRow('Gain Check 12', '110'),
+          _okRow('Gain Check 13', '8'),
+          _okRow('Gain Check 14', '512'),
+          _numRow('Gain Check 15', spec: '3200~4000', min: 3200, max: 4000),
+          _numRow('Gain Check 16', spec: '3200~4000', min: 3200, max: 4000),
+          _numRow('Gain Check 17', spec: '3200~4000', min: 3200, max: 4000),
+          _numRow('Gain Check 18', spec: '800~2000', min: 800, max: 2000),
+          _numRow('Gain Check 19', spec: '800~2000', min: 800, max: 2000),
+          _numRow('Gain Check 20', spec: '800~2000', min: 800, max: 2000),
+        ],
+        photos: ['Maglev 부상 Gain Check'],
+      ),
+      _tableItem(
+        id: 'rtp_2_11b_maglev_motor_gain',
+        order: 23,
+        title: '2.11 K-Maglev Check (3) - Maglev Motor Gain Check',
+        shortTitle: 'K-Maglev Motor Gain',
+        description: '전용 소프트웨어 Motor Gain 화면으로 값 일치 여부를 확인하세요.',
+        rows: [
+          _okRow('Motor Gain Check 1', '50'),
+          _okRow('Motor Gain Check 2', '50'),
+          _okRow('Motor Gain Check 3', '20'),
+          _okRow('Motor Gain Check 4', '60'),
+          _okRow('Motor Gain Check 5', '1000'),
+          _okRow('Motor Gain Check 6', '1000'),
+          _okRow('Motor Gain Check 7', '200'),
+          _okRow('Motor Gain Check 8', '130000'),
+          _okRow('Motor Gain Check 9', '100'),
+          _okRow('Maglev Phase Angle set Check', 'Angle 300'),
+        ],
+        photos: ['Motor Gain Check', 'Phase Angle Setup'],
+      ),
+      _tableItem(
+        id: 'rtp_2_11c_maglev_hall_optimize',
+        order: 24,
+        title: '2.11 K-Maglev Check (4) - Maglev Hall Optimize Option Check',
+        shortTitle: 'K-Maglev Hall Optimize',
+        description: '전용 소프트웨어 Hall Optimize Option 화면으로 값 일치 여부를 확인하세요.',
+        rows: [
+          _okRow('Hall Optimize 1', '50'),
+          _okRow('Hall Optimize 2', '20'),
+          _okRow('Hall Optimize 3', '5'),
+          _okRow('Hall Optimize 4', '1500'),
+          _okRow('Hall Optimize 5', '1600'),
+          _okRow('Hall Optimize 6', '13000'),
+          _okRow('Hall Optimize 7', '50'),
+          _okRow('Hall Optimize 8', '10'),
+          _okRow('Hall Optimize 9', '20'),
+          _okRow('Hall Optimize 10', '1'),
+          _okRow('Hall Optimize 11', '50'),
+          _okRow('Hall Optimize 12', '16'),
+          _okRow('Hall Optimize 13', '1'),
+        ],
+        photos: ['Hall Optimize Option'],
+      ),
+      _tableItem(
+        id: 'rtp_2_11d_maglev_xyz_sensor',
+        order: 25,
+        title: '2.11 K-Maglev Check (5) - Maglev X,Y,Z Sensor Check',
+        shortTitle: 'K-Maglev XYZ Sensor',
+        rows: [
           _okRow('Rotor Direction', 'CCW'),
           _numRow(
             'Rotor Parking (X)',
@@ -1173,11 +1255,30 @@ class SeedData {
           _okRow('Rotor RPM', '240RPM'),
           _numRow('Rotor 240RPM 도달시간', spec: '12sec', max: 12, unit: 'sec'),
         ],
-        photos: ['Stator Align', 'SCB Check', 'Maglev 부상 Gain Check'],
+        photos: ['X,Y,Z Sensor 상태'],
+      ),
+      _tableItem(
+        id: 'rtp_2_11e_maglev_param_setting',
+        order: 26,
+        title: '2.11 K-Maglev Check (6) - Parameter Setting Check',
+        shortTitle: 'K-Maglev Param Setting',
+        description: '붉은색 텍스트 값만 대조 확인하세요.',
+        rows: [
+          _okRow('부상Parking Para 확인', 'Sf04000,01500,15000,02000,00010;'),
+          _okRow(
+            '전류제한시간증가확인 (붉은색만 확인)',
+            'SI 00480,00328,03000,01000,00005,00005,00500,00500;',
+          ),
+          _okRow(
+            'MOSFET 전압 체크 (붉은색만 확인)',
+            'Sv00800,06000,00010,04999,04999,04999,05001;',
+          ),
+        ],
+        photos: ['Parking Para', '전류제한시간증가'],
       ),
       _tableItem(
         id: 'rtp_2_12_baseplate',
-        order: 22,
+        order: 27,
         title: '2.12 Base Plate ~ Wafer 높이 확인',
         shortTitle: 'BasePlate~Wafer',
         rows: [
@@ -1192,7 +1293,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_13_pyro_setting',
-        order: 23,
+        order: 28,
         title: '2.13 Pyrometer Setting Check (OK / NG)',
         shortTitle: 'Pyrometer Setting',
         description: '아래 그림 파일 확인 후 작성 바람 (Nick name, S/N 등)',
@@ -1204,19 +1305,26 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_14_pyro_sn',
-        order: 24,
+        order: 29,
         title: '2.14 Pyrometer Serial Number Check',
         shortTitle: 'Pyrometer S/N',
-        description: 'Host & Firmware Ver : 1.20.20.54 / 1.19.8.03',
+        description: 'Host & Firmware Ver : 1.20.20.54 / 1.19.8.03 (전체 PM 공통)',
+        columns: ['Serial'],
         rows: [
-          _textRow('Pyro No.1'),
-          _textRow('Pyro No.2&3'),
-          _textRow('Pyro No.4&5'),
+          _textRow('PM1 - Pyro No.1'),
+          _textRow('PM1 - Pyro No.2&3'),
+          _textRow('PM1 - Pyro No.4&5'),
+          _textRow('PM2 - Pyro No.1'),
+          _textRow('PM2 - Pyro No.2&3'),
+          _textRow('PM2 - Pyro No.4&5'),
+          _textRow('PM3 - Pyro No.1'),
+          _textRow('PM3 - Pyro No.2&3'),
+          _textRow('PM3 - Pyro No.4&5'),
         ],
       ),
       _tableItem(
         id: 'rtp_2_15_blackbody',
-        order: 25,
+        order: 30,
         title: '2.15 Black Body Calibration Check',
         shortTitle: 'Black Body',
         description: 'Pyro No.1~5 (Rapid Match Plus). Spec : 900℃±0.5',
@@ -1260,7 +1368,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_16_response_cal',
-        order: 26,
+        order: 31,
         title: '2.16 Response Calibration Check',
         shortTitle: 'Response Cal',
         description:
@@ -1286,7 +1394,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_17_reflection',
-        order: 27,
+        order: 32,
         title: '2.17 Reflection Check',
         shortTitle: 'Reflection',
         description:
@@ -1313,7 +1421,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_18_lamp_pyro_zone',
-        order: 28,
+        order: 33,
         title: '2.18 Lamp Check - Pyrometer/Zone 매핑',
         shortTitle: 'Lamp-Pyro Zone',
         description: 'Pyro_1 ~ Pyro_7 Zone 매핑 확인 (OK/NG)',
@@ -1330,7 +1438,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_18_lamp_watt',
-        order: 29,
+        order: 34,
         title: '2.18 Lamp Check - Watt/수량/Lot',
         shortTitle: 'Lamp Watt/Lot',
         description: '※ RTS전용 설비 : 615W, 수량 290ea / ISSG전용 설비 : 730W, 수량 290ea',
@@ -1343,7 +1451,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_19_mux_power',
-        order: 30,
+        order: 35,
         title: '2.19 Mux Board Power Set Check',
         shortTitle: 'Mux Power',
         description: 'Lamp Power 13% 인가',
@@ -1352,7 +1460,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_20_h2_detector',
-        order: 31,
+        order: 36,
         title: '2.20 H2 Detector Check',
         shortTitle: 'H2 Detector',
         rows: [
@@ -1362,7 +1470,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_21_efem_fluorescent',
-        order: 32,
+        order: 37,
         title: '2.21 EFEM 형광등 Type 확인',
         shortTitle: 'EFEM 형광등',
         columns: const ['결과'],
@@ -1371,7 +1479,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_22_tm_robot_sn',
-        order: 33,
+        order: 38,
         title: '2.22 TM & Robot Serial Number',
         shortTitle: 'TM/Robot S/N',
         columns: const ['P/N', 'S/N'],
@@ -1385,7 +1493,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_23_loadport',
-        order: 34,
+        order: 39,
         title: '2.23 Load Port 동작 Check',
         shortTitle: 'Load Port',
         columns: const ['LP1', 'LP2', 'LP3'],
@@ -1407,7 +1515,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_24_teaching_atm',
-        order: 35,
+        order: 40,
         title: '2.24 Teaching Data - Brooks Robot (ATM)',
         shortTitle: 'Teaching ATM',
         description: 'Module 별 Z-Axis / Y / X Teaching 값',
@@ -1423,7 +1531,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_24_teaching_tm',
-        order: 36,
+        order: 41,
         title: '2.24 Teaching Data - Brooks Robot (TM)',
         shortTitle: 'Teaching TM',
         description: 'Module/Arm 별 R / T / BTO / Lower Teaching 값',
@@ -1443,7 +1551,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_25_signal_tower',
-        order: 37,
+        order: 42,
         title: '2.25 Signal Tower Check (OK / NG)',
         shortTitle: 'Signal Tower',
         columns: const ['결과'],
@@ -1457,7 +1565,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_26_slow_rough_valve',
-        order: 38,
+        order: 43,
         title: '2.26 Slow Rough Valve Check',
         shortTitle: 'Slow Rough Valve',
         columns: const ['결과(sec)'],
@@ -1469,7 +1577,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_27_gasbox_dp',
-        order: 39,
+        order: 44,
         title: '2.27 Gas Box DP Check',
         shortTitle: 'Gas Box DP',
         columns: const ['결과'],
@@ -1477,7 +1585,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_28_processed_sn',
-        order: 40,
+        order: 45,
         title: '2.28 가공품 Serial Number Check',
         shortTitle: '가공품 S/N',
         description: '※ AGI : Adjustable Gas Injector',
@@ -1492,7 +1600,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_29_dsp_firmware',
-        order: 41,
+        order: 46,
         title: '2.29 DSP Firmware Version Check',
         shortTitle: 'DSP Firmware',
         columns: const ['결과'],
@@ -1504,7 +1612,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_30_tm_pcw',
-        order: 42,
+        order: 47,
         title: '2.30 TM PCW Flow Check',
         shortTitle: 'TM PCW',
         columns: const ['결과(L)'],
@@ -1512,7 +1620,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_31_tm_blade',
-        order: 43,
+        order: 48,
         title: '2.31 TM Robot Blade Type',
         shortTitle: 'TM Blade Type',
         columns: const ['결과'],
@@ -1520,7 +1628,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_32_loadlock_shelf',
-        order: 44,
+        order: 49,
         title: '2.32 Load Lock Shelf Type',
         shortTitle: 'L/L Shelf Type',
         description: '※ RTS : Original / ISSG : Point Contact',
@@ -1532,7 +1640,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_33_loadlock_vent',
-        order: 45,
+        order: 50,
         title: '2.33 Load Lock Vent Valve Orifice 장착 여부 (Only ISSG)',
         shortTitle: 'L/L Vent Orifice',
         description: '※ N2 Main 압력 24.7 psig',
@@ -1546,14 +1654,14 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_34_maglev_cover',
-        order: 46,
+        order: 51,
         title: '2.34 Maglev Controller 아크릴 Cover 적용',
         shortTitle: 'Maglev Cover',
         rows: [_okRow('Maglev Controller 아크릴 Cover 적용', '적용 유/무')],
       ),
       _tableItem(
         id: 'rtp_2_35_tm_wafer_sensor',
-        order: 47,
+        order: 52,
         title: '2.35 TM Wafer Sensor Position Check (Only ISSG)',
         shortTitle: 'TM Wafer Sensor',
         description:
@@ -1565,7 +1673,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_36_efem_light_curtain',
-        order: 48,
+        order: 53,
         title: '2.36 EFEM Light Curtain Check',
         shortTitle: 'EFEM Light Curtain',
         columns: const ['결과'],
@@ -1574,7 +1682,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_3_1_sw_ctc',
-        order: 49,
+        order: 54,
         title: 'PART III S/W Check (1) - CTC 설정',
         shortTitle: 'S/W CTC 설정',
         description: '이혜린 확인 항목',
@@ -1604,7 +1712,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_3_2_sw_process',
-        order: 50,
+        order: 55,
         title: 'PART III S/W Check (2) - Process PM 설정',
         shortTitle: 'S/W Process 설정',
         description: '이혜린 확인 항목 (PM1/PM2/PM3)',
@@ -1623,7 +1731,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_4_1_cold_cycle',
-        order: 51,
+        order: 56,
         title: '4.1 Cold Cycle Test (>100 wafers/Chamber)',
         shortTitle: 'Cold Cycle Test',
         description: 'Open loop Tune/Temp Profile Tune : 미실시, Error 발생 유무 확인',
@@ -1636,7 +1744,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_4_2_hot_cycle',
-        order: 52,
+        order: 57,
         title: '4.2 Hot Cycle Test (>200 wafers/Chamber)',
         shortTitle: 'Hot Cycle Test',
         rows: [
@@ -1660,7 +1768,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_4_3_rto_profile',
-        order: 53,
+        order: 58,
         title: '4.3 RTO Profile (Zero Offset)',
         shortTitle: 'RTO Profile',
         description:
@@ -1672,7 +1780,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_4_4_edge_ring_seasoning',
-        order: 54,
+        order: 59,
         title: '4.4 Edge Ring RTO Seasoning',
         shortTitle: 'Edge Ring Seasoning',
         columns: const ['결과'],
@@ -1687,7 +1795,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_5_wire_connection_check',
-        order: 55,
+        order: 60,
         title: 'PART IIIII WIRE CONNECTION CHECK (전체 구분 그룹, 배민영 확인)',
         shortTitle: 'Wire Connection Check',
         description:
@@ -1698,7 +1806,7 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_6_elec_setting_jumper',
-        order: 56,
+        order: 61,
         title: 'PART IIIIII ELEC SETTING / JUMPER CONNECTOR CHECK (배민영 확인)',
         shortTitle: 'ELEC Setting/Jumper',
         description:
