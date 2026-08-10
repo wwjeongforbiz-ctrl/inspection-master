@@ -440,6 +440,7 @@ class SeedData {
           'PM Front',
           'MPD Front',
           'MPD Side',
+          '명판',
         ],
       ),
       _tableItem(
@@ -448,8 +449,8 @@ class SeedData {
         title: '1.2 I-Mark 확인 (OK / NG)',
         shortTitle: 'I-Mark 확인',
         description:
-            '미체결, 체결 풀림, 볼트 방치가 없어야 함. 구동부, 기초 Bolt, Leveling Bolt, '
-            '지진방지 Bracket, 각종 Fitting류 등',
+            '미 체결, 체결 풀림, 볼트 방치가 없어야 함\n'
+            '구동 부, 기초 Bolt, Leveling Bolt, 지진방지 Bracket, 각종 Fitting류 등',
         rows: [
           _okRow('Chamber Module', '설명 참조'),
           _okRow('Heater Module', '설명 참조'),
@@ -458,16 +459,20 @@ class SeedData {
         ],
         photos: [
           'Heater Side',
-          'Chamber Bottom 1',
-          'Chamber Bottom 2',
+          'Chamber Bottom1',
+          'Chamber Bottom2',
           'Ground',
           'CP Inlet',
           'Heater Cylinder',
-          'Heater Clamp 1',
-          'Heater Clamp 2',
+          'Heater Clamp_1',
+          'Heater Clamp_2',
           'M/C Inlet',
           'Door Sensor',
+          'M/C Inlet',
           'MCCB Inlet',
+          'Stator',
+          'Door Sensor',
+          '공압 Tube',
         ],
       ),
       _tableItem(
@@ -476,15 +481,16 @@ class SeedData {
         title: '1.3 Cover류 부착 확인 (OK / NG)',
         shortTitle: 'Cover 부착',
         description:
-            'Frame에 고정하는 각 Cover의 고정볼트 체결상태 확인. '
-            '고정 Tap 마모에 의한 체결불량은 없는가? 볼트 미체결로 빈 홀은 없는가?',
+            'Frame에 고정하는 각 Cover의 고정볼트의 체결상태 확인.\n'
+            '1. 고정Tap마모에 의한 체결불량은 없는가?\n'
+            '2. 볼트 미 체결로 비어있는 홀은 없는가?',
         rows: [
           _okRow('EFEM', '설명 참조'),
           _okRow('TM', '설명 참조'),
           _okRow('PM', '설명 참조'),
           _okRow('MPD', '설명 참조'),
         ],
-        photos: ['Stator', 'Door Sensor', '공압 Tube', '사진 1', '사진 2'],
+        photos: ['사진_1', '사진 2', '사진 3', '사진 4', '사진 5'],
       ),
       _tableItem(
         id: 'rtp_1_4_paint',
@@ -492,15 +498,19 @@ class SeedData {
         title: '1.4 외관 도색 확인 (OK / NG)',
         shortTitle: '외관 도색',
         description:
-            'Frame, Door, Cover Painting 상태 확인.\n'
-            '오염/도색 벗겨짐, Door·Cover 개폐 시 과도유격 및 낌, 고정 볼트 누락/불가/파손 여부',
+            'Frame, Door, Cover Painting상태 확인.\n'
+            '1. 오염, 도색 벗겨짐은 없는가?\n'
+            '2. Door, Cover open/close시 과도유격 및 낌은 없는가?\n'
+            '3. Door, Cover 고정 볼트 누락된 곳은 없는가?\n'
+            '4. Door, Cover 고정용 Tap이 위치에서 벗어나 고정 불가한 곳은 없는가?\n'
+            '5. Door, Cover 고정 볼트 Tap이 파손된 곳은 없는가?',
         rows: [
-          _okRow('EFEM'),
-          _okRow('TM'),
-          _okRow('PM'),
-          _okRow('MPD'),
+          _okRow('EFEM', '설명 참조'),
+          _okRow('TM', '설명 참조'),
+          _okRow('PM', '설명 참조'),
+          _okRow('MPD', '설명 참조'),
         ],
-        photos: ['사진 3', '사진 4', '사진 5'],
+        photos: ['PM Front', 'PM Side', 'MPD Front'],
       ),
       _tableItem(
         id: 'rtp_1_5_label',
@@ -523,9 +533,11 @@ class SeedData {
         title: '1.6 Cable 고정상태 확인 (OK / NG)',
         shortTitle: 'Cable 고정',
         description:
-            '케이블 지름의 20배 원으로 설치 / 강도 적정여부-난 연성재질(파란색): 고온이나 '
-            '내압이 요구되는 Cable류 / 강·약전 Cable 분리 정리(약전: AC 48V 이하) / '
-            '설비 내 말아놓지 않고 최적화 시공',
+            '설명)\n'
+            '1. 케이블 지름의 20배 원으로 설치\n'
+            '2. 케이블 묶는 강도의 적정여부 - 난 연성재질(파란색): 고온이나 내압이 요구되는 Cable류\n'
+            '3. 강/약전 Cable 분리 정리(약전: AC 48V이하); AC, DC, Signal 별도 분리\n'
+            '4. 설비 내 말아놓지 않고 Cable 최적화 적용되어야 함',
         rows: [
           _okRow('Cable 고정도', '설명 참조'),
           _okRow('Cable 곡률반경', '설명 참조'),
@@ -571,23 +583,23 @@ class SeedData {
           MeasurementTabTemplate(
             tabName: 'PM1',
             pointCount: 8,
-            specMin: 14.80,
-            specMax: 14.95,
-            specLabel: 'Spec : 14.9mm(+0.05,-0.10)',
+            specMin: 14.95,
+            specMax: 15.00,
+            specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
           ),
           MeasurementTabTemplate(
             tabName: 'PM2',
             pointCount: 8,
-            specMin: 14.80,
-            specMax: 14.95,
-            specLabel: 'Spec : 14.9mm(+0.05,-0.10)',
+            specMin: 14.95,
+            specMax: 15.00,
+            specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
           ),
           MeasurementTabTemplate(
             tabName: 'PM3',
             pointCount: 8,
-            specMin: 14.80,
-            specMax: 14.95,
-            specLabel: 'Spec : 14.9mm(+0.05,-0.10)',
+            specMin: 14.95,
+            specMax: 15.00,
+            specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
           ),
         ],
       ),
@@ -639,7 +651,16 @@ class SeedData {
           _numRow('Heater (Vac)', spec: '≤100mTorr/min', max: 100, unit: 'mTorr/min'),
           _numRow('Chamber (Vac)', spec: '≤2mTorr/min', max: 2, unit: 'mTorr/min'),
           _numRow('Chamber (ATM)', spec: '≥50mTorr/min', min: 50, unit: 'mTorr/min'),
-          _numRow('Gas Box', spec: '≤CH Leak Rate 1.06', max: 1.06, unit: ''),
+          _numRow('Gas Box', spec: '≤CH Leak Rate', unit: ''),
+          _numRow('N2 (50SLM) N/O', spec: '≤CH Leak Rate', unit: ''),
+          _numRow('N2 (50SLM)', spec: '≤CH Leak Rate', unit: ''),
+          _numRow('N2 (30SLM)', spec: '≤CH Leak Rate', unit: ''),
+          _numRow('O2 (50SLM)', spec: '≤CH Leak Rate', unit: ''),
+          _numRow('O2 (3SLM)', spec: '≤CH Leak Rate', unit: ''),
+          _numRow('N2 (30SLM)', spec: '≤CH Leak Rate', unit: ''),
+          _numRow('H2 (30SLM)', spec: '≤CH Leak Rate', unit: ''),
+          _numRow('H2 (5.5SLM)', spec: '≤CH Leak Rate', unit: ''),
+          _numRow('N2 (50SLM)', spec: '≤CH Leak Rate', unit: ''),
         ],
       ),
       _tableItem(
@@ -673,29 +694,38 @@ class SeedData {
         order: 16,
         title: '2.6 MFC Serial Number Check',
         shortTitle: 'MFC S/N',
-        description: '각 MFC의 실제 부착된 S/N을 확인하고 입력하세요. (P/N 참고)',
+        description: '각 MFC의 Maker/P·N/S·N을 확인하고 입력하세요.',
         columns: const ['S/N'],
         rows: [
-          _textRow('L/L N2 (50SLM)', 'HG201DUMC4V21NA5'),
-          _textRow('TM N2 (30SLM)', 'HG201DUMC4V21NA5'),
-          _textRow('CH#A N2 (50SLM)', 'HG201DUMOBW11AA5'),
-          _textRow('CH#A N2 (30SLM)', 'HG201DUMCBW11NA5'),
-          _textRow('CH#A O2 (50SLM)', 'HG201DUMCBW11NA5'),
-          _textRow('CH#A O2 (3SLM)', 'HG200DUMCBW11NA5'),
-          _textRow('CH#A H2 (30SLM)', 'HG201DUMCBW11NA5'),
-          _textRow('CH#A H2 (1SLM)', 'HG200DUMCBW11NA5'),
-          _textRow('CH#B N2 (50SLM)', 'HG201DUMOBW11AA5'),
-          _textRow('CH#B N2 (30SLM)', 'HG201DUMCBW11NA5'),
-          _textRow('CH#B O2 (50SLM)', 'HG201DUMCBW11NA5'),
-          _textRow('CH#B O2 (3SLM)', 'HG200DUMCBW11NA5'),
-          _textRow('CH#B H2 (30SLM)', 'HG201DUMCBW11NA5'),
-          _textRow('CH#B H2 (1SLM)', 'HG200DUMCBW11NA5'),
-          _textRow('CH#C N2 (50SLM)', 'HG201DUMOBW11AA5'),
-          _textRow('CH#C N2 (30SLM)', 'HG201DUMCBW11NA5'),
-          _textRow('CH#C O2 (50SLM)', 'HG201DUMCBW11NA5'),
-          _textRow('CH#C O2 (3SLM)', 'HG200DUMCBW11NA5'),
-          _textRow('CH#C H2 (30SLM)', 'HG201DUMCBW11NA5'),
-          _textRow('CH#C H2 (1SLM)', 'HG200DUMCBW11NA5'),
+          _textRow('L/L N2 (50SLM)', 'AE / HG201DUMC4V21NA5 / J220516005'),
+          _textRow('TM N2 (30SLM)', 'AE / HG201DUMC4V21NA5 / J220516003'),
+          _textRow('CH#A N2 (50SLM)', 'AE(N/O) / HG201DUMOBW11AA5 / C180207018'),
+          _textRow('CH#A N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J220516026'),
+          _textRow('CH#A N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329127'),
+          _textRow('CH#A O2 (50SLM)', 'AE / HG201DUMCBW11NA5 / C220329161'),
+          _textRow('CH#A O2 (3SLM)', 'AE / HG200DUMCBW11NA5 / J220511009'),
+          _textRow('CH#A N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329166'),
+          _textRow('CH#A H2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329162'),
+          _textRow('CH#A H2 (1SLM)', 'AE / HG200DUMCBW11NA5 / C210121052'),
+          _textRow('CH#A N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J220516024'),
+          _textRow('CH#B N2 (50SLM)', 'AE(N/O) / HG201DUMOBW11AA5 / C211104041'),
+          _textRow('CH#B N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J220516015'),
+          _textRow('CH#B N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329113'),
+          _textRow('CH#B O2 (50SLM)', 'AE / HG201DUMCBW11NA5 / C171104022'),
+          _textRow('CH#B O2 (3SLM)', 'AE / HG200DUMCBW11NA5 / J211208008'),
+          _textRow('CH#B N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329126'),
+          _textRow('CH#B H2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329118'),
+          _textRow('CH#B H2 (1SLM)', 'AE / HG200DUMCBW11NA5 / J161117001'),
+          _textRow('CH#B N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J211208026'),
+          _textRow('CH#C N2 (50SLM)', 'AE(N/O) / HG201DUMOBW11AA5 / J220511027'),
+          _textRow('CH#C N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J220511022'),
+          _textRow('CH#C N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329112'),
+          _textRow('CH#C O2 (50SLM)', 'AE / HG201DUMCBW11NA5 / C220329167'),
+          _textRow('CH#C O2 (3SLM)', 'AE / HG200DUMCBW11NA5 / J220511010'),
+          _textRow('CH#C N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329164'),
+          _textRow('CH#C H2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329119'),
+          _textRow('CH#C H2 (1SLM)', 'AE / HG200DUMCBW11NA5 / J160328029'),
+          _textRow('CH#C N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J220516018'),
         ],
       ),
       _tableItem(
@@ -716,13 +746,13 @@ class SeedData {
         title: '2.8 Wafer Lifter Up/Down Test',
         shortTitle: 'Wafer Lifter',
         rows: [
-          _okRow('Pin Up Position', 'Base Plate 기준 22.5±1mm'),
+          _okRow('Pin Up position', 'Base plate 기준 22.5±1mm'),
           _numRow('Pin Up', spec: '≤5sec', max: 5, unit: 'sec'),
           _numRow('Pin Down', spec: '≤3sec', max: 3, unit: 'sec'),
-          _okRow('Vibration', '없음'),
-          _okRow('Wafer Slip', '없음'),
-          _okRow('Up/Down Test (10회)', '10회'),
-          _textRow('Lift Pin Type', '505802P-0018H'),
+          _okRow('Vibration', '없 음'),
+          _okRow('Wafer Slip', '없 음'),
+          _okRow('Up/Down Test', '10회'),
+          _textRow('Lift Pin Type', 'S05802P-0018H'),
         ],
       ),
       _tableItem(
@@ -773,7 +803,7 @@ class SeedData {
           _okRow('Rotor RPM', '240RPM'),
           _numRow('Rotor 240RPM 도달시간', spec: '12sec', max: 12, unit: 'sec'),
         ],
-        photos: ['Stator Align', 'SCB Check', 'Maglev 부상 Gain Check', 'Gain Check 파라미터 화면'],
+        photos: ['Stator Align', 'SCB Check', 'Maglev 부상 Gain Check'],
       ),
       _tableItem(
         id: 'rtp_2_12_baseplate',
@@ -794,7 +824,7 @@ class SeedData {
           _okRow('Set up 항목', '사진 참조'),
           _okRow('I/O Definitions', '사진 참조'),
         ],
-        photos: ['Pyro1 설정 화면', 'Pyro2 설정 화면', 'Pyro3 설정 화면'],
+        photos: ['PM1_Pyro1', 'PM1_Pyro2,3', 'PM1_Pyro5,7'],
       ),
       _tableItem(
         id: 'rtp_2_14_pyro_sn',
@@ -811,9 +841,9 @@ class SeedData {
       _tableItem(
         id: 'rtp_2_15_blackbody',
         order: 25,
-        title: '2.15 Black Body Calibration Check (Rapid Match Plus)',
+        title: '2.15 Black Body Calibration Check',
         shortTitle: 'Black Body',
-        description: 'Spec : 900℃±0.5',
+        description: 'Pyro No.1~5 (Rapid Match Plus). Spec : 900℃±0.5',
         rows: [
           _numRow('Pyro No.1', spec: '900℃±0.5', min: 899.5, max: 900.5, unit: '℃'),
           _numRow('Pyro No.2', spec: '900℃±0.5', min: 899.5, max: 900.5, unit: '℃'),
