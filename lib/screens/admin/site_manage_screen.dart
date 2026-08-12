@@ -79,9 +79,7 @@ class SiteManageScreen extends StatelessWidget {
                 initialValue: selected,
                 decoration: const InputDecoration(labelText: '고객사'),
                 items: data.customers
-                    .map(
-                      (c) => DropdownMenuItem(value: c, child: Text(c.name)),
-                    )
+                    .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
                     .toList(),
                 onChanged: (v) => setState(() => selected = v!),
               ),

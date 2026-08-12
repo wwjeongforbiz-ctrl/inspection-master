@@ -8,6 +8,7 @@ class AppColors {
   static const accent = Color(0xFF3B6EA5);
   static const ok = Color(0xFF28A745); // 스펙 지정 OK 색상
   static const ng = Color(0xFFDC3545); // 스펙 지정 NG 색상
+  static const na = Color(0xFFF5A623); // N/A(해당없음) 색상
   static const pending = Color(0xFFDCDCDC); // 스펙 지정 미선택 색상
   static const pendingText = Color(0xFF505050);
   static const selectedBg = Color(0xFFE9F0FB); // 진행중 항목 하이라이트

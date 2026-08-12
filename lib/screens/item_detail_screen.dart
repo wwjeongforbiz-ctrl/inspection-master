@@ -11,6 +11,7 @@ import '../widgets/measurement_diagram.dart';
 class ItemDetailScreen extends StatefulWidget {
   final String sessionId;
   final int itemIndex;
+
   /// true일 때 태블릿 마스터-디테일 분할 화면에 삽입되는 형태로 렌더링됨
   /// (자체 Scaffold/뒤로가기 버튼 없이 콘텐츠만 반환, 다음/이전 항목 이동 시
   /// Navigator push 대신 [onIndexChanged] 콜백으로 부모 화면에 알림)
@@ -248,9 +249,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(child: _okNgButton(true)),
+            Expanded(child: _okNgButton(JudgeResult.ok)),
             const SizedBox(width: 12),
-            Expanded(child: _okNgButton(false)),
+            Expanded(child: _okNgButton(JudgeResult.ng)),
+            const SizedBox(width: 12),
+            Expanded(child: _okNgButton(JudgeResult.na)),
           ],
         ),
         if (item.overallResult == JudgeResult.ng) ...[
@@ -261,16 +264,25 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  Widget _okNgButton(bool isOk) {
-    final selected = isOk
-        ? item.overallResult == JudgeResult.ok
-        : item.overallResult == JudgeResult.ng;
-    final color = isOk ? AppColors.ok : AppColors.ng;
+  Widget _okNgButton(JudgeResult result) {
+    final selected = item.overallResult == result;
+    final color = switch (result) {
+      JudgeResult.ok => AppColors.ok,
+      JudgeResult.ng => AppColors.ng,
+      JudgeResult.na => AppColors.na,
+      JudgeResult.none => AppColors.pending,
+    };
+    final label = switch (result) {
+      JudgeResult.ok => 'OK',
+      JudgeResult.ng => 'NG',
+      JudgeResult.na => 'N/A',
+      JudgeResult.none => '',
+    };
     return GestureDetector(
       onTap: () {
         setState(() {
-          item.overallResult = isOk ? JudgeResult.ok : JudgeResult.ng;
-          if (isOk) {
+          item.overallResult = result;
+          if (result != JudgeResult.ng) {
             item.ngCauses = [];
             _ngDetailCtrl.clear();
             item.ngDetail = '';
@@ -287,7 +299,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ),
         alignment: Alignment.center,
         child: Text(
-          isOk ? 'OK' : 'NG',
+          label,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -902,37 +914,42 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Check Result 입력', style: TextStyle(fontWeight: FontWeight.w700)),
+        const Text(
+          'Check Result 입력',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: 4),
         Text(
           '항목을 눌러 ${cols.join(" / ")} 값을 입력하세요.',
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
         const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: MediaQuery.of(context).size.width - 32,
-            ),
-            child: Card(
-              child: Column(
-                children: [
-                  _dataTableHeaderRow(cols),
-                  const Divider(height: 1),
-                  ...item.tableRows.asMap().entries.map(
-                    (e) => Column(
-                      children: [
-                        _dataTableRow(e.value, cols),
-                        if (e.key != item.tableRows.length - 1)
-                          const Divider(height: 1),
-                      ],
-                    ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                child: Card(
+                  child: Column(
+                    children: [
+                      _dataTableHeaderRow(cols),
+                      const Divider(height: 1),
+                      ...item.tableRows.asMap().entries.map(
+                        (e) => Column(
+                          children: [
+                            _dataTableRow(e.value, cols),
+                            if (e.key != item.tableRows.length - 1)
+                              const Divider(height: 1),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
         if (item.photoSlots.isNotEmpty) ...[
           const SizedBox(height: 20),
@@ -994,7 +1011,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               child: Text(
                 c,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
               ),
             ),
           ),
@@ -1011,7 +1031,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         children: [
           SizedBox(
             width: 130,
-            child: Text(row.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            child: Text(
+              row.label,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
           ),
           SizedBox(
             width: 90,
@@ -1020,12 +1043,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
             ),
           ),
-          ...List.generate(cols.length, (ci) {
-            return SizedBox(
-              width: 96,
-              child: Center(child: _dataCellWidget(row, ci)),
-            );
-          }),
+          if (row.merged)
+            SizedBox(
+              width: 96.0 * cols.length,
+              child: Center(child: _dataCellWidget(row, 0)),
+            )
+          else
+            ...List.generate(cols.length, (ci) {
+              return SizedBox(
+                width: 96,
+                child: Center(child: _dataCellWidget(row, ci)),
+              );
+            }),
         ],
       ),
     );
@@ -1045,16 +1074,34 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   Widget _okNgCell(TableRowResult row, int ci, TableCellResult cell) {
+    final color = switch (cell.judge) {
+      JudgeResult.ok => AppColors.ok,
+      JudgeResult.ng => AppColors.ng,
+      JudgeResult.na => AppColors.na,
+      JudgeResult.none => AppColors.pending,
+    };
+    final label = switch (cell.judge) {
+      JudgeResult.ok => 'OK',
+      JudgeResult.ng => 'NG',
+      JudgeResult.na => 'N/A',
+      JudgeResult.none => '-',
+    };
     return GestureDetector(
       onTap: () {
         setState(() {
-          // OK -> NG -> 미선택 순환 토글 (한 번의 탭으로 빠르게 순환)
-          if (cell.judge == JudgeResult.none) {
-            cell.judge = JudgeResult.ok;
-          } else if (cell.judge == JudgeResult.ok) {
-            cell.judge = JudgeResult.ng;
-          } else {
-            cell.judge = JudgeResult.none;
+          // OK -> NG -> N/A -> 미선택 순환 토글 (한 번의 탭으로 빠르게 순환)
+          final next = switch (cell.judge) {
+            JudgeResult.none => JudgeResult.ok,
+            JudgeResult.ok => JudgeResult.ng,
+            JudgeResult.ng => JudgeResult.na,
+            JudgeResult.na => JudgeResult.none,
+          };
+          cell.judge = next;
+          // 병합된 행이면 나머지 컬럼의 셀도 동일하게 동기화
+          if (row.merged) {
+            for (final c in row.cells) {
+              c.judge = next;
+            }
           }
         });
         _save();
@@ -1064,17 +1111,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: cell.judge == JudgeResult.ok
-              ? AppColors.ok
-              : (cell.judge == JudgeResult.ng ? AppColors.ng : AppColors.pending),
+          color: color,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
-          cell.judge == JudgeResult.ok
-              ? 'OK'
-              : (cell.judge == JudgeResult.ng ? 'NG' : '-'),
+          label,
           style: TextStyle(
-            color: cell.judge == JudgeResult.none ? AppColors.pendingText : Colors.white,
+            color: cell.judge == JudgeResult.none
+                ? AppColors.pendingText
+                : Colors.white,
             fontWeight: FontWeight.w800,
             fontSize: 13,
           ),
@@ -1084,7 +1129,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   Widget _numberCell(TableRowResult row, int ci, TableCellResult cell) {
-    final outOfSpec = cell.numberValue != null &&
+    final outOfSpec =
+        cell.numberValue != null &&
         ((row.specMin != null && cell.numberValue! < row.specMin!) ||
             (row.specMax != null && cell.numberValue! > row.specMax!));
     return GestureDetector(
@@ -1099,16 +1145,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             content: TextField(
               controller: ctrl,
               autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: InputDecoration(
                 suffixText: row.unit,
-                hintText: row.specText.isEmpty
-                    ? null
-                    : 'Spec ${row.specText}',
+                hintText: row.specText.isEmpty ? null : 'Spec ${row.specText}',
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('취소')),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('취소'),
+              ),
               ElevatedButton(
                 onPressed: () => Navigator.of(ctx).pop(ctrl.text),
                 child: const Text('확인'),
@@ -1134,7 +1183,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         child: Text(
           cell.numberValue?.toStringAsFixed(2) ?? '-',
           style: TextStyle(
-            color: cell.numberValue == null ? AppColors.pendingText : Colors.white,
+            color: cell.numberValue == null
+                ? AppColors.pendingText
+                : Colors.white,
             fontWeight: FontWeight.w700,
             fontSize: 11.5,
           ),
@@ -1153,7 +1204,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             title: Text(row.label),
             content: TextField(controller: ctrl, autofocus: true),
             actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('취소')),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('취소'),
+              ),
               ElevatedButton(
                 onPressed: () => Navigator.of(ctx).pop(ctrl.text),
                 child: const Text('확인'),
@@ -1172,7 +1226,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
-          color: cell.textValue.isEmpty ? AppColors.pending : AppColors.selectedBg,
+          color: cell.textValue.isEmpty
+              ? AppColors.pending
+              : AppColors.selectedBg,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: AppColors.cardBorder),
         ),
@@ -1180,7 +1236,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           cell.textValue.isEmpty ? '입력' : cell.textValue,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: cell.textValue.isEmpty ? AppColors.pendingText : AppColors.primary,
+            color: cell.textValue.isEmpty
+                ? AppColors.pendingText
+                : AppColors.primary,
             fontWeight: FontWeight.w700,
             fontSize: 11.5,
           ),

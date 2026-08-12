@@ -131,7 +131,9 @@ class GroupTemplateFoldersScreen extends StatelessWidget {
           items: [],
         );
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => TemplateEditScreen(templateSet: templateSet)),
+      MaterialPageRoute(
+        builder: (_) => TemplateEditScreen(templateSet: templateSet),
+      ),
     );
   }
 }

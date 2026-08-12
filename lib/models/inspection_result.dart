@@ -1,4 +1,4 @@
-enum JudgeResult { none, ok, ng }
+enum JudgeResult { none, ok, ng, na }
 
 String judgeToStr(JudgeResult r) => r.toString().split('.').last;
 JudgeResult judgeFromStr(String s) => JudgeResult.values.firstWhere(
@@ -84,7 +84,8 @@ class TableRowResult {
   double? specMin;
   double? specMax;
   String unit;
-  List<TableCellResult> cells; // tableColumns 순서와 동일
+  bool merged; // true면 셀 1개로 병합 표시 (cells.length == 1)
+  List<TableCellResult> cells; // tableColumns 순서와 동일 (merged면 길이 1)
 
   TableRowResult({
     required this.label,
@@ -93,6 +94,7 @@ class TableRowResult {
     this.specMin,
     this.specMax,
     this.unit = '',
+    this.merged = false,
     required this.cells,
   });
 
@@ -120,6 +122,7 @@ class TableRowResult {
     'specMin': specMin,
     'specMax': specMax,
     'unit': unit,
+    'merged': merged,
     'cells': cells.map((e) => e.toJson()).toList(),
   };
 
@@ -130,11 +133,13 @@ class TableRowResult {
     specMin: (j['specMin'] as num?)?.toDouble(),
     specMax: (j['specMax'] as num?)?.toDouble(),
     unit: j['unit'] as String? ?? '',
+    merged: j['merged'] as bool? ?? false,
     cells:
         (j['cells'] as List?)
             ?.map(
-              (e) =>
-                  TableCellResult.fromJson(Map<dynamic, dynamic>.from(e as Map)),
+              (e) => TableCellResult.fromJson(
+                Map<dynamic, dynamic>.from(e as Map),
+              ),
             )
             .toList() ??
         [],

@@ -6,6 +6,7 @@ import '../models/site.dart';
 import '../models/equip.dart';
 import '../services/data_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/item_category.dart';
 import 'checklist_screen.dart';
 import 'history_screen.dart';
 import 'admin/admin_home_screen.dart';
@@ -213,25 +214,36 @@ class _HomeScreenState extends State<HomeScreen> {
                       : Colors.blue.shade50,
                   child: Padding(
                     padding: const EdgeInsets.all(14),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          templateSet == null
-                              ? Icons.warning_amber
-                              : Icons.assignment_turned_in,
-                          color: templateSet == null
-                              ? Colors.orange
-                              : AppColors.primary,
+                        Row(
+                          children: [
+                            Icon(
+                              templateSet == null
+                                  ? Icons.warning_amber
+                                  : Icons.assignment_turned_in,
+                              color: templateSet == null
+                                  ? Colors.orange
+                                  : AppColors.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                templateSet == null
+                                    ? '이 설비군에 등록된 검사 양식이 없습니다. 관리자 모드에서 양식을 등록하세요.'
+                                    : '적용 양식: ${templateSet.name}  (총 ${templateSet.items.length}개 항목)',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            templateSet == null
-                                ? '이 설비군에 등록된 검사 양식이 없습니다. 관리자 모드에서 양식을 등록하세요.'
-                                : '적용 양식: ${templateSet.name}  (총 ${templateSet.items.length}개 항목)',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
+                        if (templateSet != null) ...[
+                          const SizedBox(height: 10),
+                          _categoryBreakdown(templateSet.items),
+                        ],
                       ],
                     ),
                   ),
@@ -286,6 +298,43 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _categoryBreakdown(List<dynamic> items) {
+    final counts = <ItemCategory, int>{};
+    for (final it in items) {
+      final cat = itemCategoryForTemplateId(it.id as String);
+      counts[cat] = (counts[cat] ?? 0) + 1;
+    }
+    final order = [
+      ItemCategory.appearance,
+      ItemCategory.hw,
+      ItemCategory.sw,
+      ItemCategory.process,
+    ];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: order.where((c) => (counts[c] ?? 0) > 0).map((c) {
+        final color = itemCategoryColor(c);
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: color.withValues(alpha: 0.4)),
+          ),
+          child: Text(
+            '${itemCategoryLabel(c)} ${counts[c]}',
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+        );
+      }).toList(),
     );
   }
 

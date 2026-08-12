@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/inspection_result.dart';
 import '../services/data_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/item_category.dart';
 import 'item_detail_screen.dart';
 import 'complete_screen.dart';
 
@@ -19,8 +20,31 @@ class ChecklistScreen extends StatefulWidget {
   State<ChecklistScreen> createState() => _ChecklistScreenState();
 }
 
+/// 목록 렌더링용 엔트리: 카테고리 구분 헤더 또는 실제 항목 인덱스
+class _ListEntry {
+  final ItemCategory? category; // null이면 헤더가 아니라 항목
+  final int? itemIndex;
+  const _ListEntry.header(this.category) : itemIndex = null;
+  const _ListEntry.item(this.itemIndex) : category = null;
+}
+
 class _ChecklistScreenState extends State<ChecklistScreen> {
   int? _selectedIndex;
+
+  /// 항목 목록을 순서(order) 그대로 두되, 대분류가 바뀌는 지점에 구분 헤더를 삽입한다.
+  List<_ListEntry> _groupedEntries(InspectionSession session) {
+    final entries = <_ListEntry>[];
+    ItemCategory? lastCategory;
+    for (var i = 0; i < session.items.length; i++) {
+      final cat = itemCategoryForTemplateId(session.items[i].templateId);
+      if (cat != lastCategory) {
+        entries.add(_ListEntry.header(cat));
+        lastCategory = cat;
+      }
+      entries.add(_ListEntry.item(i));
+    }
+    return entries;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,40 +83,81 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     DataService data,
     int activeIndex,
   ) {
+    final entries = _groupedEntries(session);
     return Column(
       children: [
         _progressHeader(session),
         Expanded(
-          child: ListView.separated(
+          child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-            itemCount: session.items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
+            itemCount: entries.length,
+            itemBuilder: (context, i) {
+              final entry = entries[i];
+              if (entry.category != null) {
+                return _categoryHeader(
+                  entry.category!,
+                  topPad: i == 0 ? 0 : 14,
+                );
+              }
+              final index = entry.itemIndex!;
               final item = session.items[index];
               final isActive = index == activeIndex && !item.completed;
-              return _itemTile(
-                context,
-                session,
-                item,
-                index,
-                isActive,
-                selected: false,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ItemDetailScreen(
-                        sessionId: session.id,
-                        itemIndex: index,
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _itemTile(
+                  context,
+                  session,
+                  item,
+                  index,
+                  isActive,
+                  selected: false,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ItemDetailScreen(
+                          sessionId: session.id,
+                          itemIndex: index,
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               );
             },
           ),
         ),
         _bottomBar(context, session, data),
       ],
+    );
+  }
+
+  Widget _categoryHeader(ItemCategory category, {double topPad = 14}) {
+    final color = itemCategoryColor(category);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(2, topPad, 2, 8),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            itemCategoryLabel(category),
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+              letterSpacing: 0.3,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Divider(color: color.withValues(alpha: 0.3), height: 1),
+          ),
+        ],
+      ),
     );
   }
 
@@ -107,6 +172,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       0,
       session.items.length - 1,
     );
+    final entries = _groupedEntries(session);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -123,21 +189,31 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               children: [
                 _progressHeader(session),
                 Expanded(
-                  child: ListView.separated(
+                  child: ListView.builder(
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 14),
-                    itemCount: session.items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
+                    itemCount: entries.length,
+                    itemBuilder: (context, i) {
+                      final entry = entries[i];
+                      if (entry.category != null) {
+                        return _categoryHeader(
+                          entry.category!,
+                          topPad: i == 0 ? 0 : 14,
+                        );
+                      }
+                      final index = entry.itemIndex!;
                       final item = session.items[index];
                       final isActive = index == activeIndex && !item.completed;
-                      return _itemTile(
-                        context,
-                        session,
-                        item,
-                        index,
-                        isActive,
-                        selected: index == selected,
-                        onTap: () => setState(() => _selectedIndex = index),
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _itemTile(
+                          context,
+                          session,
+                          item,
+                          index,
+                          isActive,
+                          selected: index == selected,
+                          onTap: () => setState(() => _selectedIndex = index),
+                        ),
                       );
                     },
                   ),

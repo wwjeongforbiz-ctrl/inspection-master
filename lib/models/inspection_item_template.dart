@@ -14,8 +14,10 @@ enum CellKind {
 }
 
 String cellKindToStr(CellKind k) => k.toString().split('.').last;
-CellKind cellKindFromStr(String s) =>
-    CellKind.values.firstWhere((e) => cellKindToStr(e) == s, orElse: () => CellKind.okNg);
+CellKind cellKindFromStr(String s) => CellKind.values.firstWhere(
+  (e) => cellKindToStr(e) == s,
+  orElse: () => CellKind.okNg,
+);
 
 /// dataTable 한 행의 템플릿 (예: "EFEM" 행, Spec "정 위치")
 class TableRowTemplate {
@@ -25,6 +27,7 @@ class TableRowTemplate {
   final double? specMin; // number 셀일 때 하한
   final double? specMax; // number 셀일 때 상한
   final String unit; // number 셀 단위
+  final bool merged; // true면 PM1/PM2/PM3 등 컬럼 구분 없이 셀 1개로 병합 표시
 
   TableRowTemplate({
     required this.label,
@@ -33,6 +36,7 @@ class TableRowTemplate {
     this.specMin,
     this.specMax,
     this.unit = '',
+    this.merged = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -42,16 +46,19 @@ class TableRowTemplate {
     'specMin': specMin,
     'specMax': specMax,
     'unit': unit,
+    'merged': merged,
   };
 
-  factory TableRowTemplate.fromJson(Map<dynamic, dynamic> j) => TableRowTemplate(
-    label: j['label'] as String,
-    specText: j['specText'] as String? ?? '',
-    cellKind: cellKindFromStr(j['cellKind'] as String? ?? 'okNg'),
-    specMin: (j['specMin'] as num?)?.toDouble(),
-    specMax: (j['specMax'] as num?)?.toDouble(),
-    unit: j['unit'] as String? ?? '',
-  );
+  factory TableRowTemplate.fromJson(Map<dynamic, dynamic> j) =>
+      TableRowTemplate(
+        label: j['label'] as String,
+        specText: j['specText'] as String? ?? '',
+        cellKind: cellKindFromStr(j['cellKind'] as String? ?? 'okNg'),
+        specMin: (j['specMin'] as num?)?.toDouble(),
+        specMax: (j['specMax'] as num?)?.toDouble(),
+        unit: j['unit'] as String? ?? '',
+        merged: j['merged'] as bool? ?? false,
+      );
 }
 
 String itemTypeToStr(InspectionItemType t) => t.toString().split('.').last;

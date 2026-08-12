@@ -127,9 +127,8 @@ class DataService extends ChangeNotifier {
   List<Site> sitesForCustomer(String customerId) =>
       sites.where((s) => s.customerId == customerId).toList();
 
-  List<EquipUnit> unitsForSiteAndGroup(String siteId, String groupId) => units
-      .where((u) => u.siteId == siteId && u.groupId == groupId)
-      .toList();
+  List<EquipUnit> unitsForSiteAndGroup(String siteId, String groupId) =>
+      units.where((u) => u.siteId == siteId && u.groupId == groupId).toList();
 
   List<EquipUnit> unitsForCustomerAndGroup(String customerId, String groupId) =>
       units
@@ -139,7 +138,10 @@ class DataService extends ChangeNotifier {
   /// 특정 사이트(라인)에 등록된 설비 호기들이 속한 설비군 목록
   /// (사이트는 양식 내용에 영향을 주지 않지만, 조직화상 어떤 설비군이 있는지 필터링에 사용)
   List<EquipGroup> groupsForSite(String siteId) {
-    final groupIds = units.where((u) => u.siteId == siteId).map((u) => u.groupId).toSet();
+    final groupIds = units
+        .where((u) => u.siteId == siteId)
+        .map((u) => u.groupId)
+        .toSet();
     return groups.where((g) => groupIds.contains(g.id)).toList();
   }
 
@@ -271,8 +273,9 @@ class DataService extends ChangeNotifier {
                     specMin: r.specMin,
                     specMax: r.specMax,
                     unit: r.unit,
+                    merged: r.merged,
                     cells: List.generate(
-                      t.tableColumns.length,
+                      r.merged ? 1 : t.tableColumns.length,
                       (_) => TableCellResult(),
                     ),
                   ),

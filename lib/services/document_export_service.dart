@@ -291,9 +291,7 @@ class DocumentExportService {
                               : (cell.judge == JudgeResult.ng ? 'NG' : '-');
                           color = cell.judge == JudgeResult.ng
                               ? ngColor
-                              : (cell.judge == JudgeResult.ok
-                                    ? okColor
-                                    : null);
+                              : (cell.judge == JudgeResult.ok ? okColor : null);
                         }
                         return _cell(text, fontData, color: color);
                       }),

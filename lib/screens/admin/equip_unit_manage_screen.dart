@@ -72,7 +72,9 @@ class EquipUnitManageScreen extends StatelessWidget {
     String customerId = data.customers.first.id;
     String groupId = data.groups.first.id;
     List<Site> sitesForCustomer = data.sitesForCustomer(customerId);
-    String? siteId = sitesForCustomer.isEmpty ? null : sitesForCustomer.first.id;
+    String? siteId = sitesForCustomer.isEmpty
+        ? null
+        : sitesForCustomer.first.id;
 
     final result = await showDialog<bool>(
       context: context,
@@ -109,7 +111,8 @@ class EquipUnitManageScreen extends StatelessWidget {
                       : const Text('사이트를 선택하세요'),
                   items: sitesForCustomer
                       .map(
-                        (s) => DropdownMenuItem(value: s.id, child: Text(s.name)),
+                        (s) =>
+                            DropdownMenuItem(value: s.id, child: Text(s.name)),
                       )
                       .toList(),
                   onChanged: sitesForCustomer.isEmpty
@@ -154,7 +157,9 @@ class EquipUnitManageScreen extends StatelessWidget {
               child: const Text('취소'),
             ),
             TextButton(
-              onPressed: (siteId == null) ? null : () => Navigator.pop(ctx, true),
+              onPressed: (siteId == null)
+                  ? null
+                  : () => Navigator.pop(ctx, true),
               child: const Text('추가'),
             ),
           ],

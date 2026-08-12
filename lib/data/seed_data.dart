@@ -358,8 +358,11 @@ class SeedData {
   static List<InspectionItemTemplate> allCommonItems() => commonItems();
 
   // ---------------- dataTable 생성 헬퍼 ----------------
-  static TableRowTemplate _okRow(String label, [String spec = '']) =>
-      TableRowTemplate(label: label, specText: spec);
+  static TableRowTemplate _okRow(
+    String label, [
+    String spec = '',
+    bool merged = false,
+  ]) => TableRowTemplate(label: label, specText: spec, merged: merged);
 
   static TableRowTemplate _numRow(
     String label, {
@@ -625,8 +628,8 @@ class SeedData {
         shortTitle: 'Sticker 확인',
         description: '각 모듈 명판/Sticker의 정위치 부착 여부를 확인하세요.',
         rows: [
-          _okRow('EFEM', '정 위치'),
-          _okRow('TM', '정 위치'),
+          _okRow('EFEM', '정 위치', true),
+          _okRow('TM', '정 위치', true),
           _okRow('PM', '정 위치'),
           _okRow('Gas Box', '정 위치'),
           _okRow('MPD', '정 위치'),
@@ -703,8 +706,8 @@ class SeedData {
             '4. Door, Cover 고정용 Tap이 위치에서 벗어나 고정 불가한 곳은 없는가?\n'
             '5. Door, Cover 고정 볼트 Tap이 파손된 곳은 없는가?',
         rows: [
-          _okRow('EFEM', '설명 참조'),
-          _okRow('TM', '설명 참조'),
+          _okRow('EFEM', '설명 참조', true),
+          _okRow('TM', '설명 참조', true),
           _okRow('PM', '설명 참조'),
           _okRow('MPD', '설명 참조'),
         ],
