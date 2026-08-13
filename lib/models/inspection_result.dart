@@ -52,27 +52,58 @@ class ChecklistRowResult {
 class TableCellResult {
   JudgeResult judge;
   double? numberValue;
+  String
+  numberRawText; // 숫자 원본 표기 (예: "2.57e-3"), 비어있으면 numberValue 기본 표시 사용
   String textValue;
+  // makerPnSn 행일 때 text 셀 대신 사용하는 3필드
+  String makerValue;
+  String pnValue;
+  String snValue;
 
   TableCellResult({
     this.judge = JudgeResult.none,
     this.numberValue,
+    this.numberRawText = '',
     this.textValue = '',
+    this.makerValue = '',
+    this.pnValue = '',
+    this.snValue = '',
   });
 
   bool get isFilled =>
-      judge != JudgeResult.none || numberValue != null || textValue.isNotEmpty;
+      judge != JudgeResult.none ||
+      numberValue != null ||
+      textValue.isNotEmpty ||
+      makerValue.isNotEmpty ||
+      pnValue.isNotEmpty ||
+      snValue.isNotEmpty;
+
+  /// 숫자 셀의 화면 표시용 문자열. 사용자가 "2.57e-3" 처럼 입력한 원본 표기가
+  /// 있으면 그대로 보존해서 보여주고, 없으면 소수 표기(2자리)로 표시한다.
+  String get numberDisplay {
+    if (numberValue == null) return '-';
+    if (numberRawText.isNotEmpty) return numberRawText;
+    return numberValue!.toStringAsFixed(2);
+  }
 
   Map<String, dynamic> toJson() => {
     'judge': judgeToStr(judge),
     'numberValue': numberValue,
+    'numberRawText': numberRawText,
     'textValue': textValue,
+    'makerValue': makerValue,
+    'pnValue': pnValue,
+    'snValue': snValue,
   };
 
   factory TableCellResult.fromJson(Map<dynamic, dynamic> j) => TableCellResult(
     judge: judgeFromStr(j['judge'] as String? ?? 'none'),
     numberValue: (j['numberValue'] as num?)?.toDouble(),
+    numberRawText: j['numberRawText'] as String? ?? '',
     textValue: j['textValue'] as String? ?? '',
+    makerValue: j['makerValue'] as String? ?? '',
+    pnValue: j['pnValue'] as String? ?? '',
+    snValue: j['snValue'] as String? ?? '',
   );
 }
 
@@ -85,7 +116,20 @@ class TableRowResult {
   double? specMax;
   String unit;
   bool merged; // true면 셀 1개로 병합 표시 (cells.length == 1)
+  bool makerPnSn; // true면 text 셀이 Maker/P·N/S·N 3필드 입력 UI로 표시
+  String? makerLabel; // 참고정보 Maker 열 표시값
+  String? modelLabel; // 참고정보 Model 열 표시값
+  String? groupKey; // 일괄적용 그룹 키
+  int? pmIndex; // 0=PM1, 1=PM2, 2=PM3...
+  List<double?>? cellSpecMin; // 컬럼별 개별 하한 (0%/50%/100% 등 컬럼마다 다른 스펙)
+  List<double?>? cellSpecMax; // 컬럼별 개별 상한
   List<TableCellResult> cells; // tableColumns 순서와 동일 (merged면 길이 1)
+  // 행 단위 NG 상세 (한 화면에 여러 NG 행이 있을 수 있으므로 행별로 사유를 보관)
+  List<String> ngCauses;
+  String ngDetail;
+  List<String> ngPhotos;
+  // 행 전용 사진 슬롯 (예: He Leak Check의 PM별 Pre/Post 사진)
+  List<PhotoSlotResult> photoSlots;
 
   TableRowResult({
     required this.label,
@@ -95,8 +139,29 @@ class TableRowResult {
     this.specMax,
     this.unit = '',
     this.merged = false,
+    this.makerPnSn = false,
+    this.makerLabel,
+    this.modelLabel,
+    this.groupKey,
+    this.pmIndex,
+    this.cellSpecMin,
+    this.cellSpecMax,
     required this.cells,
+    this.ngCauses = const [],
+    this.ngDetail = '',
+    this.ngPhotos = const [],
+    this.photoSlots = const [],
   });
+
+  double? _minFor(int ci) =>
+      (cellSpecMin != null && ci < cellSpecMin!.length && cellSpecMin![ci] != null)
+      ? cellSpecMin![ci]
+      : specMin;
+
+  double? _maxFor(int ci) =>
+      (cellSpecMax != null && ci < cellSpecMax!.length && cellSpecMax![ci] != null)
+      ? cellSpecMax![ci]
+      : specMax;
 
   bool get isComplete => cells.every((c) => c.isFilled);
 
@@ -105,12 +170,17 @@ class TableRowResult {
       return cells.any((c) => c.judge == JudgeResult.ng);
     }
     if (cellKindStr == 'number') {
-      return cells.any(
-        (c) =>
-            c.numberValue != null &&
-            ((specMin != null && c.numberValue! < specMin!) ||
-                (specMax != null && c.numberValue! > specMax!)),
-      );
+      for (var ci = 0; ci < cells.length; ci++) {
+        final c = cells[ci];
+        if (c.numberValue == null) continue;
+        final min = _minFor(ci);
+        final max = _maxFor(ci);
+        if ((min != null && c.numberValue! < min) ||
+            (max != null && c.numberValue! > max)) {
+          return true;
+        }
+      }
+      return false;
     }
     return false;
   }
@@ -123,7 +193,18 @@ class TableRowResult {
     'specMax': specMax,
     'unit': unit,
     'merged': merged,
+    'makerPnSn': makerPnSn,
+    'makerLabel': makerLabel,
+    'modelLabel': modelLabel,
+    'groupKey': groupKey,
+    'pmIndex': pmIndex,
+    'cellSpecMin': cellSpecMin,
+    'cellSpecMax': cellSpecMax,
     'cells': cells.map((e) => e.toJson()).toList(),
+    'ngCauses': ngCauses,
+    'ngDetail': ngDetail,
+    'ngPhotos': ngPhotos,
+    'photoSlots': photoSlots.map((e) => e.toJson()).toList(),
   };
 
   factory TableRowResult.fromJson(Map<dynamic, dynamic> j) => TableRowResult(
@@ -134,10 +215,33 @@ class TableRowResult {
     specMax: (j['specMax'] as num?)?.toDouble(),
     unit: j['unit'] as String? ?? '',
     merged: j['merged'] as bool? ?? false,
+    makerPnSn: j['makerPnSn'] as bool? ?? false,
+    makerLabel: j['makerLabel'] as String?,
+    modelLabel: j['modelLabel'] as String?,
+    groupKey: j['groupKey'] as String?,
+    pmIndex: (j['pmIndex'] as num?)?.toInt(),
+    cellSpecMin: (j['cellSpecMin'] as List?)
+        ?.map((e) => (e as num?)?.toDouble())
+        .toList(),
+    cellSpecMax: (j['cellSpecMax'] as List?)
+        ?.map((e) => (e as num?)?.toDouble())
+        .toList(),
     cells:
         (j['cells'] as List?)
             ?.map(
               (e) => TableCellResult.fromJson(
+                Map<dynamic, dynamic>.from(e as Map),
+              ),
+            )
+            .toList() ??
+        [],
+    ngCauses: (j['ngCauses'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    ngDetail: j['ngDetail'] as String? ?? '',
+    ngPhotos: (j['ngPhotos'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    photoSlots:
+        (j['photoSlots'] as List?)
+            ?.map(
+              (e) => PhotoSlotResult.fromJson(
                 Map<dynamic, dynamic>.from(e as Map),
               ),
             )

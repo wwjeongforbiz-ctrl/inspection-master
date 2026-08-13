@@ -28,6 +28,14 @@ class TableRowTemplate {
   final double? specMax; // number 셀일 때 상한
   final String unit; // number 셀 단위
   final bool merged; // true면 PM1/PM2/PM3 등 컬럼 구분 없이 셀 1개로 병합 표시
+  final bool makerPnSn; // true면 text 셀을 Maker/P·N/S·N 3필드 입력 + 일괄적용 UI로 표시
+  final String? prefillText; // text 셀의 초기값(참조용 고정값, 예: Maker/Model 표시행)
+  final String? makerLabel; // 행 전용 참고정보 "Maker" 열 표시값 (설정 시 헤더에 Maker 열 추가)
+  final String? modelLabel; // 행 전용 참고정보 "Model" 열 표시값 (설정 시 헤더에 Model 열 추가)
+  final String? groupKey; // 일괄적용 그룹 키 (동일 키를 가진 행들끼리 Maker/P·N 일괄 적용 가능)
+  final int? pmIndex; // 0=PM1, 1=PM2, 2=PM3 등 (일괄적용 시 자기 자신 제외 판단용)
+  final List<double?>? cellSpecMin; // 컬럼별 개별 하한 (미지정 시 specMin 사용)
+  final List<double?>? cellSpecMax; // 컬럼별 개별 상한 (미지정 시 specMax 사용)
 
   TableRowTemplate({
     required this.label,
@@ -37,6 +45,14 @@ class TableRowTemplate {
     this.specMax,
     this.unit = '',
     this.merged = false,
+    this.makerPnSn = false,
+    this.prefillText,
+    this.makerLabel,
+    this.modelLabel,
+    this.groupKey,
+    this.pmIndex,
+    this.cellSpecMin,
+    this.cellSpecMax,
   });
 
   Map<String, dynamic> toJson() => {
@@ -47,6 +63,14 @@ class TableRowTemplate {
     'specMax': specMax,
     'unit': unit,
     'merged': merged,
+    'makerPnSn': makerPnSn,
+    'prefillText': prefillText,
+    'makerLabel': makerLabel,
+    'modelLabel': modelLabel,
+    'groupKey': groupKey,
+    'pmIndex': pmIndex,
+    'cellSpecMin': cellSpecMin,
+    'cellSpecMax': cellSpecMax,
   };
 
   factory TableRowTemplate.fromJson(Map<dynamic, dynamic> j) =>
@@ -58,6 +82,18 @@ class TableRowTemplate {
         specMax: (j['specMax'] as num?)?.toDouble(),
         unit: j['unit'] as String? ?? '',
         merged: j['merged'] as bool? ?? false,
+        makerPnSn: j['makerPnSn'] as bool? ?? false,
+        prefillText: j['prefillText'] as String?,
+        makerLabel: j['makerLabel'] as String?,
+        modelLabel: j['modelLabel'] as String?,
+        groupKey: j['groupKey'] as String?,
+        pmIndex: (j['pmIndex'] as num?)?.toInt(),
+        cellSpecMin: (j['cellSpecMin'] as List?)
+            ?.map((e) => (e as num?)?.toDouble())
+            .toList(),
+        cellSpecMax: (j['cellSpecMax'] as List?)
+            ?.map((e) => (e as num?)?.toDouble())
+            .toList(),
       );
 }
 
