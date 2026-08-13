@@ -64,7 +64,7 @@ class HistoryScreen extends StatelessWidget {
                 ),
                 StatusChip(
                   label: completed ? '완료' : '진행중',
-                  color: completed ? AppColors.ok : Colors.orange,
+                  color: completed ? AppColors.ok : AppColors.na,
                 ),
               ],
             ),

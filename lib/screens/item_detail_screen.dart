@@ -107,7 +107,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           width: double.infinity,
           decoration: const BoxDecoration(
             color: Colors.white,
-            border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+            border: Border(
+              bottom: BorderSide(color: AppColors.cardBorder),
+              left: BorderSide(color: AppColors.accentDark, width: 3),
+            ),
           ),
           padding: const EdgeInsets.fromLTRB(14, 12, 16, 14),
           child: Column(
@@ -150,21 +153,61 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: Text(item.shortTitle, overflow: TextOverflow.ellipsis),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Center(
-              child: Text(
-                '${widget.itemIndex + 1} / ${session.items.length}',
-                style: const TextStyle(fontSize: 13),
-              ),
+      appBar: _navyAppBar(),
+      body: SafeArea(top: false, child: content),
+    );
+  }
+
+  PreferredSizeWidget _navyAppBar() {
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(58),
+      child: Container(
+        color: AppColors.primary,
+        child: SafeArea(
+          bottom: false,
+          child: SizedBox(
+            height: 58,
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                Expanded(
+                  child: Text(
+                    item.shortTitle,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Container(
+                  margin: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${widget.itemIndex + 1} / ${session.items.length}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
-      body: SafeArea(top: false, child: content),
     );
   }
 
@@ -450,7 +493,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Widget _checklistHeaderRow() {
     return Container(
-      color: Colors.grey.shade50,
+      color: AppColors.accentSoft.withValues(alpha: 0.35),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: const Row(
         children: [
@@ -672,7 +715,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           child: Column(
             children: [
               Container(
-                color: Colors.grey.shade50,
+                color: AppColors.accentSoft.withValues(alpha: 0.35),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 10,
@@ -951,7 +994,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Widget _dataTableHeaderRow(List<String> cols) {
     return Container(
-      color: Colors.grey.shade50,
+      color: AppColors.accentSoft.withValues(alpha: 0.35),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
@@ -1070,13 +1113,23 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         });
         _save();
       },
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
         width: 68,
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(9),
+          boxShadow: cell.judge == JudgeResult.none
+              ? null
+              : [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.3),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Text(
           label,
@@ -1084,8 +1137,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             color: cell.judge == JudgeResult.none
                 ? AppColors.pendingText
                 : Colors.white,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             fontSize: 13,
+            letterSpacing: 0.2,
           ),
         ),
       ),

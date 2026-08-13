@@ -59,7 +59,20 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        title: const Text('설비 검수 시스템'),
+        title: const Text('설비 검수 시스템', style: TextStyle(letterSpacing: 0.2)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [AppColors.primary, AppColors.primaryLight],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(2),
+          child: Container(height: 2, color: AppColors.accentDark),
+        ),
         actions: [
           IconButton(
             tooltip: '검사 이력',
@@ -85,13 +98,27 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               _headerCard(),
               const SizedBox(height: 20),
-              const Text(
-                '① 검사 대상 선택',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
+              Row(
+                children: [
+                  Container(
+                    width: 4,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentDark,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    '① 검사 대상 선택',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               Card(
@@ -212,10 +239,18 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 16),
               if (_selectedGroup != null)
-                Card(
-                  color: templateSet == null
-                      ? Colors.orange.shade50
-                      : Colors.blue.shade50,
+                Container(
+                  decoration: BoxDecoration(
+                    color: templateSet == null
+                        ? const Color(0xFFEDEFF3)
+                        : AppColors.accentSoft.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: templateSet == null
+                          ? AppColors.na.withValues(alpha: 0.5)
+                          : AppColors.accentDark.withValues(alpha: 0.5),
+                    ),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(
@@ -253,10 +288,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
               SizedBox(
                 width: double.infinity,
+                height: 52,
                 child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: Colors.grey.shade300,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: (!canStart || templateSet == null)
+                          ? BorderSide.none
+                          : const BorderSide(
+                              color: AppColors.accentDark,
+                              width: 1.2,
+                            ),
+                    ),
+                  ),
                   onPressed: (!canStart || templateSet == null)
                       ? null
                       : () {
@@ -276,17 +326,38 @@ class _HomeScreenState extends State<HomeScreen> {
                           );
                         },
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('검사 시작'),
+                  label: const Text(
+                    '검사 시작',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 24),
-              const Text(
-                '최근 검사',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
+              const SizedBox(height: 26),
+              Row(
+                children: [
+                  Container(
+                    width: 4,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentDark,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    '최근 검사',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               ...data.sessions.take(3).map((s) => _recentSessionTile(s, data)),
@@ -359,16 +430,48 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _headerCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
       decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(
+          colors: [AppColors.primary, AppColors.primaryDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.accent.withValues(alpha: 0.35),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.fact_check, color: Colors.white, size: 28),
-          SizedBox(width: 14),
-          Expanded(
+          Container(
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.accent.withValues(alpha: 0.16),
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: 0.6),
+                width: 1.2,
+              ),
+            ),
+            child: const Icon(
+              Icons.fact_check,
+              color: AppColors.accent,
+              size: 26,
+            ),
+          ),
+          const SizedBox(width: 16),
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -376,14 +479,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   'Inspection Master',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.3,
                   ),
                 ),
-                SizedBox(height: 4),
+                SizedBox(height: 5),
                 Text(
                   '고객사·설비군별 맞춤 검수 체크시트',
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                  style: TextStyle(
+                    color: AppColors.darkTextSecondary,
+                    fontSize: 13,
+                  ),
                 ),
               ],
             ),
@@ -397,25 +504,77 @@ class _HomeScreenState extends State<HomeScreen> {
     final bool completed = s.isCompleted;
     final statusColor = completed ? AppColors.ok : AppColors.na;
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Icon(
-          completed ? Icons.check_circle : Icons.pending_actions,
-          color: statusColor,
-        ),
-        title: Text('${s.customerName} · ${s.groupName}'),
-        subtitle: Text(
-          '${s.equipSerial}  |  ${s.inspectorName}  |  진행 ${s.doneCount}/${s.totalCount}',
-        ),
-        trailing: Text(
-          completed ? '완료' : '진행중',
-          style: TextStyle(color: statusColor, fontWeight: FontWeight.w700),
-        ),
+      margin: const EdgeInsets.only(bottom: 9),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
         onTap: () {
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => ChecklistScreen(sessionId: s.id)),
           );
         },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: statusColor.withValues(alpha: 0.14),
+                  border: Border.all(color: statusColor.withValues(alpha: 0.5)),
+                ),
+                child: Icon(
+                  completed ? Icons.check_circle : Icons.pending_actions,
+                  color: statusColor,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${s.customerName} · ${s.groupName}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${s.equipSerial}  |  ${s.inspectorName}  |  진행 ${s.doneCount}/${s.totalCount}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  completed ? '완료' : '진행중',
+                  style: TextStyle(
+                    color: statusColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

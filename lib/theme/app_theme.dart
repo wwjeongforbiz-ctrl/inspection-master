@@ -1,26 +1,38 @@
 import 'package:flutter/material.dart';
 
-/// 깔끔한 모던 SaaS 톤의 블루 컬러 시스템.
-/// - 베이스: 로열 블루 (밝고 신뢰감 있는 primary), 라이트 그레이 배경
-/// - 판정 색상(OK/NG/N-A): 표준적이고 선명한 그린/레드/앰버
+/// 고급/전문적 톤의 컬러 시스템.
+/// - 베이스: 딥 네이비 잉크 + 차콜 (형광감 없는 저채도 톤)
+/// - 포인트: 실버/스틸 블루 (accent) — 프리미엄 하이라이트용 (노란/주황 계열 배제)
+/// - 판정 색상(OK/NG/N-A): 세미틱(짙은 에메랄드/브릭레드/슬레이트)로 차분하게 표현
 class AppColors {
-  // ---- Primary Blue 계열 ----
-  static const primary = Color(0xFF2F5FE0); // Royal Blue
-  static const primaryLight = Color(0xFF5B82EA); // Lighter Blue
-  static const primaryDark = Color(0xFF1E3FA0); // Deep Blue (그라디언트/헤더용)
+  // ---- Ink / Navy 계열 (헤더, 강조 텍스트, 다크 패널) ----
+  static const primary = Color(0xFF16233D); // Deep Navy Ink
+  static const primaryLight = Color(0xFF2C4468); // Navy Steel
+  static const primaryDark = Color(0xFF0A1220); // Almost-black Navy (다크 패널)
 
-  // ---- 판정 색상 ----
-  static const ok = Color(0xFF16A34A); // Green
-  static const ng = Color(0xFFDC2626); // Red
-  static const na = Color(0xFFD97706); // Amber (N/A)
-  static const pending = Color(0xFFE7EAF0); // 미선택
-  static const pendingText = Color(0xFF6B7280);
+  // ---- 프리미엄 포인트 컬러 (실버/스틸 블루 — 골드 대체) ----
+  static const accent = Color(0xFF8FA6C7); // Muted Silver-Blue
+  static const accentDark = Color(0xFF5E7699); // Steel Blue (진한 톤)
+  static const accentSoft = Color(0xFFDCE4F0); // 실버 블루 소프트 배경
+
+  // ---- 판정 색상 (세미틱, 저채도) ----
+  static const ok = Color(0xFF2F7D5B); // Deep Emerald
+  static const ng = Color(0xFFB3433E); // Deep Brick Red
+  static const na = Color(0xFF6B7A99); // Slate Blue-Grey (N/A, 주황/노란 배제)
+  static const pending = Color(0xFFE4E1DA); // Warm Greige (미선택)
+  static const pendingText = Color(0xFF6B6560);
 
   // ---- 배경/서페이스 ----
-  static const selectedBg = Color(0xFFEEF2FE); // 진행중 항목 하이라이트
-  static const bg = Color(0xFFF5F7FB); // Light Gray-Blue 배경
+  static const selectedBg = Color(0xFFEEF1F6); // 진행중 항목 하이라이트 (라이트)
+  static const bg = Color(0xFFF3F2EF); // Warm Ivory 배경
   static const surface = Color(0xFFFFFFFF);
-  static const cardBorder = Color(0xFFE5E8EF);
+  static const cardBorder = Color(0xFFE3E1DA);
+
+  // ---- 다크 패널(태블릿 좌측 사이드바 등) 전용 ----
+  static const darkSurface = Color(0xFF16233D); // 사이드바 배경
+  static const darkSurfaceAlt = Color(0xFF1E2E4C); // 카드/타일 배경(다크)
+  static const darkBorder = Color(0x1FFFFFFF); // 다크 패널 보더 (흰색 12%)
+  static const darkTextSecondary = Color(0xB3E7EAF0); // 다크 패널 보조 텍스트
 }
 
 class AppTheme {
@@ -30,7 +42,7 @@ class AppTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         primary: AppColors.primary,
-        secondary: AppColors.primaryLight,
+        secondary: AppColors.accent,
       ),
       scaffoldBackgroundColor: AppColors.bg,
       fontFamily: 'Roboto',
@@ -49,8 +61,8 @@ class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
-        shadowColor: AppColors.primary.withValues(alpha: 0.08),
+        elevation: 1.5,
+        shadowColor: AppColors.primary.withValues(alpha: 0.10),
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
@@ -80,7 +92,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFFF8F9FC),
+        fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(11),
           borderSide: const BorderSide(color: AppColors.cardBorder),
@@ -91,7 +103,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(11),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.accentDark, width: 1.6),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
@@ -101,7 +113,7 @@ class AppTheme {
       tabBarTheme: const TabBarThemeData(
         labelColor: AppColors.primary,
         unselectedLabelColor: Colors.grey,
-        indicatorColor: AppColors.primary,
+        indicatorColor: AppColors.accentDark,
       ),
     );
   }

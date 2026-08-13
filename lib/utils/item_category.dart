@@ -16,16 +16,18 @@ String itemCategoryLabel(ItemCategory c) {
   }
 }
 
+/// 카테고리 색상 — 네이비 프리미엄 팔레트와 어울리도록 저채도 톤으로 조정.
+/// (노란/주황 계열은 배제하고 틸/네이비/플럼/슬레이트로 통일)
 Color itemCategoryColor(ItemCategory c) {
   switch (c) {
     case ItemCategory.appearance:
-      return const Color(0xFF0EA5A5); // teal (외관검사)
+      return const Color(0xFF2F6F63); // deep teal (외관검사)
     case ItemCategory.hw:
-      return const Color(0xFF2F5FE0); // blue (H/W)
+      return const Color(0xFF3E5C82); // steel navy blue (H/W)
     case ItemCategory.sw:
-      return const Color(0xFF7C4DBF); // purple (S/W)
+      return const Color(0xFF6E5088); // muted plum (S/W)
     case ItemCategory.process:
-      return const Color(0xFFD97706); // amber/brown (Process)
+      return const Color(0xFF52657E); // slate blue-grey (Process)
   }
 }
 
