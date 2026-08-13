@@ -105,8 +105,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       children: [
         Container(
           width: double.infinity,
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(
+              bottom: BorderSide(color: AppColors.cardBorder),
+              left: BorderSide(color: AppColors.accentDark, width: 3),
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(14, 12, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -116,6 +122,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: AppColors.primary,
+                  letterSpacing: 0.1,
                 ),
               ),
               if (item.description.isNotEmpty) ...[
@@ -486,7 +493,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Widget _checklistHeaderRow() {
     return Container(
-      color: Colors.grey.shade50,
+      color: AppColors.accentSoft.withValues(alpha: 0.35),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: const Row(
         children: [
@@ -708,7 +715,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           child: Column(
             children: [
               Container(
-                color: Colors.grey.shade50,
+                color: AppColors.accentSoft.withValues(alpha: 0.35),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 10,
@@ -987,7 +994,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Widget _dataTableHeaderRow(List<String> cols) {
     return Container(
-      color: Colors.grey.shade50,
+      color: AppColors.accentSoft.withValues(alpha: 0.35),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
@@ -1106,13 +1113,23 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         });
         _save();
       },
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
         width: 68,
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(9),
+          boxShadow: cell.judge == JudgeResult.none
+              ? null
+              : [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.3),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Text(
           label,
@@ -1122,6 +1139,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 : Colors.white,
             fontWeight: FontWeight.w800,
             fontSize: 13,
+            letterSpacing: 0.2,
           ),
         ),
       ),

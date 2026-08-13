@@ -16,16 +16,17 @@ String itemCategoryLabel(ItemCategory c) {
   }
 }
 
+/// 카테고리 색상 — 네이비 + 골드 프리미엄 팔레트와 어울리도록 저채도 톤으로 조정.
 Color itemCategoryColor(ItemCategory c) {
   switch (c) {
     case ItemCategory.appearance:
-      return const Color(0xFF2E8B7A); // teal
+      return const Color(0xFF2F6F63); // deep teal (외관검사)
     case ItemCategory.hw:
-      return const Color(0xFF3B6EA5); // blue
+      return const Color(0xFF3E5C82); // steel navy blue (H/W)
     case ItemCategory.sw:
-      return const Color(0xFF7C4DBF); // purple
+      return const Color(0xFF6E5088); // muted plum (S/W)
     case ItemCategory.process:
-      return const Color(0xFFB5762A); // brown/amber
+      return const Color(0xFFAD7A3D); // warm bronze (Process)
   }
 }
 

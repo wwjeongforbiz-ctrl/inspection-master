@@ -89,21 +89,21 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         _progressHeader(session),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
             itemCount: entries.length,
             itemBuilder: (context, i) {
               final entry = entries[i];
               if (entry.category != null) {
                 return _categoryHeader(
                   entry.category!,
-                  topPad: i == 0 ? 0 : 14,
+                  topPad: i == 0 ? 0 : 16,
                 );
               }
               final index = entry.itemIndex!;
               final item = session.items[index];
               final isActive = index == activeIndex && !item.completed;
               return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 9),
                 child: _itemTile(
                   context,
                   session,
@@ -131,37 +131,50 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     );
   }
 
-  Widget _categoryHeader(ItemCategory category, {double topPad = 14}) {
-    final color = itemCategoryColor(category);
+  /// 카테고리 구분 헤더. [dark]가 true면 태블릿 다크 사이드바 배경에 맞춰
+  /// 색상을 밝게 보정해 대비를 확보한다.
+  Widget _categoryHeader(
+    ItemCategory category, {
+    double topPad = 14,
+    bool dark = false,
+  }) {
+    final baseColor = itemCategoryColor(category);
+    final color = dark ? Color.lerp(baseColor, Colors.white, 0.42)! : baseColor;
     return Padding(
-      padding: EdgeInsets.fromLTRB(2, topPad, 2, 8),
+      padding: EdgeInsets.fromLTRB(2, topPad, 2, 9),
       child: Row(
         children: [
           Container(
-            width: 8,
-            height: 8,
+            width: 7,
+            height: 7,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 7),
           Text(
             itemCategoryLabel(category),
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.w800,
-              fontSize: 13,
-              letterSpacing: 0.3,
+              fontSize: 12.5,
+              letterSpacing: 0.6,
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Divider(color: color.withValues(alpha: 0.3), height: 1),
+            child: Divider(
+              color: dark
+                  ? AppColors.darkBorder
+                  : color.withValues(alpha: 0.28),
+              height: 1,
+            ),
           ),
         ],
       ),
     );
   }
 
-  // ---- 넓은 화면(태블릿 가로): 좌측 목록 + 우측 상세 분할 뷰 ----
+  // ---- 넓은 화면(태블릿 가로): 좌측 다크 패널 목록 + 우측 상세 분할 뷰 ----
+  // 태블릿 버전은 모바일과 시각적으로 구분되는 프리미엄 다크 사이드바를 사용한다.
   Widget _wideLayout(
     BuildContext context,
     InspectionSession session,
@@ -177,34 +190,35 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          width: 340,
+          width: 352,
           child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
+            decoration: const BoxDecoration(
+              color: AppColors.darkSurface,
               border: Border(
-                right: BorderSide(color: AppColors.cardBorder, width: 1),
+                right: BorderSide(color: AppColors.accentDark, width: 1.4),
               ),
             ),
             child: Column(
               children: [
-                _progressHeader(session),
+                _progressHeader(session, dark: true),
                 Expanded(
                   child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 14),
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
                     itemCount: entries.length,
                     itemBuilder: (context, i) {
                       final entry = entries[i];
                       if (entry.category != null) {
                         return _categoryHeader(
                           entry.category!,
-                          topPad: i == 0 ? 0 : 14,
+                          topPad: i == 0 ? 0 : 16,
+                          dark: true,
                         );
                       }
                       final index = entry.itemIndex!;
                       final item = session.items[index];
                       final isActive = index == activeIndex && !item.completed;
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.only(bottom: 9),
                         child: _itemTile(
                           context,
                           session,
@@ -212,13 +226,14 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                           index,
                           isActive,
                           selected: index == selected,
+                          dark: true,
                           onTap: () => setState(() => _selectedIndex = index),
                         ),
                       );
                     },
                   ),
                 ),
-                _bottomBar(context, session, data),
+                _bottomBar(context, session, data, dark: true),
               ],
             ),
           ),
@@ -241,9 +256,18 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     InspectionSession session,
   ) {
     return PreferredSize(
-      preferredSize: const Size.fromHeight(58),
+      preferredSize: const Size.fromHeight(60),
       child: Container(
-        color: AppColors.primary,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primary, AppColors.primaryLight],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ),
+          border: Border(
+            bottom: BorderSide(color: AppColors.accentDark, width: 2),
+          ),
+        ),
         child: SafeArea(
           bottom: false,
           child: SizedBox(
@@ -261,6 +285,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -272,8 +297,11 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
+                    color: AppColors.accent.withValues(alpha: 0.22),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppColors.accent.withValues(alpha: 0.55),
+                    ),
                   ),
                   child: Text(
                     '설비 : ${session.equipSerial}',
@@ -292,30 +320,41 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     );
   }
 
-  Widget _progressHeader(InspectionSession session) {
+  /// 진행률 헤더. [dark]가 true면 태블릿 다크 사이드바용 스타일(골드 진행바)을 사용한다.
+  Widget _progressHeader(InspectionSession session, {bool dark = false}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        color: dark ? AppColors.darkSurfaceAlt : Colors.white,
+        border: Border(
+          bottom: BorderSide(
+            color: dark ? AppColors.darkBorder : AppColors.cardBorder,
+          ),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '전체 진행률 ${session.doneCount}/${session.totalCount} (${(session.progress * 100).round()}%)',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: Colors.black87,
-              fontWeight: FontWeight.w600,
+              color: dark ? Colors.white : Colors.black87,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: session.progress,
               minHeight: 8,
-              backgroundColor: Colors.grey.shade200,
-              color: AppColors.ok,
+              backgroundColor: dark
+                  ? AppColors.darkBorder
+                  : Colors.grey.shade200,
+              color: dark ? AppColors.accent : AppColors.ok,
             ),
           ),
         ],
@@ -323,6 +362,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     );
   }
 
+  /// 항목 타일. [dark]가 true면 태블릿 다크 사이드바 배경에 맞춘 색상 조합을 사용한다.
   Widget _itemTile(
     BuildContext context,
     InspectionSession session,
@@ -330,21 +370,23 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     int index,
     bool isActive, {
     bool selected = false,
+    bool dark = false,
     required VoidCallback onTap,
   }) {
+    final activeTextColor = dark ? AppColors.accent : AppColors.primary;
     Widget statusWidget;
     if (item.completed && !item.hasNg) {
       statusWidget = const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle, color: AppColors.ok, size: 18),
+          Icon(Icons.check_circle, color: AppColors.ok, size: 17),
           SizedBox(width: 4),
           Text(
             'OK',
             style: TextStyle(
               color: AppColors.ok,
               fontWeight: FontWeight.w800,
-              fontSize: 13,
+              fontSize: 12.5,
             ),
           ),
         ],
@@ -353,49 +395,68 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       statusWidget = const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.error, color: AppColors.ng, size: 18),
+          Icon(Icons.error, color: AppColors.ng, size: 17),
           SizedBox(width: 4),
           Text(
             'NG',
             style: TextStyle(
               color: AppColors.ng,
               fontWeight: FontWeight.w800,
-              fontSize: 13,
+              fontSize: 12.5,
             ),
           ),
         ],
       );
     } else if (isActive) {
-      statusWidget = const Text(
+      statusWidget = Text(
         '진행중',
         style: TextStyle(
-          color: AppColors.primary,
+          color: activeTextColor,
           fontWeight: FontWeight.w700,
-          fontSize: 13,
+          fontSize: 12.5,
         ),
       );
     } else {
       statusWidget = Text(
         '대기',
         style: TextStyle(
-          color: Colors.grey.shade500,
+          color: dark ? AppColors.darkTextSecondary : Colors.grey.shade500,
           fontWeight: FontWeight.w600,
-          fontSize: 13,
+          fontSize: 12.5,
         ),
       );
     }
 
     final badgeColor = item.completed
         ? (item.hasNg ? AppColors.ng : AppColors.ok)
-        : (isActive ? AppColors.primary : AppColors.pending);
+        : (isActive ? activeTextColor : AppColors.pending);
     final badgeTextColor = (!item.completed && !isActive)
         ? AppColors.pendingText
         : Colors.white;
 
+    final Color tileBg;
+    final Color borderColor;
+    final double borderWidth;
+    if (selected) {
+      tileBg = dark
+          ? AppColors.accent.withValues(alpha: 0.14)
+          : AppColors.primary.withValues(alpha: 0.08);
+      borderColor = dark ? AppColors.accent : AppColors.primary;
+      borderWidth = 1.6;
+    } else if (isActive) {
+      tileBg = dark ? AppColors.darkSurfaceAlt : AppColors.selectedBg;
+      borderColor = dark
+          ? AppColors.accent.withValues(alpha: 0.45)
+          : AppColors.primary.withValues(alpha: 0.4);
+      borderWidth = 1;
+    } else {
+      tileBg = dark ? Colors.transparent : Colors.white;
+      borderColor = dark ? AppColors.darkBorder : AppColors.cardBorder;
+      borderWidth = 1;
+    }
+
     return Material(
-      color: selected
-          ? AppColors.primary.withValues(alpha: 0.08)
-          : (isActive ? AppColors.selectedBg : Colors.white),
+      color: tileBg,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -404,20 +465,22 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected
-                  ? AppColors.primary
-                  : (isActive
-                        ? AppColors.primary.withValues(alpha: 0.4)
-                        : AppColors.cardBorder),
-              width: selected ? 1.6 : 1,
-            ),
+            border: Border.all(color: borderColor, width: borderWidth),
+            boxShadow: (!dark && (isActive || selected))
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.08),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 30,
+                height: 30,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: badgeColor,
@@ -428,7 +491,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                   style: TextStyle(
                     color: badgeTextColor,
                     fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                    fontSize: 12.5,
                   ),
                 ),
               ),
@@ -438,14 +501,20 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                   item.shortTitle,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 14.5,
-                    color: isActive ? AppColors.primary : Colors.black87,
+                    fontSize: 14,
+                    color: isActive
+                        ? activeTextColor
+                        : (dark ? Colors.white : Colors.black87),
                   ),
                 ),
               ),
               statusWidget,
               const SizedBox(width: 4),
-              const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+              Icon(
+                Icons.chevron_right,
+                color: dark ? AppColors.darkTextSecondary : Colors.grey,
+                size: 20,
+              ),
             ],
           ),
         ),
@@ -453,24 +522,32 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     );
   }
 
+  /// 하단 액션 바. [dark]가 true면 태블릿 다크 사이드바 배경(버튼은 골드 포인트)으로 렌더링.
   Widget _bottomBar(
     BuildContext context,
     InspectionSession session,
-    DataService data,
-  ) {
+    DataService data, {
+    bool dark = false,
+  }) {
     final allDone =
         session.doneCount == session.totalCount && session.totalCount > 0;
+    final actionColor = dark ? AppColors.accentDark : AppColors.primary;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 8,
-            offset: const Offset(0, -2),
-          ),
-        ],
+        color: dark ? AppColors.darkSurface : Colors.white,
+        border: dark
+            ? const Border(top: BorderSide(color: AppColors.darkBorder))
+            : null,
+        boxShadow: dark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 8,
+                  offset: const Offset(0, -2),
+                ),
+              ],
       ),
       child: SafeArea(
         top: false,
@@ -479,8 +556,12 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             Expanded(
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: Colors.grey.shade400),
-                  foregroundColor: Colors.grey.shade700,
+                  side: BorderSide(
+                    color: dark ? AppColors.darkBorder : Colors.grey.shade400,
+                  ),
+                  foregroundColor: dark
+                      ? AppColors.darkTextSecondary
+                      : Colors.grey.shade700,
                 ),
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.history, size: 18),
@@ -492,7 +573,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               child: allDone
                   ? ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: actionColor,
+                        foregroundColor: Colors.white,
                       ),
                       onPressed: () async {
                         session.completedAt = DateTime.now();
@@ -511,7 +593,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                     )
                   : ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: actionColor,
+                        foregroundColor: Colors.white,
                       ),
                       onPressed: () async {
                         await data.updateSession(session);
