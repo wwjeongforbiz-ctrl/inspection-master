@@ -53,7 +53,7 @@ class DataService extends ChangeNotifier {
     // 시드 데이터 스키마/내용이 바뀔 때마다 이 버전을 올리면 기존 로컬 데이터를
     // 지우고 새 템플릿(예: 실제 문서 기반 RTP600 재구성)으로 다시 시딩한다.
     // 단, 이미 진행 중인 검사 세션(inspection_sessions)은 보존한다.
-    const seedVersion = 3;
+    const seedVersion = 4;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
