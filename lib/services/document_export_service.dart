@@ -271,14 +271,19 @@ class DocumentExportService {
                             : TableCellResult();
                         String text;
                         PdfColor? color;
-                        if (r.cellKindStr == 'number') {
-                          text = cell.numberValue?.toStringAsFixed(2) ?? '-';
+                        if (r.makerPnSn) {
+                          text =
+                              'M:${cell.makerValue.isEmpty ? "-" : cell.makerValue} '
+                              'P:${cell.pnValue.isEmpty ? "-" : cell.pnValue} '
+                              'S:${cell.snValue.isEmpty ? "-" : cell.snValue}';
+                        } else if (r.cellKindStr == 'number') {
+                          text = cell.numberDisplay;
                           if (cell.numberValue != null) {
+                            final min = r.specMinFor(ci);
+                            final max = r.specMaxFor(ci);
                             final outOfSpec =
-                                (r.specMin != null &&
-                                    cell.numberValue! < r.specMin!) ||
-                                (r.specMax != null &&
-                                    cell.numberValue! > r.specMax!);
+                                (min != null && cell.numberValue! < min) ||
+                                (max != null && cell.numberValue! > max);
                             color = outOfSpec ? ngColor : okColor;
                           }
                         } else if (r.cellKindStr == 'text') {
@@ -301,6 +306,23 @@ class DocumentExportService {
               ],
             ),
           );
+          // 행별 NG 사유 (한 화면에 NG 행이 여러 개일 수 있으므로 각 행마다 표시)
+          for (final r in item.tableRows) {
+            if (!r.hasNg) continue;
+            if (r.ngCauses.isEmpty && r.ngDetail.isEmpty) continue;
+            widgets.add(pw.SizedBox(height: 3));
+            widgets.add(
+              pw.Text(
+                '[${r.label}] NG 사유: ${r.ngCauses.isNotEmpty ? r.ngCauses.join(", ") : "-"}'
+                '${r.ngDetail.isNotEmpty ? " / 상세: ${r.ngDetail}" : ""}',
+                style: pw.TextStyle(
+                  font: fontData,
+                  fontSize: 9,
+                  color: ngColor,
+                ),
+              ),
+            );
+          }
           if (item.ngCauses.isNotEmpty) {
             widgets.add(pw.SizedBox(height: 4));
             widgets.add(

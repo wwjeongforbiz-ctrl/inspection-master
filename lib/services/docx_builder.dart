@@ -270,6 +270,18 @@ class DocxBuilder {
         break;
       case InspectionItemType.dataTable:
         buf.write(_dataTable(item.tableColumns, item.tableRows));
+        for (final r in item.tableRows) {
+          if (!r.hasNg) continue;
+          if (r.ngCauses.isEmpty && r.ngDetail.isEmpty) continue;
+          buf.write(
+            _para(
+              '[${r.label}] NG 사유: ${r.ngCauses.isNotEmpty ? r.ngCauses.join(", ") : "-"}'
+              '${r.ngDetail.isNotEmpty ? " / 상세: ${r.ngDetail}" : ""}',
+              color: 'DC3545',
+              size: 18,
+            ),
+          );
+        }
         if (item.ngCauses.isNotEmpty) {
           buf.write(
             _para('NG 사유 : ${item.ngCauses.join(", ")}', color: 'DC3545'),
@@ -386,12 +398,19 @@ class DocxBuilder {
         final cell = ci < r.cells.length ? r.cells[ci] : TableCellResult();
         String text;
         String color = '000000';
-        if (r.cellKindStr == 'number') {
-          text = cell.numberValue?.toStringAsFixed(2) ?? '-';
+        if (r.makerPnSn) {
+          text =
+              'M:${cell.makerValue.isEmpty ? "-" : cell.makerValue} '
+              'P:${cell.pnValue.isEmpty ? "-" : cell.pnValue} '
+              'S:${cell.snValue.isEmpty ? "-" : cell.snValue}';
+        } else if (r.cellKindStr == 'number') {
+          text = cell.numberDisplay;
           if (cell.numberValue != null) {
+            final min = r.specMinFor(ci);
+            final max = r.specMaxFor(ci);
             final outOfSpec =
-                (r.specMin != null && cell.numberValue! < r.specMin!) ||
-                (r.specMax != null && cell.numberValue! > r.specMax!);
+                (min != null && cell.numberValue! < min) ||
+                (max != null && cell.numberValue! > max);
             color = outOfSpec ? 'DC3545' : '28A745';
           }
         } else if (r.cellKindStr == 'text') {
