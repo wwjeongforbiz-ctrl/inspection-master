@@ -36,6 +36,8 @@ class TableRowTemplate {
   final int? pmIndex; // 0=PM1, 1=PM2, 2=PM3 등 (일괄적용 시 자기 자신 제외 판단용)
   final List<double?>? cellSpecMin; // 컬럼별 개별 하한 (미지정 시 specMin 사용)
   final List<double?>? cellSpecMax; // 컬럼별 개별 상한 (미지정 시 specMax 사용)
+  final List<String> photoSlotLabels; // 행 전용 사진 슬롯 라벨 (예: PM1 Pre/Post)
+  final List<String> referenceImageUrls; // 항상 표시되는 고정 참고 사진 (관리자 수정 가능)
 
   TableRowTemplate({
     required this.label,
@@ -53,6 +55,8 @@ class TableRowTemplate {
     this.pmIndex,
     this.cellSpecMin,
     this.cellSpecMax,
+    this.photoSlotLabels = const [],
+    this.referenceImageUrls = const [],
   });
 
   Map<String, dynamic> toJson() => {
@@ -71,6 +75,8 @@ class TableRowTemplate {
     'pmIndex': pmIndex,
     'cellSpecMin': cellSpecMin,
     'cellSpecMax': cellSpecMax,
+    'photoSlotLabels': photoSlotLabels,
+    'referenceImageUrls': referenceImageUrls,
   };
 
   factory TableRowTemplate.fromJson(Map<dynamic, dynamic> j) =>
@@ -94,6 +100,14 @@ class TableRowTemplate {
         cellSpecMax: (j['cellSpecMax'] as List?)
             ?.map((e) => (e as num?)?.toDouble())
             .toList(),
+        photoSlotLabels:
+            (j['photoSlotLabels'] as List?)?.map((e) => e.toString()).toList() ??
+            const [],
+        referenceImageUrls:
+            (j['referenceImageUrls'] as List?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const [],
       );
 }
 

@@ -130,6 +130,8 @@ class TableRowResult {
   List<String> ngPhotos;
   // 행 전용 사진 슬롯 (예: He Leak Check의 PM별 Pre/Post 사진)
   List<PhotoSlotResult> photoSlots;
+  List<String> photoSlotLabels; // 템플릿에서 복사된 슬롯 라벨 목록
+  List<String> referenceImageUrls; // 항상 표시되는 고정 참고 사진 (템플릿에서 복사)
 
   TableRowResult({
     required this.label,
@@ -151,6 +153,8 @@ class TableRowResult {
     this.ngDetail = '',
     this.ngPhotos = const [],
     this.photoSlots = const [],
+    this.photoSlotLabels = const [],
+    this.referenceImageUrls = const [],
   });
 
   double? _minFor(int ci) =>
@@ -205,6 +209,8 @@ class TableRowResult {
     'ngDetail': ngDetail,
     'ngPhotos': ngPhotos,
     'photoSlots': photoSlots.map((e) => e.toJson()).toList(),
+    'photoSlotLabels': photoSlotLabels,
+    'referenceImageUrls': referenceImageUrls,
   };
 
   factory TableRowResult.fromJson(Map<dynamic, dynamic> j) => TableRowResult(
@@ -246,6 +252,12 @@ class TableRowResult {
               ),
             )
             .toList() ??
+        [],
+    photoSlotLabels:
+        (j['photoSlotLabels'] as List?)?.map((e) => e.toString()).toList() ??
+        [],
+    referenceImageUrls:
+        (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
         [],
   );
 }

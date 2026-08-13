@@ -274,10 +274,21 @@ class DataService extends ChangeNotifier {
                     specMax: r.specMax,
                     unit: r.unit,
                     merged: r.merged,
+                    makerPnSn: r.makerPnSn,
+                    makerLabel: r.makerLabel,
+                    modelLabel: r.modelLabel,
+                    groupKey: r.groupKey,
+                    pmIndex: r.pmIndex,
+                    cellSpecMin: r.cellSpecMin,
+                    cellSpecMax: r.cellSpecMax,
+                    photoSlotLabels: r.photoSlotLabels,
                     cells: List.generate(
                       r.merged ? 1 : t.tableColumns.length,
                       (_) => TableCellResult(),
                     ),
+                    photoSlots: r.photoSlotLabels
+                        .map((l) => PhotoSlotResult(label: l))
+                        .toList(),
                   ),
                 )
                 .toList(),
