@@ -3,6 +3,14 @@ import '../models/site.dart';
 import '../models/equip.dart';
 import '../models/inspection_item_template.dart';
 
+/// Wafer Lifter Lift Pin Type 항목의 고정 참고 사진 (기본값).
+/// 설비군/양식별로 다를 수 있어 관리자 화면(항목 편집)에서 수정 가능하도록
+/// InspectionItemTemplate.tableRows[].referenceImageUrls 에 저장한다.
+const List<String> kLiftPinReferenceImages = [
+  'https://sspark.genspark.ai/cfimages?u1=%2F%2FnctziAOICdssVkHRWB4WOYMJ3p78uhvEmGpUIj2ZyUp88P6UApOKwuebZ7Wc2OiDm6juW2d8i4dKMX7nFqlJwp68ED9286hlbx%2BICv%2FB267T4IEPe9CY1E4MJDVWTYSib0N0nps5jlfkF%2BXKxYds%2B6NsFCCYPNnA%3D%3D&u2=O2TJPGZhcvovFWWw&width=2560',
+  'https://sspark.genspark.ai/cfimages?u1=yVPj3ktWT6frXRIWGH1PG9r2yRU%2FFzgzm%2BnlPwbZ6azgHAovCOot9GLKtSK%2BJE3uPPFj9S%2B2iWhAZESyNocAujUTQyQErhkmCGM2sx6Gc2GpFzyxZuElHZrAeaWkMwDxrfyO0aR28dixmYS3spw%3D&u2=wtrO3LzLo1Xiu8bN&width=2560',
+];
+
 /// 초기 시드 데이터 (앱 최초 실행 시 1회 주입)
 ///
 /// 조직 계층: Customer(고객사) → Site(사이트/라인) → EquipGroup(설비군) → EquipUnit(설비호기)
@@ -381,6 +389,77 @@ class SeedData {
 
   static TableRowTemplate _textRow(String label, [String spec = '']) =>
       TableRowTemplate(label: label, specText: spec, cellKind: CellKind.text);
+
+  // PM1/PM2/PM3 Pre·Post 사진 슬롯을 갖는 OK/NG 행 (He Leak Check 등)
+  static TableRowTemplate _okRowWithPhotos(
+    String label,
+    String spec, {
+    List<String> photoLabels = const [
+      'PM1 Pre',
+      'PM1 Post',
+      'PM2 Pre',
+      'PM2 Post',
+      'PM3 Pre',
+      'PM3 Post',
+    ],
+  }) => TableRowTemplate(
+    label: label,
+    specText: spec,
+    photoSlotLabels: photoLabels,
+  );
+
+  // Gas Flow Test 행: PM1/PM2/PM3 x 0%/50%/100% = 9개 컬럼, 컬럼별 개별 spec 적용
+  // (0%는 0±0.5slm 허용, 50%/100%는 Set값 대비 ±1%)
+  static TableRowTemplate _gasFlowRow(String label, double setValue) {
+    final zeroMin = -0.5, zeroMax = 0.5;
+    final halfMin = setValue * 0.5 * 0.99, halfMax = setValue * 0.5 * 1.01;
+    final fullMin = setValue * 0.99, fullMax = setValue * 1.01;
+    return TableRowTemplate(
+      label: label,
+      specText: '<Set±1%',
+      cellKind: CellKind.number,
+      unit: 'slm',
+      cellSpecMin: [
+        zeroMin, halfMin, fullMin, // PM1
+        zeroMin, halfMin, fullMin, // PM2
+        zeroMin, halfMin, fullMin, // PM3
+      ],
+      cellSpecMax: [
+        zeroMax,
+        halfMax,
+        fullMax,
+        zeroMax,
+        halfMax,
+        fullMax,
+        zeroMax,
+        halfMax,
+        fullMax,
+      ],
+    );
+  }
+
+  // MFC S/N Check용 Maker/P·N/S·N 3필드 입력 행 (CH#A=PM1, CH#B=PM2, CH#C=PM3)
+  static TableRowTemplate _mfcSnRow(
+    String label, {
+    String? groupKey,
+    int? pmIndex,
+  }) => TableRowTemplate(
+    label: label,
+    cellKind: CellKind.text,
+    makerPnSn: true,
+    merged: true,
+    groupKey: groupKey,
+    pmIndex: pmIndex,
+  );
+
+  // 동일 Gas 종류에 대해 CH#A(PM1)/CH#B(PM2)/CH#C(PM3) 3개 행을 그룹으로 생성
+  // (같은 groupKey를 가진 행끼리 Maker/P·N 일괄적용 가능, S·N은 개별 입력)
+  static List<TableRowTemplate> _mfcSnGroup(String gasLabel, String groupKey) =>
+      [
+        _mfcSnRow('CH#A $gasLabel', groupKey: groupKey, pmIndex: 0),
+        _mfcSnRow('CH#B $gasLabel', groupKey: groupKey, pmIndex: 1),
+        _mfcSnRow('CH#C $gasLabel', groupKey: groupKey, pmIndex: 2),
+      ];
 
   static InspectionItemTemplate _tableItem({
     required String id,
@@ -775,9 +854,18 @@ class SeedData {
         title: '1.8 Heater Block 가공 측정 확인 (OK / NG)',
         shortTitle: 'Heater Block',
         description:
-            '외부 CMM 장비(초음파 측정)로 측정한 결과지를 확인 후 Spec 이내 여부를 판정하세요.\n'
-            'Spec : 15.8mm (0/-0.05mm). 측정 결과 스크린샷을 사진으로 첨부하세요.',
-        rows: [_okRow('H/B 가공 B 부위', '15.8mm(0/-0.05)')],
+            '외부 CMM 장비(초음파 측정)로 측정한 결과지를 사진으로 첨부하면 숫자를 자동으로 인식하여 '
+            '입력을 도와줍니다 (모바일 앱에서만 지원, Web 미리보기는 미지원). '
+            'Spec : 15.8mm (0/-0.05mm).',
+        rows: [
+          _numRow(
+            'H/B 가공 B 부위',
+            spec: '15.8mm(0/-0.05)',
+            min: 15.75,
+            max: 15.80,
+            unit: 'mm',
+          ),
+        ],
         photos: ['PM1 측정 결과', 'PM2 측정 결과', 'PM3 측정 결과'],
       ),
       InspectionItemTemplate(
@@ -817,7 +905,7 @@ class SeedData {
         title: '1.10 Lamp 진공 포장 Check',
         shortTitle: 'Lamp 진공포장',
         description: '해외 출고 설비는 Lamp 2중 진공 포장, 방습제 적용 (출하 2주 전 Lamp 제조사 전달)',
-        rows: [_textRow('Lamp 진공 포장', '양호 / 불량')],
+        rows: [_okRow('Lamp 진공 포장', '양호 / 불량')],
       ),
 
       // ===== PART II H/W =====
@@ -868,14 +956,14 @@ class SeedData {
         order: 12,
         title: '2.2 He Leak Check',
         shortTitle: 'He Leak',
+        description: '각 항목별로 PM1/PM2/PM3의 Pre(작업 전)·Post(작업 후) 사진을 각각 첨부하세요.',
         rows: [
-          _okRow('Heater Block', '이상 유/무'),
-          _okRow('Chamber', '이상 유/무'),
-          _okRow('Gas Line', '이상 유/무'),
-          _okRow('Gas Box', '이상 유/무'),
-          _okRow('Foreline', '이상 유/무'),
+          _okRowWithPhotos('Heater Block', '이상 유/무'),
+          _okRowWithPhotos('Chamber', '이상 유/무'),
+          _okRowWithPhotos('Gas Line', '이상 유/무'),
+          _okRowWithPhotos('Gas Box', '이상 유/무'),
+          _okRowWithPhotos('Foreline', '이상 유/무'),
         ],
-        photos: ['PM1 Leak Test', 'PM2 Leak Test', 'PM3 Leak Test'],
       ),
       _tableItem(
         id: 'rtp_2_3_pmgasboxleak',
@@ -926,59 +1014,29 @@ class SeedData {
       _tableItem(
         id: 'rtp_2_5_gasflow',
         order: 15,
-        title: '2.5 Gas Flow Test (100% 기준), Unit: slm',
+        title: '2.5 Gas Flow Test, Unit: slm',
         shortTitle: 'Gas Flow',
-        description: '각 Gas의 100% 유량 값을 입력하세요. (0%/50%/100% 중 100% 대표값)',
+        description:
+            'PM1/PM2/PM3 각각 0% / 50% / 100% 유량 값을 입력하세요. (Set값 대비 ±1%, 0%는 0±0.5 허용)',
+        columns: const [
+          'PM1 0%',
+          'PM1 50%',
+          'PM1 100%',
+          'PM2 0%',
+          'PM2 50%',
+          'PM2 100%',
+          'PM3 0%',
+          'PM3 50%',
+          'PM3 100%',
+        ],
         rows: [
-          _numRow(
-            'N2 (50SLM) N/O',
-            spec: '<Set±1%',
-            min: 49.5,
-            max: 50.5,
-            unit: 'slm',
-          ),
-          _numRow(
-            'N2 (50SLM)',
-            spec: '<Set±1%',
-            min: 49.5,
-            max: 50.5,
-            unit: 'slm',
-          ),
-          _numRow(
-            'N2 (30SLM)',
-            spec: '<Set±1%',
-            min: 29.7,
-            max: 30.3,
-            unit: 'slm',
-          ),
-          _numRow(
-            'O2 (50SLM)',
-            spec: '<Set±1%',
-            min: 49.5,
-            max: 50.5,
-            unit: 'slm',
-          ),
-          _numRow(
-            'O2 (3SLM)',
-            spec: '<Set±1%',
-            min: 2.97,
-            max: 3.03,
-            unit: 'slm',
-          ),
-          _numRow(
-            'H2 (30SLM)',
-            spec: '<Set±1%',
-            min: 29.7,
-            max: 30.3,
-            unit: 'slm',
-          ),
-          _numRow(
-            'H2 (1SLM)',
-            spec: '<Set±1%',
-            min: 0.99,
-            max: 1.01,
-            unit: 'slm',
-          ),
+          _gasFlowRow('N2 (50SLM) N/O', 50),
+          _gasFlowRow('N2 (50SLM)', 50),
+          _gasFlowRow('N2 (30SLM)', 30),
+          _gasFlowRow('O2 (50SLM)', 50),
+          _gasFlowRow('O2 (3SLM)', 3),
+          _gasFlowRow('H2 (30SLM)', 30),
+          _gasFlowRow('H2 (1SLM)', 1),
         ],
       ),
       _tableItem(
@@ -986,47 +1044,21 @@ class SeedData {
         order: 16,
         title: '2.6 MFC Serial Number Check',
         shortTitle: 'MFC S/N',
-        description: '각 MFC의 Maker/P·N/S·N을 확인하고 입력하세요.',
-        columns: const ['S/N'],
+        description:
+            '각 MFC의 Maker / P·N(규격) / S·N(고유 파트번호)을 확인하고 입력하세요. '
+            'CH#A=PM1, CH#B=PM2, CH#C=PM3. P·N과 Maker는 PM1 입력 후 '
+            '\'일괄적용\'으로 PM2/PM3에 복사할 수 있습니다 (S·N은 고유값이라 일괄적용 불가).',
+        columns: const ['Maker / P·N / S·N'],
         rows: [
-          _textRow('L/L N2 (50SLM)', 'AE / HG201DUMC4V21NA5 / J220516005'),
-          _textRow('TM N2 (30SLM)', 'AE / HG201DUMC4V21NA5 / J220516003'),
-          _textRow(
-            'CH#A N2 (50SLM)',
-            'AE(N/O) / HG201DUMOBW11AA5 / C180207018',
-          ),
-          _textRow('CH#A N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J220516026'),
-          _textRow('CH#A N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329127'),
-          _textRow('CH#A O2 (50SLM)', 'AE / HG201DUMCBW11NA5 / C220329161'),
-          _textRow('CH#A O2 (3SLM)', 'AE / HG200DUMCBW11NA5 / J220511009'),
-          _textRow('CH#A N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329166'),
-          _textRow('CH#A H2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329162'),
-          _textRow('CH#A H2 (1SLM)', 'AE / HG200DUMCBW11NA5 / C210121052'),
-          _textRow('CH#A N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J220516024'),
-          _textRow(
-            'CH#B N2 (50SLM)',
-            'AE(N/O) / HG201DUMOBW11AA5 / C211104041',
-          ),
-          _textRow('CH#B N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J220516015'),
-          _textRow('CH#B N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329113'),
-          _textRow('CH#B O2 (50SLM)', 'AE / HG201DUMCBW11NA5 / C171104022'),
-          _textRow('CH#B O2 (3SLM)', 'AE / HG200DUMCBW11NA5 / J211208008'),
-          _textRow('CH#B N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329126'),
-          _textRow('CH#B H2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329118'),
-          _textRow('CH#B H2 (1SLM)', 'AE / HG200DUMCBW11NA5 / J161117001'),
-          _textRow('CH#B N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J211208026'),
-          _textRow(
-            'CH#C N2 (50SLM)',
-            'AE(N/O) / HG201DUMOBW11AA5 / J220511027',
-          ),
-          _textRow('CH#C N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J220511022'),
-          _textRow('CH#C N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329112'),
-          _textRow('CH#C O2 (50SLM)', 'AE / HG201DUMCBW11NA5 / C220329167'),
-          _textRow('CH#C O2 (3SLM)', 'AE / HG200DUMCBW11NA5 / J220511010'),
-          _textRow('CH#C N2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329164'),
-          _textRow('CH#C H2 (30SLM)', 'AE / HG201DUMCBW11NA5 / C220329119'),
-          _textRow('CH#C H2 (1SLM)', 'AE / HG200DUMCBW11NA5 / J160328029'),
-          _textRow('CH#C N2 (50SLM)', 'AE / HG201DUMCBW11NA5 / J220516018'),
+          _textRow('L/L N2 (50SLM)'),
+          _textRow('TM N2 (30SLM)'),
+          ..._mfcSnGroup('N2 (50SLM) N/O', 'grp_n2_50_no'),
+          ..._mfcSnGroup('N2 (50SLM)', 'grp_n2_50'),
+          ..._mfcSnGroup('N2 (30SLM)', 'grp_n2_30'),
+          ..._mfcSnGroup('O2 (50SLM)', 'grp_o2_50'),
+          ..._mfcSnGroup('O2 (3SLM)', 'grp_o2_3'),
+          ..._mfcSnGroup('H2 (30SLM)', 'grp_h2_30'),
+          ..._mfcSnGroup('H2 (1SLM)', 'grp_h2_1'),
         ],
       ),
       _tableItem(
@@ -1065,7 +1097,12 @@ class SeedData {
           _okRow('Vibration', '없 음'),
           _okRow('Wafer Slip', '없 음'),
           _okRow('Up/Down Test', '10회'),
-          _textRow('Lift Pin Type', 'S05802P-0018H'),
+          TableRowTemplate(
+            label: 'Lift Pin Type',
+            specText: 'S05802P-0018H',
+            merged: true,
+            referenceImageUrls: kLiftPinReferenceImages,
+          ),
         ],
       ),
       _tableItem(
@@ -1084,8 +1121,15 @@ class SeedData {
         order: 20,
         title: '2.10 APC Serial Number Check',
         shortTitle: 'APC S/N',
-        description: 'Maker: MKS / Model(Maker 기준): T3BIB-34610',
-        rows: [_textRow('APC Valve S/N')],
+        rows: [
+          TableRowTemplate(
+            label: 'APC Valve S/N',
+            cellKind: CellKind.text,
+            merged: true,
+            makerLabel: 'MKS',
+            modelLabel: 'T3BIB-34610',
+          ),
+        ],
       ),
       _tableItem(
         id: 'rtp_2_11_maglev',

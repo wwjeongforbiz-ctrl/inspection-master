@@ -21,6 +21,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   late List<ChecklistRowTemplate> _rows;
   late List<MeasurementTabTemplate> _tabs;
   late List<String> _photoLabels;
+  late List<TableRowTemplate> _tableRows;
 
   @override
   void initState() {
@@ -33,6 +34,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     _rows = [...widget.item.checklistRows];
     _tabs = [...widget.item.measurementTabs];
     _photoLabels = [...widget.item.photoSlotLabels];
+    _tableRows = [...widget.item.tableRows];
   }
 
   @override
@@ -58,6 +60,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       measurementTabs: _tabs,
       photoSlotLabels: _photoLabels,
       referenceImageUrls: widget.item.referenceImageUrls,
+      tableColumns: widget.item.tableColumns,
+      tableRows: _tableRows,
     );
     Navigator.of(context).pop(result);
   }
@@ -141,19 +145,141 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   }
 
   Widget _dataTableEditorNote() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.selectedBg,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: const Text(
-        'PM1/PM2/PM3 등 다중 컬럼 테이블 항목입니다.\n행(Check Point)과 셀 타입(OK/NG, 숫자, 텍스트)은 시드 데이터 또는 코드에서 구성합니다.\n(관리자 화면 내 행 편집 UI는 추후 지원 예정)',
-        style: TextStyle(fontSize: 12, color: AppColors.pendingText),
+    final rowsWithRef = _tableRows
+        .asMap()
+        .entries
+        .where((e) => e.value.referenceImageUrls.isNotEmpty)
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.selectedBg,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: const Text(
+            'PM1/PM2/PM3 등 다중 컬럼 테이블 항목입니다.\n'
+            '행(Check Point)과 셀 타입(OK/NG, 숫자, 텍스트)은 시드 데이터 또는 코드에서 구성합니다.\n'
+            '(행 추가/삭제는 추후 지원 예정, 아래 참고 사진은 여기서 수정 가능합니다)',
+            style: TextStyle(fontSize: 12, color: AppColors.pendingText),
+          ),
+        ),
+        if (rowsWithRef.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _label('행별 고정 참고 사진 (예: Lift Pin Type)'),
+          ...rowsWithRef.map((e) => _referenceImageEditor(e.key, e.value)),
+        ],
+      ],
+    );
+  }
+
+  Widget _referenceImageEditor(int rowIndex, TableRowTemplate row) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              row.label,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ...row.referenceImageUrls.asMap().entries.map(
+                  (img) => Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          img.value,
+                          width: 80,
+                          height: 80,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 80,
+                            height: 80,
+                            color: Colors.grey.shade200,
+                            child: const Icon(Icons.broken_image_outlined),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: -8,
+                        right: -8,
+                        child: IconButton(
+                          icon: const Icon(
+                            Icons.cancel,
+                            color: Colors.red,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(() {
+                            final urls = List.of(row.referenceImageUrls)
+                              ..removeAt(img.key);
+                            _tableRows[rowIndex] = _copyRowWithRefs(row, urls);
+                          }),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      hintText: '이미지 URL 입력 후 추가',
+                    ),
+                    onSubmitted: (v) {
+                      if (v.trim().isEmpty) return;
+                      setState(() {
+                        final urls = List.of(row.referenceImageUrls)
+                          ..add(v.trim());
+                        _tableRows[rowIndex] = _copyRowWithRefs(row, urls);
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  TableRowTemplate _copyRowWithRefs(TableRowTemplate row, List<String> urls) =>
+      TableRowTemplate(
+        label: row.label,
+        specText: row.specText,
+        cellKind: row.cellKind,
+        specMin: row.specMin,
+        specMax: row.specMax,
+        unit: row.unit,
+        merged: row.merged,
+        makerPnSn: row.makerPnSn,
+        prefillText: row.prefillText,
+        makerLabel: row.makerLabel,
+        modelLabel: row.modelLabel,
+        groupKey: row.groupKey,
+        pmIndex: row.pmIndex,
+        cellSpecMin: row.cellSpecMin,
+        cellSpecMax: row.cellSpecMax,
+        photoSlotLabels: row.photoSlotLabels,
+        referenceImageUrls: urls,
+      );
 
   Widget _ngReasonEditor() {
     return Column(

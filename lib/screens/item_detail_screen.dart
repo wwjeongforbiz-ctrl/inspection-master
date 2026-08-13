@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'dart:convert';
+
 import '../models/inspection_item_template.dart';
 import '../models/inspection_result.dart';
 import '../services/data_service.dart';
+import '../services/ocr_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/photo_slot_widget.dart';
 import '../widgets/measurement_diagram.dart';
@@ -68,6 +71,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   void dispose() {
     _ngDetailCtrl.dispose();
     for (final c in _measCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _rowNgCtrls.values) {
       c.dispose();
     }
     super.dispose();
@@ -711,6 +717,30 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
         ),
         const SizedBox(height: 14),
+        Row(
+          children: [
+            PhotoSlotWidget(
+              label: '${tab.tabName} 측정 결과 사진',
+              base64Data: tab.screenshotBase64,
+              size: 88,
+              onChanged: (v) async {
+                setState(() => tab.screenshotBase64 = v);
+                _save();
+                if (v != null) await _tryOcrAutofillMeasurement(tab, v);
+              },
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                OcrService.isSupported
+                    ? '사진을 첨부하면 숫자를 읽어 미입력 포인트에 순서대로 자동 입력합니다.'
+                    : '사진 첨부 시 자동 숫자 인식은 모바일 앱에서만 지원됩니다 (Web 미리보기 미지원).',
+                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
         Card(
           child: Column(
             children: [
@@ -914,10 +944,82 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
+  // 측정(measurement) 탭 스크린샷에서 OCR로 숫자를 인식해 미입력 포인트에
+  // 순서대로 자동 입력한다 (Clamp Ring 등). Web에서는 조용히 스킵된다.
+  Future<void> _tryOcrAutofillMeasurement(
+    MeasurementTabResult tab,
+    String base64Data,
+  ) async {
+    if (!OcrService.isSupported) return;
+    try {
+      final bytes = base64Decode(base64Data);
+      final numbers = await OcrService.extractNumbers(bytes);
+      if (numbers.isEmpty) return;
+      setState(() {
+        var ni = 0;
+        for (var i = 0; i < tab.values.length && ni < numbers.length; i++) {
+          if (tab.values[i] != null) continue;
+          tab.values[i] = numbers[ni];
+          final key = '${tab.tabName}_$i';
+          _measCtrls[key]?.text = numbers[ni].toString();
+          ni++;
+        }
+      });
+      _save();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('OCR로 숫자를 인식하여 자동 입력했습니다. 값을 확인해주세요.')),
+        );
+      }
+    } catch (_) {
+      // OCR 실패 시 조용히 무시
+    }
+  }
+
+  // 사진(base64) 첨부 시 OCR로 숫자를 인식해 number 타입 셀에 자동 입력한다.
+  // columnIndex는 사진 슬롯 순서(보통 PM1/PM2/PM3 순)와 대응하는 테이블 컬럼 index.
+  // Web에서는 OcrService.isSupported가 false이므로 조용히 스킵되고, 안내는
+  // 위쪽 Tooltip으로 이미 노출되어 있으므로 여기서는 별도 알림 없이 처리한다.
+  Future<void> _tryOcrAutofill(
+    String base64Data, {
+    required int columnIndex,
+  }) async {
+    if (!OcrService.isSupported) return;
+    try {
+      final bytes = base64Decode(base64Data);
+      final numbers = await OcrService.extractNumbers(bytes);
+      if (numbers.isEmpty) return;
+      final numberRows = item.tableRows.where((r) => r.cellKindStr == 'number');
+      if (numberRows.isEmpty) return;
+      setState(() {
+        var ni = 0;
+        for (final row in numberRows) {
+          if (columnIndex >= row.cells.length) continue;
+          if (ni >= numbers.length) break;
+          final cell = row.cells[columnIndex];
+          if (!cell.isFilled) {
+            cell.numberValue = numbers[ni];
+            cell.numberRawText = numbers[ni].toString();
+          }
+          ni++;
+        }
+      });
+      _save();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('OCR로 숫자를 인식하여 자동 입력했습니다. 값을 확인해주세요.')),
+        );
+      }
+    } catch (_) {
+      // OCR 실패 시 조용히 무시 (수동 입력으로 대체)
+    }
+  }
+
   // -------------------- Data Table (PM1/PM2/PM3 등 다중 컬럼) --------------------
+  // NG 사유는 해당 NG 행 바로 아래에 인라인으로 표시된다 (_dataTableRow의
+  // _rowNgPanel 참고) — 한 화면에 여러 NG 행이 있어도 각자 독립적으로 표시됨.
   Widget _dataTableBody() {
     final cols = item.tableColumns;
-    final hasNg = item.tableRows.any((r) => r.hasNg);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -960,7 +1062,31 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ),
         if (item.photoSlots.isNotEmpty) ...[
           const SizedBox(height: 20),
-          const Text('사진 참조', style: TextStyle(fontWeight: FontWeight.w700)),
+          Row(
+            children: [
+              const Text(
+                '사진 참조 (측정 결과 스크린샷)',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 6),
+              if (!OcrService.isSupported)
+                Tooltip(
+                  message:
+                      'OCR 자동 인식은 모바일 앱(Android/iOS)에서만 지원됩니다.\n'
+                      'Web 미리보기에서는 수동으로 입력해주세요.',
+                  child: Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: Colors.grey.shade500,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '사진을 첨부하면 사진 속 숫자를 읽어 해당 PM 컬럼에 자동으로 입력합니다.',
+            style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+          ),
           const SizedBox(height: 10),
           GridView.builder(
             shrinkWrap: true,
@@ -978,21 +1104,27 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 label: slot.label,
                 base64Data: slot.base64Data,
                 size: 100,
-                onChanged: (v) {
+                onChanged: (v) async {
                   slot.base64Data = v;
                   setState(() {});
                   _save();
+                  if (v != null) {
+                    await _tryOcrAutofill(v, columnIndex: i);
+                  }
                 },
               );
             },
           ),
         ],
-        if (hasNg) ...[const SizedBox(height: 20), _ngPanel()],
       ],
     );
   }
 
+  bool get _hasMakerModelCols =>
+      item.tableRows.any((r) => r.makerLabel != null || r.modelLabel != null);
+
   Widget _dataTableHeaderRow(List<String> cols) {
+    final showMakerModel = _hasMakerModelCols;
     return Container(
       color: AppColors.accentSoft.withValues(alpha: 0.35),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -1012,6 +1144,24 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
             ),
           ),
+          if (showMakerModel) ...[
+            const SizedBox(
+              width: 70,
+              child: Text(
+                'Maker',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+              ),
+            ),
+            const SizedBox(
+              width: 110,
+              child: Text(
+                'Model',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+              ),
+            ),
+          ],
           ...cols.map(
             (c) => SizedBox(
               width: 96,
@@ -1031,40 +1181,399 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   Widget _dataTableRow(TableRowResult row, List<String> cols) {
+    final showMakerModel = _hasMakerModelCols;
+    final rowHasNg = row.hasNg;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 130,
+                child: Text(
+                  row.label,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 90,
+                child: Text(
+                  row.specText,
+                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                ),
+              ),
+              if (showMakerModel) ...[
+                SizedBox(
+                  width: 70,
+                  child: Text(
+                    row.makerLabel ?? '-',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ),
+                SizedBox(
+                  width: 110,
+                  child: Text(
+                    row.modelLabel ?? '-',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ),
+              ],
+              if (row.makerPnSn)
+                SizedBox(width: 96.0 * cols.length, child: _makerPnSnCell(row))
+              else if (row.merged)
+                SizedBox(
+                  width: 96.0 * cols.length,
+                  child: Center(child: _dataCellWidget(row, 0)),
+                )
+              else
+                ...List.generate(cols.length, (ci) {
+                  return SizedBox(
+                    width: 96,
+                    child: Center(child: _dataCellWidget(row, ci)),
+                  );
+                }),
+            ],
+          ),
+        ),
+        if (row.photoSlots.isNotEmpty) _rowPhotoSlots(row),
+        if (row.referenceImageUrls.isNotEmpty) _rowReferenceImages(row),
+        if (rowHasNg)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            child: _rowNgPanel(row),
+          ),
+      ],
+    );
+  }
+
+  // 행 전용 사진 슬롯 (예: He Leak Check PM별 Pre/Post 사진)
+  Widget _rowPhotoSlots(TableRowResult row) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: row.photoSlots.map((slot) {
+          return PhotoSlotWidget(
+            label: slot.label,
+            base64Data: slot.base64Data,
+            size: 78,
+            onChanged: (v) {
+              slot.base64Data = v;
+              setState(() {});
+              _save();
+            },
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  // 항상 표시되는 고정 참고 사진 (예: Lift Pin Type 참고 이미지, 관리자 화면에서 수정 가능)
+  Widget _rowReferenceImages(TableRowResult row) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 130,
-            child: Text(
-              row.label,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            ),
+          Text(
+            '참고 사진',
+            style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
           ),
-          SizedBox(
-            width: 90,
-            child: Text(
-              row.specText,
-              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-            ),
-          ),
-          if (row.merged)
-            SizedBox(
-              width: 96.0 * cols.length,
-              child: Center(child: _dataCellWidget(row, 0)),
-            )
-          else
-            ...List.generate(cols.length, (ci) {
-              return SizedBox(
-                width: 96,
-                child: Center(child: _dataCellWidget(row, ci)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: row.referenceImageUrls.map((url) {
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.network(
+                  url,
+                  width: 92,
+                  height: 92,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    width: 92,
+                    height: 92,
+                    color: Colors.grey.shade200,
+                    child: const Icon(Icons.image_not_supported_outlined),
+                  ),
+                ),
               );
-            }),
+            }).toList(),
+          ),
         ],
       ),
     );
+  }
+
+  // 행별 NG 사유/상세/사진 패널 (한 화면에 NG 행이 여러 개일 수 있으므로 해당 NG 행
+  // 바로 아래에 인라인으로 표시한다 — 선택 즉시 사유 입력이 가능하도록)
+  Widget _rowNgPanel(TableRowResult row) {
+    final reasons = _ngReasonOptions();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.ng.withValues(alpha: 0.05),
+        border: Border.all(color: AppColors.ng.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.warning_amber, color: AppColors.ng, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                '${row.label} - NG 사유',
+                style: const TextStyle(
+                  color: AppColors.ng,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: reasons.map((r) {
+              final selected = row.ngCauses.contains(r);
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    if (selected) {
+                      row.ngCauses = row.ngCauses.where((e) => e != r).toList();
+                    } else {
+                      row.ngCauses = [...row.ngCauses, r];
+                    }
+                  });
+                  _save();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.ng : Colors.white,
+                    border: Border.all(color: AppColors.ng),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    r,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: selected ? Colors.white : AppColors.ng,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _rowNgDetailCtrl(row),
+            maxLines: 2,
+            style: const TextStyle(fontSize: 13),
+            decoration: const InputDecoration(
+              isDense: true,
+              hintText: '상세 내용 / 조치사항',
+            ),
+            onChanged: (v) => row.ngDetail = v,
+            onEditingComplete: _save,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ...row.ngPhotos.asMap().entries.map(
+                (e) => PhotoSlotWidget(
+                  label: 'NG 사진 ${e.key + 1}',
+                  base64Data: e.value,
+                  size: 72,
+                  onChanged: (v) {
+                    if (v == null) {
+                      row.ngPhotos = List.of(row.ngPhotos)..removeAt(e.key);
+                    } else {
+                      row.ngPhotos = List.of(row.ngPhotos)..[e.key] = v;
+                    }
+                    _save();
+                  },
+                ),
+              ),
+              PhotoSlotWidget(
+                label: '사진 추가',
+                base64Data: null,
+                size: 72,
+                onChanged: (v) {
+                  if (v != null) {
+                    row.ngPhotos = [...row.ngPhotos, v];
+                    _save();
+                  }
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  final Map<TableRowResult, TextEditingController> _rowNgCtrls = {};
+  TextEditingController _rowNgDetailCtrl(TableRowResult row) {
+    return _rowNgCtrls.putIfAbsent(
+      row,
+      () => TextEditingController(text: row.ngDetail),
+    );
+  }
+
+  // Maker/P·N/S·N 3필드 입력 셀 (MFC S/N Check 등). P·N/Maker는 동일 groupKey를
+  // 가진 행들에 일괄적용 가능 (S·N은 고유값이라 일괄적용 대상에서 제외).
+  Widget _makerPnSnCell(TableRowResult row) {
+    final cell = row.cells.first;
+    final filled = cell.makerValue.isNotEmpty || cell.pnValue.isNotEmpty;
+    return GestureDetector(
+      onTap: () => _showMakerPnSnDialog(row, cell),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: filled ? AppColors.selectedBg : AppColors.pending,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.cardBorder),
+        ),
+        child: Text(
+          filled
+              ? 'Maker: ${cell.makerValue.isEmpty ? "-" : cell.makerValue}   '
+                    'P/N: ${cell.pnValue.isEmpty ? "-" : cell.pnValue}   '
+                    'S/N: ${cell.snValue.isEmpty ? "-" : cell.snValue}'
+              : '입력 (Maker / P·N / S·N)',
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: filled ? AppColors.primary : AppColors.pendingText,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showMakerPnSnDialog(
+    TableRowResult row,
+    TableCellResult cell,
+  ) async {
+    final makerCtrl = TextEditingController(text: cell.makerValue);
+    final pnCtrl = TextEditingController(text: cell.pnValue);
+    final snCtrl = TextEditingController(text: cell.snValue);
+    final canBulk = row.groupKey != null;
+    bool applyMaker = false;
+    bool applyPn = false;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(row.label),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: makerCtrl,
+                  decoration: const InputDecoration(labelText: 'Maker'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: pnCtrl,
+                  decoration: const InputDecoration(labelText: 'P/N (규격)'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: snCtrl,
+                  decoration: const InputDecoration(labelText: 'S/N (고유 파트번호)'),
+                ),
+                if (canBulk) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'S/N은 고유값이라 일괄적용에서 제외됩니다.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: applyMaker,
+                    title: const Text(
+                      'Maker를 같은 그룹의 다른 PM에도 일괄적용',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
+                    onChanged: (v) =>
+                        setDialogState(() => applyMaker = v ?? false),
+                  ),
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: applyPn,
+                    title: const Text(
+                      'P/N을 같은 그룹의 다른 PM에도 일괄적용',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
+                    onChanged: (v) =>
+                        setDialogState(() => applyPn = v ?? false),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('취소'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('확인'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result == true) {
+      setState(() {
+        cell.makerValue = makerCtrl.text;
+        cell.pnValue = pnCtrl.text;
+        cell.snValue = snCtrl.text;
+        if (row.groupKey != null && (applyMaker || applyPn)) {
+          for (final other in item.tableRows) {
+            if (other == row) continue;
+            if (other.groupKey != row.groupKey) continue;
+            final otherCell = other.cells.first;
+            if (applyMaker) otherCell.makerValue = makerCtrl.text;
+            if (applyPn) otherCell.pnValue = pnCtrl.text;
+            // S/N은 고유값이므로 절대 일괄적용하지 않음
+          }
+        }
+      });
+      _save();
+    }
   }
 
   Widget _dataCellWidget(TableRowResult row, int ci) {
@@ -1147,14 +1656,21 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   Widget _numberCell(TableRowResult row, int ci, TableCellResult cell) {
+    final min = row.specMinFor(ci);
+    final max = row.specMaxFor(ci);
     final outOfSpec =
         cell.numberValue != null &&
-        ((row.specMin != null && cell.numberValue! < row.specMin!) ||
-            (row.specMax != null && cell.numberValue! > row.specMax!));
+        ((min != null && cell.numberValue! < min) ||
+            (max != null && cell.numberValue! > max));
+    final specHint = (min != null || max != null)
+        ? 'Spec ${min ?? "-∞"} ~ ${max ?? "+∞"}'
+        : (row.specText.isEmpty ? null : 'Spec ${row.specText}');
     return GestureDetector(
       onTap: () async {
         final ctrl = TextEditingController(
-          text: cell.numberValue?.toString() ?? '',
+          text: cell.numberRawText.isNotEmpty
+              ? cell.numberRawText
+              : (cell.numberValue?.toString() ?? ''),
         );
         final result = await showDialog<String>(
           context: context,
@@ -1165,10 +1681,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               autofocus: true,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
+                signed: true,
               ),
               decoration: InputDecoration(
                 suffixText: row.unit,
-                hintText: row.specText.isEmpty ? null : 'Spec ${row.specText}',
+                hintText: specHint,
+                helperText: '지수표기 가능 (예: 2.57e-3)',
               ),
             ),
             actions: [
@@ -1184,14 +1702,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
         );
         if (result != null) {
-          setState(() => cell.numberValue = double.tryParse(result));
+          setState(() {
+            final trimmed = result.trim();
+            cell.numberValue = double.tryParse(trimmed);
+            cell.numberRawText = trimmed;
+          });
           _save();
         }
       },
       child: Container(
-        width: 68,
+        width: 72,
         height: 40,
         alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 3),
         decoration: BoxDecoration(
           color: cell.numberValue == null
               ? AppColors.pending
@@ -1199,7 +1722,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
-          cell.numberValue?.toStringAsFixed(2) ?? '-',
+          cell.numberDisplay,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: cell.numberValue == null
                 ? AppColors.pendingText

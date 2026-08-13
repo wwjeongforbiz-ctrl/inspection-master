@@ -79,36 +79,35 @@ class TableRowTemplate {
     'referenceImageUrls': referenceImageUrls,
   };
 
-  factory TableRowTemplate.fromJson(Map<dynamic, dynamic> j) =>
-      TableRowTemplate(
-        label: j['label'] as String,
-        specText: j['specText'] as String? ?? '',
-        cellKind: cellKindFromStr(j['cellKind'] as String? ?? 'okNg'),
-        specMin: (j['specMin'] as num?)?.toDouble(),
-        specMax: (j['specMax'] as num?)?.toDouble(),
-        unit: j['unit'] as String? ?? '',
-        merged: j['merged'] as bool? ?? false,
-        makerPnSn: j['makerPnSn'] as bool? ?? false,
-        prefillText: j['prefillText'] as String?,
-        makerLabel: j['makerLabel'] as String?,
-        modelLabel: j['modelLabel'] as String?,
-        groupKey: j['groupKey'] as String?,
-        pmIndex: (j['pmIndex'] as num?)?.toInt(),
-        cellSpecMin: (j['cellSpecMin'] as List?)
-            ?.map((e) => (e as num?)?.toDouble())
-            .toList(),
-        cellSpecMax: (j['cellSpecMax'] as List?)
-            ?.map((e) => (e as num?)?.toDouble())
-            .toList(),
-        photoSlotLabels:
-            (j['photoSlotLabels'] as List?)?.map((e) => e.toString()).toList() ??
-            const [],
-        referenceImageUrls:
-            (j['referenceImageUrls'] as List?)
-                ?.map((e) => e.toString())
-                .toList() ??
-            const [],
-      );
+  factory TableRowTemplate.fromJson(
+    Map<dynamic, dynamic> j,
+  ) => TableRowTemplate(
+    label: j['label'] as String,
+    specText: j['specText'] as String? ?? '',
+    cellKind: cellKindFromStr(j['cellKind'] as String? ?? 'okNg'),
+    specMin: (j['specMin'] as num?)?.toDouble(),
+    specMax: (j['specMax'] as num?)?.toDouble(),
+    unit: j['unit'] as String? ?? '',
+    merged: j['merged'] as bool? ?? false,
+    makerPnSn: j['makerPnSn'] as bool? ?? false,
+    prefillText: j['prefillText'] as String?,
+    makerLabel: j['makerLabel'] as String?,
+    modelLabel: j['modelLabel'] as String?,
+    groupKey: j['groupKey'] as String?,
+    pmIndex: (j['pmIndex'] as num?)?.toInt(),
+    cellSpecMin: (j['cellSpecMin'] as List?)
+        ?.map((e) => (e as num?)?.toDouble())
+        .toList(),
+    cellSpecMax: (j['cellSpecMax'] as List?)
+        ?.map((e) => (e as num?)?.toDouble())
+        .toList(),
+    photoSlotLabels:
+        (j['photoSlotLabels'] as List?)?.map((e) => e.toString()).toList() ??
+        const [],
+    referenceImageUrls:
+        (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
+        const [],
+  );
 }
 
 String itemTypeToStr(InspectionItemType t) => t.toString().split('.').last;

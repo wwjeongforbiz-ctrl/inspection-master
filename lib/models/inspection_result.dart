@@ -52,8 +52,7 @@ class ChecklistRowResult {
 class TableCellResult {
   JudgeResult judge;
   double? numberValue;
-  String
-  numberRawText; // 숫자 원본 표기 (예: "2.57e-3"), 비어있으면 numberValue 기본 표시 사용
+  String numberRawText; // 숫자 원본 표기 (예: "2.57e-3"), 비어있으면 numberValue 기본 표시 사용
   String textValue;
   // makerPnSn 행일 때 text 셀 대신 사용하는 3필드
   String makerValue;
@@ -157,13 +156,22 @@ class TableRowResult {
     this.referenceImageUrls = const [],
   });
 
-  double? _minFor(int ci) =>
-      (cellSpecMin != null && ci < cellSpecMin!.length && cellSpecMin![ci] != null)
+  double? _minFor(int ci) => specMinFor(ci);
+  double? _maxFor(int ci) => specMaxFor(ci);
+
+  /// 컬럼(ci)별 개별 하한. cellSpecMin에 값이 없으면 행 전체 specMin으로 폴백.
+  double? specMinFor(int ci) =>
+      (cellSpecMin != null &&
+          ci < cellSpecMin!.length &&
+          cellSpecMin![ci] != null)
       ? cellSpecMin![ci]
       : specMin;
 
-  double? _maxFor(int ci) =>
-      (cellSpecMax != null && ci < cellSpecMax!.length && cellSpecMax![ci] != null)
+  /// 컬럼(ci)별 개별 상한. cellSpecMax에 값이 없으면 행 전체 specMax로 폴백.
+  double? specMaxFor(int ci) =>
+      (cellSpecMax != null &&
+          ci < cellSpecMax!.length &&
+          cellSpecMax![ci] != null)
       ? cellSpecMax![ci]
       : specMax;
 
@@ -270,6 +278,7 @@ class MeasurementTabResult {
   double specMax;
   String unit;
   String specLabel;
+  String? screenshotBase64; // 측정 결과 스크린샷 (OCR 자동 인식용)
 
   MeasurementTabResult({
     required this.tabName,
@@ -278,6 +287,7 @@ class MeasurementTabResult {
     required this.specMax,
     this.unit = 'mm',
     this.specLabel = '',
+    this.screenshotBase64,
   });
 
   bool get isPass {
@@ -301,6 +311,7 @@ class MeasurementTabResult {
     'specMax': specMax,
     'unit': unit,
     'specLabel': specLabel,
+    'screenshotBase64': screenshotBase64,
   };
 
   factory MeasurementTabResult.fromJson(Map<dynamic, dynamic> j) =>
@@ -313,6 +324,7 @@ class MeasurementTabResult {
         specMax: (j['specMax'] as num).toDouble(),
         unit: j['unit'] as String? ?? 'mm',
         specLabel: j['specLabel'] as String? ?? '',
+        screenshotBase64: j['screenshotBase64'] as String?,
       );
 }
 
