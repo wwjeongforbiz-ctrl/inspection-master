@@ -1301,7 +1301,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   // 행 전용 사진 슬롯 (예: He Leak Check PM별 Pre/Post 사진)
+  // photoSlots가 "PMx Pre"/"PMx Post" 패턴(6개, 3행 x 2열)이면 표 형태로,
+  // 그 외에는 기존처럼 Wrap으로 표시한다.
   Widget _rowPhotoSlots(TableRowResult row) {
+    final grid = _photoSlotGrid(row.photoSlots);
+    if (grid != null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        child: _buildPhotoSlotTable(grid),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: Wrap(
@@ -1321,6 +1330,102 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         }).toList(),
       ),
     );
+  }
+
+  // photoSlots가 "PM1 Pre, PM1 Post, PM2 Pre, PM2 Post, PM3 Pre, PM3 Post"
+  // 형태(6개, PMx + Pre/Post)인 경우 [행][열] 2차원 배열로 재구성한다.
+  // 매칭되지 않으면 null을 반환한다.
+  List<List<PhotoSlotResult>>? _photoSlotGrid(List<PhotoSlotResult> slots) {
+    if (slots.length != 6) return null;
+    final rowLabels = <String>[];
+    final grid = <List<PhotoSlotResult>>[];
+    for (var i = 0; i < slots.length; i += 2) {
+      final preSlot = slots[i];
+      final postSlot = slots[i + 1];
+      final preParts = preSlot.label.trim().split(RegExp(r'\s+'));
+      final postParts = postSlot.label.trim().split(RegExp(r'\s+'));
+      if (preParts.length != 2 || postParts.length != 2) return null;
+      if (preParts[0] != postParts[0]) return null;
+      if (preParts[1] != 'Pre' || postParts[1] != 'Post') return null;
+      rowLabels.add(preParts[0]);
+      grid.add([preSlot, postSlot]);
+    }
+    return grid;
+  }
+
+  // "Pre"/"Post" 열 제목, "PM1/PM2/PM3" 행 제목을 가진 사진 첨부용 표
+  // 주의: 이 표는 상위 데이터 테이블의 가로 SingleChildScrollView 안에 위치하여
+  // 가로 폭이 무한(unbounded)으로 전달되므로, FlexColumnWidth는 사용할 수 없고
+  // 반드시 FixedColumnWidth로 모든 열 폭을 고정해야 한다(그렇지 않으면
+  // "RenderTable object was given an infinite size" 오류/빈 화면이 발생함).
+  Widget _buildPhotoSlotTable(List<List<PhotoSlotResult>> grid) {
+    const double photoSize = 72;
+    const double rowLabelWidth = 52;
+    const double photoColWidth = 96;
+    Widget cellBox(Widget child) => Container(
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.cardBorder),
+        color: Colors.white,
+      ),
+      child: child,
+    );
+    Widget headerText(String text) => cellBox(
+      Text(
+        text,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
+        ),
+      ),
+    );
+    return Table(
+      border: TableBorder.all(color: AppColors.cardBorder),
+      columnWidths: const {
+        0: FixedColumnWidth(rowLabelWidth),
+        1: FixedColumnWidth(photoColWidth),
+        2: FixedColumnWidth(photoColWidth),
+      },
+      children: [
+        TableRow(
+          decoration: BoxDecoration(color: Colors.grey.shade100),
+          children: [
+            cellBox(const SizedBox.shrink()),
+            headerText('Pre'),
+            headerText('Post'),
+          ],
+        ),
+        for (var r = 0; r < grid.length; r++)
+          TableRow(
+            children: [
+              headerText(_photoRowLabel(grid[r][0].label)),
+              for (var c = 0; c < 2; c++)
+                cellBox(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: PhotoSlotWidget(
+                      label: '',
+                      base64Data: grid[r][c].base64Data,
+                      size: photoSize,
+                      onChanged: (v) {
+                        grid[r][c].base64Data = v;
+                        setState(() {});
+                        _save();
+                      },
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  String _photoRowLabel(String slotLabel) {
+    final parts = slotLabel.trim().split(RegExp(r'\s+'));
+    return parts.isNotEmpty ? parts[0] : slotLabel;
   }
 
   // 항상 표시되는 고정 참고 사진 (예: Lift Pin Type 참고 이미지, 관리자 화면에서 수정 가능)
