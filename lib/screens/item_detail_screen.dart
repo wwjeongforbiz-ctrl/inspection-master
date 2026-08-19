@@ -1035,28 +1035,46 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, constraints) {
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                child: Card(
-                  child: Column(
-                    children: [
-                      _dataTableHeaderRow(cols),
-                      const Divider(height: 1),
-                      ...item.tableRows.asMap().entries.map(
-                        (e) => Column(
-                          children: [
-                            _dataTableRow(e.value, cols),
-                            if (e.key != item.tableRows.length - 1)
-                              const Divider(height: 1),
-                          ],
-                        ),
+            // 주의: 아래 SingleChildScrollView(가로)는 자식에게 '무한 폭' 제약을
+            // 전달한다. 이 안에 TextField(InputDecorator)처럼 명시적 폭이
+            // 필요한 위젯이 들어가면 "constraints.maxWidth < double.infinity"
+            // 어서션이 터지면서 화면 전체가 비어버리는 크래시가 발생한다
+            // (NG 사유 입력창에서 실제로 재현된 버그). 따라서 NG 사유 패널은
+            // 테이블(가로 스크롤) 영역 밖, 폭이 확정된(bounded) 세로 영역에
+            // 별도로 렌더링한다.
+            final ngRows = item.tableRows.where((r) => r.hasNg).toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                    child: Card(
+                      child: Column(
+                        children: [
+                          _dataTableHeaderRow(cols),
+                          const Divider(height: 1),
+                          ...item.tableRows.asMap().entries.map(
+                            (e) => Column(
+                              children: [
+                                _dataTableRow(e.value, cols),
+                                if (e.key != item.tableRows.length - 1)
+                                  const Divider(height: 1),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+                for (final row in ngRows)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: _rowNgPanel(row),
+                  ),
+              ],
             );
           },
         ),
@@ -1182,7 +1200,6 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Widget _dataTableRow(TableRowResult row, List<String> cols) {
     final showMakerModel = _hasMakerModelCols;
-    final rowHasNg = row.hasNg;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1245,11 +1262,6 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ),
         if (row.photoSlots.isNotEmpty) _rowPhotoSlots(row),
         if (row.referenceImageUrls.isNotEmpty) _rowReferenceImages(row),
-        if (rowHasNg)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: _rowNgPanel(row),
-          ),
       ],
     );
   }
