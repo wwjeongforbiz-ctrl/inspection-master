@@ -32,6 +32,14 @@ class MeasurementPointDiagram extends StatelessWidget {
   final String? centerLabel;
   final List<MeasurementReferenceLabel> referenceLabels;
 
+  /// 다이어그램 전체(포인트 배지 + 다각형 테두리)를 회전시키는 오프셋.
+  /// 단위는 "포인트 한 칸"이며 소수점 사용 가능 (예: 0.5 → 반 칸(한 스텝의 절반)
+  /// 만큼 회전). 예를 들어 Clamp Ring처럼 ①번과 ②번 사이가 Exhaust 위치인
+  /// 경우 rotationOffset: 0.5 를 주면 ①번과 ②번이 정상단(12시 방향)을
+  /// 사이에 두고 대칭으로 배치된다. 기본값 0은 ①번이 정확히 12시 방향에
+  /// 오는 기존 동작(예: Heater Block)과 동일하다.
+  final double rotationOffset;
+
   static const double _labelMargin = 50;
 
   const MeasurementPointDiagram({
@@ -44,6 +52,7 @@ class MeasurementPointDiagram extends StatelessWidget {
     this.size = 250,
     this.centerLabel,
     this.referenceLabels = const [],
+    this.rotationOffset = 0,
   });
 
   @override
@@ -65,7 +74,10 @@ class MeasurementPointDiagram extends StatelessWidget {
             top: _labelMargin,
             child: CustomPaint(
               size: Size(size, size),
-              painter: _PolygonPainter(sides: effectivePoints),
+              painter: _PolygonPainter(
+                sides: effectivePoints,
+                rotationOffset: rotationOffset,
+              ),
             ),
           ),
           if (centerLabel != null)
@@ -97,7 +109,9 @@ class MeasurementPointDiagram extends StatelessWidget {
     double center,
     double labelRadius,
   ) {
-    final angle = -math.pi / 2 + label.position * (2 * math.pi / pointCount);
+    final angle =
+        -math.pi / 2 +
+        (label.position - rotationOffset) * (2 * math.pi / pointCount);
     final dx = center + labelRadius * math.cos(angle);
     final dy = center + labelRadius * math.sin(angle);
     return Positioned(
@@ -126,7 +140,8 @@ class MeasurementPointDiagram extends StatelessWidget {
   }
 
   Widget _buildBadge(int i, double center, double radius) {
-    final angle = -math.pi / 2 + i * (2 * math.pi / pointCount);
+    final angle =
+        -math.pi / 2 + (i - rotationOffset) * (2 * math.pi / pointCount);
     final dx = center + radius * math.cos(angle);
     final dy = center + radius * math.sin(angle);
     final val = values[i];
@@ -190,7 +205,8 @@ class MeasurementPointDiagram extends StatelessWidget {
 
 class _PolygonPainter extends CustomPainter {
   final int sides;
-  const _PolygonPainter({required this.sides});
+  final double rotationOffset;
+  const _PolygonPainter({required this.sides, this.rotationOffset = 0});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -198,7 +214,7 @@ class _PolygonPainter extends CustomPainter {
     final radius = math.min(size.width, size.height) / 2 - 6;
     final path = Path();
     for (int i = 0; i < sides; i++) {
-      final angle = -math.pi / 2 + i * (2 * math.pi / sides);
+      final angle = -math.pi / 2 + (i - rotationOffset) * (2 * math.pi / sides);
       final pt = Offset(
         center.dx + radius * math.cos(angle),
         center.dy + radius * math.sin(angle),
@@ -225,5 +241,6 @@ class _PolygonPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PolygonPainter oldDelegate) =>
-      oldDelegate.sides != sides;
+      oldDelegate.sides != sides ||
+      oldDelegate.rotationOffset != rotationOffset;
 }

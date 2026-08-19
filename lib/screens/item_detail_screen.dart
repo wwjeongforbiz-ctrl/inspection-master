@@ -650,18 +650,30 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // - Clamp Ring : Exhaust가 ①~② 사이, Gate가 ⑦~⑧ 사이
   List<MeasurementReferenceLabel> _diagramReferenceLabels() {
     if (item.templateId == 'rtp_1_8_heaterblock') {
+      // Heater Block: ①번이 정확히 Exhaust 위치, ⑦번이 정확히 Gate 위치.
       return const [
         MeasurementReferenceLabel(text: 'Exhaust', position: 0),
         MeasurementReferenceLabel(text: 'Gate', position: 6),
       ];
     }
     if (item.templateId == 'rtp_1_9_clampring') {
+      // Clamp Ring: Exhaust는 ①~② 사이, Gate는 ⑦~⑧ 사이.
+      // 다이어그램 자체를 반 스텝(_diagramRotationOffset) 회전시켜서
+      // ①/② 가 정상단을 사이에 두고 대칭으로 오도록 배치한다.
       return const [
         MeasurementReferenceLabel(text: 'Exhaust', position: 0.5),
         MeasurementReferenceLabel(text: 'Gate', position: 6.5),
       ];
     }
     return const [];
+  }
+
+  // Clamp Ring은 ①~② 사이가 Exhaust(정상단)에 오도록 다이어그램 전체를
+  // 반 스텝(포인트 12개 기준 30도의 절반 = 15도) 회전시킨다.
+  // Heater Block은 ①번이 그대로 정상단(Exhaust)이므로 회전이 필요 없다(0).
+  double _diagramRotationOffset() {
+    if (item.templateId == 'rtp_1_9_clampring') return 0.5;
+    return 0;
   }
 
   // -------------------- Measurement --------------------
@@ -720,6 +732,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             specMax: tab.specMax,
             centerLabel: tab.tabName,
             referenceLabels: _diagramReferenceLabels(),
+            rotationOffset: _diagramRotationOffset(),
             onTapPoint: (i) {
               FocusScope.of(context).requestFocus(FocusNode());
               final key = '${tab.tabName}_$i';
