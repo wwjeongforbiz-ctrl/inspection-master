@@ -10,6 +10,8 @@ import '../services/ocr_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/photo_slot_widget.dart';
 import '../widgets/measurement_diagram.dart';
+import '../widgets/handwriting_pad.dart';
+import '../services/digital_ink_service.dart';
 
 class ItemDetailScreen extends StatefulWidget {
   final String sessionId;
@@ -611,32 +613,87 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     TextEditingController ctrl,
   ) async {
     final tempCtrl = TextEditingController(text: ctrl.text);
+    // 손글씨(펜) 입력은 Android/iOS 앱에서만 지원되므로, 지원되는 플랫폼에서만
+    // 키보드/펜 입력 전환 탭을 노출한다. (Web/Surface 등은 키보드 입력만 표시)
+    bool usePen = false;
     final result = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${tab.tabName} - P${i + 1} 측정값'),
-        content: TextField(
-          controller: tempCtrl,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            suffixText: tab.unit,
-            hintText: 'Spec ${tab.specMin}~${tab.specMax}${tab.unit}',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('${tab.tabName} - P${i + 1} 측정값'),
+          content: SizedBox(
+            width: 320,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (DigitalInkService.isSupported)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(
+                          value: false,
+                          label: Text('키보드'),
+                          icon: Icon(Icons.keyboard, size: 16),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          label: Text('펜으로 쓰기'),
+                          icon: Icon(Icons.edit, size: 16),
+                        ),
+                      ],
+                      selected: {usePen},
+                      onSelectionChanged: (s) =>
+                          setDialogState(() => usePen = s.first),
+                    ),
+                  ),
+                if (usePen)
+                  HandwritingPad(
+                    onRecognized: (value) {
+                      tempCtrl.text = value.toString();
+                      setDialogState(() {});
+                    },
+                  )
+                else
+                  TextField(
+                    controller: tempCtrl,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      suffixText: tab.unit,
+                      hintText: 'Spec ${tab.specMin}~${tab.specMax}${tab.unit}',
+                    ),
+                  ),
+                if (usePen && tempCtrl.text.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    '입력값: ${tempCtrl.text}${tab.unit}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('취소'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(tempCtrl.text),
+              child: const Text('확인'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('취소'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(tempCtrl.text),
-            child: const Text('확인'),
-          ),
-        ],
       ),
     );
-    if (result != null) {
+    if (result != null && result.isNotEmpty) {
       ctrl.text = result;
       final parsed = double.tryParse(result);
       setState(() => tab.values[i] = parsed);
