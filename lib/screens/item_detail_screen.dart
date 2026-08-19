@@ -1136,37 +1136,42 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            '사진을 첨부하면 사진 속 숫자를 읽어 해당 PM 컬럼에 자동으로 입력합니다.',
+            _itemPhotoGrid == null
+                ? '사진을 첨부하면 사진 속 숫자를 읽어 해당 PM 컬럼에 자동으로 입력합니다.'
+                : '각 PM별 Pre(작업 전)·Post(작업 후) 사진을 첨부하세요.',
             style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
           ),
           const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: item.photoSlots.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 0.85,
+          if (_itemPhotoGrid != null)
+            _buildPhotoSlotTable(_itemPhotoGrid!)
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: item.photoSlots.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 0.85,
+              ),
+              itemBuilder: (context, i) {
+                final slot = item.photoSlots[i];
+                return PhotoSlotWidget(
+                  label: slot.label,
+                  base64Data: slot.base64Data,
+                  size: 100,
+                  onChanged: (v) async {
+                    slot.base64Data = v;
+                    setState(() {});
+                    _save();
+                    if (v != null) {
+                      await _tryOcrAutofill(v, columnIndex: i);
+                    }
+                  },
+                );
+              },
             ),
-            itemBuilder: (context, i) {
-              final slot = item.photoSlots[i];
-              return PhotoSlotWidget(
-                label: slot.label,
-                base64Data: slot.base64Data,
-                size: 100,
-                onChanged: (v) async {
-                  slot.base64Data = v;
-                  setState(() {});
-                  _save();
-                  if (v != null) {
-                    await _tryOcrAutofill(v, columnIndex: i);
-                  }
-                },
-              );
-            },
-          ),
         ],
       ],
     );
@@ -1294,43 +1299,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ],
           ),
         ),
-        if (row.photoSlots.isNotEmpty) _rowPhotoSlots(row),
         if (row.referenceImageUrls.isNotEmpty) _rowReferenceImages(row),
       ],
     );
   }
 
-  // 행 전용 사진 슬롯 (예: He Leak Check PM별 Pre/Post 사진)
-  // photoSlots가 "PMx Pre"/"PMx Post" 패턴(6개, 3행 x 2열)이면 표 형태로,
-  // 그 외에는 기존처럼 Wrap으로 표시한다.
-  Widget _rowPhotoSlots(TableRowResult row) {
-    final grid = _photoSlotGrid(row.photoSlots);
-    if (grid != null) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-        child: _buildPhotoSlotTable(grid),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: row.photoSlots.map((slot) {
-          return PhotoSlotWidget(
-            label: slot.label,
-            base64Data: slot.base64Data,
-            size: 78,
-            onChanged: (v) {
-              slot.base64Data = v;
-              setState(() {});
-              _save();
-            },
-          );
-        }).toList(),
-      ),
-    );
-  }
+  // item.photoSlots가 "PM1 Pre/Post, PM2 Pre/Post, PM3 Pre/Post" 패턴(He Leak
+  // Check 등)이면 Pre/Post x PM1~3 표로, 아니면 null(기존 GridView 방식 사용).
+  List<List<PhotoSlotResult>>? get _itemPhotoGrid =>
+      _photoSlotGrid(item.photoSlots);
 
   // photoSlots가 "PM1 Pre, PM1 Post, PM2 Pre, PM2 Post, PM3 Pre, PM3 Post"
   // 형태(6개, PMx + Pre/Post)인 경우 [행][열] 2차원 배열로 재구성한다.

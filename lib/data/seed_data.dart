@@ -390,24 +390,6 @@ class SeedData {
   static TableRowTemplate _textRow(String label, [String spec = '']) =>
       TableRowTemplate(label: label, specText: spec, cellKind: CellKind.text);
 
-  // PM1/PM2/PM3 Pre·Post 사진 슬롯을 갖는 OK/NG 행 (He Leak Check 등)
-  static TableRowTemplate _okRowWithPhotos(
-    String label,
-    String spec, {
-    List<String> photoLabels = const [
-      'PM1 Pre',
-      'PM1 Post',
-      'PM2 Pre',
-      'PM2 Post',
-      'PM3 Pre',
-      'PM3 Post',
-    ],
-  }) => TableRowTemplate(
-    label: label,
-    specText: spec,
-    photoSlotLabels: photoLabels,
-  );
-
   // Gas Flow Test 행: PM1/PM2/PM3 x 0%/50%/100% = 9개 컬럼, 컬럼별 개별 spec 적용
   // (0%는 0±0.5slm 허용, 50%/100%는 Set값 대비 ±1%)
   static TableRowTemplate _gasFlowRow(String label, double setValue) {
@@ -970,13 +952,22 @@ class SeedData {
         order: 12,
         title: '2.2 He Leak Check',
         shortTitle: 'He Leak',
-        description: '각 항목별로 PM1/PM2/PM3의 Pre(작업 전)·Post(작업 후) 사진을 각각 첨부하세요.',
+        description: '각 Check Point를 OK/NG/N-A로 판정하고, 아래 표에 PM1/PM2/PM3의 '
+            'Pre(작업 전)·Post(작업 후) 사진을 각각 첨부하세요.',
         rows: [
-          _okRowWithPhotos('Heater Block', '이상 유/무'),
-          _okRowWithPhotos('Chamber', '이상 유/무'),
-          _okRowWithPhotos('Gas Line', '이상 유/무'),
-          _okRowWithPhotos('Gas Box', '이상 유/무'),
-          _okRowWithPhotos('Foreline', '이상 유/무'),
+          _okRow('Heater Block', '이상 유/무'),
+          _okRow('Chamber', '이상 유/무'),
+          _okRow('Gas Line', '이상 유/무'),
+          _okRow('Gas Box', '이상 유/무'),
+          _okRow('Foreline', '이상 유/무'),
+        ],
+        photos: const [
+          'PM1 Pre',
+          'PM1 Post',
+          'PM2 Pre',
+          'PM2 Post',
+          'PM3 Pre',
+          'PM3 Post',
         ],
       ),
       _tableItem(
