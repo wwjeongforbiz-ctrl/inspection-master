@@ -848,51 +848,65 @@ class SeedData {
           _okRow('Quartz Cover', '파손 / Scratch / 오염'),
         ],
       ),
-      _tableItem(
+      InspectionItemTemplate(
         id: 'rtp_1_8_heaterblock',
         order: 8,
         title: '1.8 Heater Block 가공 측정 확인 (OK / NG)',
         shortTitle: 'Heater Block',
+        type: InspectionItemType.measurement,
         description:
-            '외부 CMM 장비(초음파 측정)로 측정한 결과지를 사진으로 첨부하면 숫자를 자동으로 인식하여 '
-            '입력을 도와줍니다 (모바일 앱에서만 지원, Web 미리보기는 미지원). '
-            'Spec : 15.8mm (0/-0.05mm).',
-        rows: [
-          _numRow(
-            'H/B 가공 B 부위',
-            spec: '15.8mm(0/-0.05)',
-            min: 15.75,
-            max: 15.80,
-            unit: 'mm',
+            '①~⑫ 12개 포인트를 순서대로 측정하여 입력하세요. '
+            '측정 결과지를 사진으로 첨부하면 숫자를 자동으로 인식하여 '
+            '입력을 도와줍니다 (모바일 앱에서만 지원, Web 미리보기는 미지원).',
+        measurementTabs: [
+          MeasurementTabTemplate(
+            tabName: 'PM1',
+            pointCount: 12,
+            specMin: 15.75,
+            specMax: 15.80,
+            specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
+          ),
+          MeasurementTabTemplate(
+            tabName: 'PM2',
+            pointCount: 12,
+            specMin: 15.75,
+            specMax: 15.80,
+            specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
+          ),
+          MeasurementTabTemplate(
+            tabName: 'PM3',
+            pointCount: 12,
+            specMin: 15.75,
+            specMax: 15.80,
+            specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
           ),
         ],
-        photos: ['PM1 측정 결과', 'PM2 측정 결과', 'PM3 측정 결과'],
       ),
       InspectionItemTemplate(
         id: 'rtp_1_9_clampring',
         order: 9,
-        title: '1.9 Clamp Ring 가공 측정 입력 (8점 측정)',
+        title: '1.9 Clamp Ring 가공 측정 입력 (12점 측정)',
         shortTitle: 'Clamp Ring 측정',
         type: InspectionItemType.measurement,
-        description: '①~⑧ 8개 포인트를 순서대로 측정하여 입력하세요.',
+        description: '①~⑫ 12개 포인트를 순서대로 측정하여 입력하세요.',
         measurementTabs: [
           MeasurementTabTemplate(
             tabName: 'PM1',
-            pointCount: 8,
+            pointCount: 12,
             specMin: 14.95,
             specMax: 15.00,
             specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
           ),
           MeasurementTabTemplate(
             tabName: 'PM2',
-            pointCount: 8,
+            pointCount: 12,
             specMin: 14.95,
             specMax: 15.00,
             specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
           ),
           MeasurementTabTemplate(
             tabName: 'PM3',
-            pointCount: 8,
+            pointCount: 12,
             specMin: 14.95,
             specMax: 15.00,
             specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',

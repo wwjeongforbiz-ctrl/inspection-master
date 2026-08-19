@@ -3,9 +3,20 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
+/// 다이어그램 위에 표시할 참조(위치) 라벨 (예: "Exhaust", "Gate").
+/// [position]은 포인트 인덱스 기준 각도 위치이며 소수점 사용 가능
+/// (예: 0 → ①번 포인트와 같은 각도, 0.5 → ①과 ② 사이).
+class MeasurementReferenceLabel {
+  final String text;
+  final double position;
+
+  const MeasurementReferenceLabel({required this.text, required this.position});
+}
+
 /// 측정 포인트를 도형(정다각형) 둘레에 배치하여 시각화하는 위젯.
-/// pointCount == 4  → 다이아몬드(마름모) 형태로 표시 (Clamp Ring 등)
-/// pointCount == 8  → 팔각형 형태로 표시 (Heater Block 등)
+/// pointCount == 4  → 다이아몬드(마름모) 형태로 표시
+/// pointCount == 8  → 팔각형 형태로 표시
+/// pointCount == 12 → 12각형 형태로 표시 (Heater Block / Clamp Ring 등)
 /// 그 외 값도 정n각형으로 일반화하여 표시한다.
 class MeasurementPointDiagram extends StatelessWidget {
   final int pointCount;
@@ -15,6 +26,7 @@ class MeasurementPointDiagram extends StatelessWidget {
   final ValueChanged<int> onTapPoint;
   final double size;
   final String? centerLabel;
+  final List<MeasurementReferenceLabel> referenceLabels;
 
   const MeasurementPointDiagram({
     super.key,
@@ -25,12 +37,14 @@ class MeasurementPointDiagram extends StatelessWidget {
     required this.onTapPoint,
     this.size = 250,
     this.centerLabel,
+    this.referenceLabels = const [],
   });
 
   @override
   Widget build(BuildContext context) {
     final radius = size / 2 - 30;
     final center = size / 2;
+    final polygonRadius = size / 2 - 6;
     return SizedBox(
       width: size,
       height: size,
@@ -51,7 +65,44 @@ class MeasurementPointDiagram extends StatelessWidget {
               ),
             ),
           for (int i = 0; i < pointCount; i++) _buildBadge(i, center, radius),
+          for (final label in referenceLabels)
+            _buildReferenceLabel(label, center, polygonRadius),
         ],
+      ),
+    );
+  }
+
+  Widget _buildReferenceLabel(
+    MeasurementReferenceLabel label,
+    double center,
+    double polygonRadius,
+  ) {
+    final angle =
+        -math.pi / 2 + label.position * (2 * math.pi / pointCount);
+    final labelRadius = polygonRadius + 14;
+    final dx = center + labelRadius * math.cos(angle);
+    final dy = center + labelRadius * math.sin(angle);
+    return Positioned(
+      left: dx - 28,
+      top: dy - 10,
+      child: Container(
+        width: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: Colors.black87, width: 1),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label.text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+            color: Colors.black87,
+          ),
+        ),
       ),
     );
   }

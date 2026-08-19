@@ -644,6 +644,26 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     }
   }
 
+  // 참조 이미지(Heater Block / Clamp Ring 실측 양식)에 표시된 "Exhaust"
+  // (①번 부근, 상단) / "Gate"(⑦번 부근, 하단) 위치 라벨을 항목에 맞게 반환.
+  // - Heater Block: Exhaust가 ① 바로 위, Gate가 ⑦ 바로 아래
+  // - Clamp Ring : Exhaust가 ①~② 사이, Gate가 ⑦~⑧ 사이
+  List<MeasurementReferenceLabel> _diagramReferenceLabels() {
+    if (item.templateId == 'rtp_1_8_heaterblock') {
+      return const [
+        MeasurementReferenceLabel(text: 'Exhaust', position: 0),
+        MeasurementReferenceLabel(text: 'Gate', position: 6),
+      ];
+    }
+    if (item.templateId == 'rtp_1_9_clampring') {
+      return const [
+        MeasurementReferenceLabel(text: 'Exhaust', position: 0.5),
+        MeasurementReferenceLabel(text: 'Gate', position: 6.5),
+      ];
+    }
+    return const [];
+  }
+
   // -------------------- Measurement --------------------
   Widget _measurementBody() {
     final tabs = item.measurementTabs;
@@ -691,7 +711,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        // 측정 포인트 다이어그램 (팔각형 8pt / 다이아몬드 4pt 등 정n각형 일반화)
+        // 측정 포인트 다이어그램 (12각형 / 8각형 / 다이아몬드 등 정n각형 일반화)
         Center(
           child: MeasurementPointDiagram(
             pointCount: tab.values.length,
@@ -699,6 +719,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             specMin: tab.specMin,
             specMax: tab.specMax,
             centerLabel: tab.tabName,
+            referenceLabels: _diagramReferenceLabels(),
             onTapPoint: (i) {
               FocusScope.of(context).requestFocus(FocusNode());
               final key = '${tab.tabName}_$i';

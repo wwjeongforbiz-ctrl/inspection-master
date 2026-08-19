@@ -25,7 +25,6 @@ class DemoSeed {
       'rtp_1_5_label': _fillLabelMixed,
       'rtp_1_6_cable': _fillCableOk,
       'rtp_1_7_processkit': _fillProcessKitMixed,
-      'rtp_1_8_heaterblock': _fillHeaterBlock,
       'rtp_1_10_lamp': _fillLampNg,
       'rtp_2_1_pressure': _fillPressureControl,
       'rtp_2_2_heleak': _fillHeLeakMixed,
@@ -47,10 +46,13 @@ class DemoSeed {
       item.completed = true;
     }
 
-    // 측정(measurement) 타입 항목 (Clamp Ring 등) 하나 처리
+    // 측정(measurement) 타입 항목 (Heater Block / Clamp Ring 등) 처리
     for (final item in session.items) {
-      if (item.typeStr == 'measurement' &&
-          item.templateId == 'rtp_1_9_clampring') {
+      if (item.typeStr != 'measurement') continue;
+      if (item.templateId == 'rtp_1_8_heaterblock') {
+        _fillHeaterBlock(item);
+        item.completed = true;
+      } else if (item.templateId == 'rtp_1_9_clampring') {
         _fillClampRingMeasurement(item);
         item.completed = true;
       }
@@ -127,13 +129,24 @@ class DemoSeed {
   }
 
   static void _fillHeaterBlock(InspectionItemResult item) {
-    // 1.8 Heater Block 가공 측정 (Spec 15.75~15.80mm) - PM3만 약간 규격 이탈
-    const values = [15.78, 15.77, 15.72]; // PM1 OK, PM2 OK, PM3 NG(하한 미달)
-    for (final row in item.tableRows) {
-      for (var ci = 0; ci < row.cells.length; ci++) {
-        final v = ci < values.length ? values[ci] : values.last;
-        row.cells[ci].numberValue = v;
-        row.cells[ci].numberRawText = v.toStringAsFixed(2);
+    // 1.8 Heater Block 가공 측정 (12점, Spec 15.75~15.80mm) - 실제 CMM 측정
+    // 결과지(참조 이미지, V2205)의 12개 포인트 실측값을 그대로 반영.
+    // PM1은 실측 원본값, PM2/PM3는 동일 계열에 미세 편차를 준 재측정 값.
+    const pm1Values = [
+      15.760, 15.765, 15.759, 15.750, 15.755, 15.768,
+      15.759, 15.756, 15.754, 15.757, 15.759, 15.756,
+    ];
+    for (final tab in item.measurementTabs) {
+      for (var i = 0; i < tab.values.length; i++) {
+        double v;
+        if (tab.tabName == 'PM1' && i < pm1Values.length) {
+          v = pm1Values[i];
+        } else {
+          final base = pm1Values[i % pm1Values.length];
+          final jitter = ((i % 3) - 1) * 0.002;
+          v = base + jitter;
+        }
+        tab.values[i] = double.parse(v.toStringAsFixed(3));
       }
     }
   }
