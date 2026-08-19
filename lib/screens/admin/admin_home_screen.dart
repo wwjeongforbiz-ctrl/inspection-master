@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/demo_seed.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../checklist_screen.dart';
 import 'group_list_screen.dart';
 import 'equip_unit_manage_screen.dart';
 import 'customer_manage_screen.dart';
@@ -88,6 +90,16 @@ class AdminHomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            _sectionTitle('데모 / 보고용'),
+            _menuCard(
+              context,
+              icon: Icons.auto_awesome,
+              title: '전체 항목 데모 세션 생성',
+              subtitle: 'CXMT LPRR 62개 항목을 OK/NG/N-A 케이스가 모두 포함되도록 자동 완성 (보고용)',
+              onTap: () => _createDemoSession(context),
+              trailing: const Icon(Icons.chevron_right, color: AppColors.primary),
+            ),
+            const SizedBox(height: 16),
             _sectionTitle('안내'),
             Card(
               child: Padding(
@@ -107,6 +119,47 @@ class AdminHomeScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _createDemoSession(BuildContext context) {
+    final data = context.read<DataService>();
+
+    final customer = data.customerById('cust_cxmt');
+    final group = data.groupById('grp_lprr');
+    final unit = data.unitById('eq_4');
+    final site = unit != null && unit.siteId.isNotEmpty
+        ? data.siteById(unit.siteId)
+        : null;
+    final templateSet = (group != null && customer != null)
+        ? data.templateSetFor(group.id, customer.id)
+        : null;
+
+    if (customer == null ||
+        group == null ||
+        unit == null ||
+        templateSet == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('데모 세션 생성에 필요한 기준 데이터(CXMT/LPRR)를 찾을 수 없습니다.')),
+      );
+      return;
+    }
+
+    final session = data.createSession(
+      customer: customer,
+      site: site,
+      group: group,
+      unit: unit,
+      templateSet: templateSet,
+      inspectorName: '데모 검사자',
+    );
+
+    DemoSeed.fillFullDemo(session);
+    session.completedAt = DateTime.now();
+    data.updateSession(session);
+
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => ChecklistScreen(sessionId: session.id)));
   }
 
   Widget _sectionTitle(String text) => Padding(
