@@ -18,6 +18,10 @@ class MeasurementReferenceLabel {
 /// pointCount == 8  → 팔각형 형태로 표시
 /// pointCount == 12 → 12각형 형태로 표시 (Heater Block / Clamp Ring 등)
 /// 그 외 값도 정n각형으로 일반화하여 표시한다.
+///
+/// [size]는 다각형 자체의 지름이며, Exhaust/Gate 등 참조 라벨을 위한
+/// 여백([_labelMargin])이 사방으로 추가되어 최종 위젯 크기가 결정된다.
+/// (라벨이 위젯 경계 밖으로 밀려나 잘리는 것을 방지하기 위함)
 class MeasurementPointDiagram extends StatelessWidget {
   final int pointCount;
   final List<double?> values;
@@ -27,6 +31,8 @@ class MeasurementPointDiagram extends StatelessWidget {
   final double size;
   final String? centerLabel;
   final List<MeasurementReferenceLabel> referenceLabels;
+
+  static const double _labelMargin = 50;
 
   const MeasurementPointDiagram({
     super.key,
@@ -42,31 +48,45 @@ class MeasurementPointDiagram extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = size / 2 - 30;
-    final center = size / 2;
-    final polygonRadius = size / 2 - 6;
+    final effectivePoints = pointCount == 0 ? 4 : pointCount;
+    final totalSize = size + _labelMargin * 2;
+    final center = totalSize / 2;
+    final badgeRadius = size / 2 - 30;
+    final labelRadius = size / 2 + 16;
+
     return SizedBox(
-      width: size,
-      height: size,
+      width: totalSize,
+      height: totalSize,
       child: Stack(
-        alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
-          CustomPaint(
-            size: Size(size, size),
-            painter: _PolygonPainter(sides: pointCount == 0 ? 4 : pointCount),
+          Positioned(
+            left: _labelMargin,
+            top: _labelMargin,
+            child: CustomPaint(
+              size: Size(size, size),
+              painter: _PolygonPainter(sides: effectivePoints),
+            ),
           ),
           if (centerLabel != null)
-            Text(
-              centerLabel!,
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
+            Positioned(
+              left: 0,
+              top: center - 12,
+              width: totalSize,
+              child: Text(
+                centerLabel!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
               ),
             ),
-          for (int i = 0; i < pointCount; i++) _buildBadge(i, center, radius),
+          for (int i = 0; i < pointCount; i++)
+            _buildBadge(i, center, badgeRadius),
           for (final label in referenceLabels)
-            _buildReferenceLabel(label, center, polygonRadius),
+            _buildReferenceLabel(label, center, labelRadius),
         ],
       ),
     );
@@ -75,11 +95,9 @@ class MeasurementPointDiagram extends StatelessWidget {
   Widget _buildReferenceLabel(
     MeasurementReferenceLabel label,
     double center,
-    double polygonRadius,
+    double labelRadius,
   ) {
-    final angle =
-        -math.pi / 2 + label.position * (2 * math.pi / pointCount);
-    final labelRadius = polygonRadius + 14;
+    final angle = -math.pi / 2 + label.position * (2 * math.pi / pointCount);
     final dx = center + labelRadius * math.cos(angle);
     final dy = center + labelRadius * math.sin(angle);
     return Positioned(
