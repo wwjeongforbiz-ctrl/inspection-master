@@ -416,6 +416,19 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           fontSize: 12.5,
         ),
       );
+    } else if (item.hasAnyInput) {
+      // 다음 버튼이 비활성화되어 넘어가지 못했더라도, 이미 입력을 시작한
+      // 항목은 "대기"가 아니라 "진행중"으로 표시한다.
+      statusWidget = Text(
+        '진행중',
+        style: TextStyle(
+          color: dark
+              ? AppColors.accent.withValues(alpha: 0.85)
+              : AppColors.primary.withValues(alpha: 0.75),
+          fontWeight: FontWeight.w700,
+          fontSize: 12.5,
+        ),
+      );
     } else {
       statusWidget = Text(
         '대기',
@@ -427,10 +440,13 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       );
     }
 
+    final isInProgress = isActive || (!item.completed && item.hasAnyInput);
     final badgeColor = item.completed
         ? (item.hasNg ? AppColors.ng : AppColors.ok)
-        : (isActive ? activeTextColor : AppColors.pending);
-    final badgeTextColor = (!item.completed && !isActive)
+        : (isActive
+              ? activeTextColor
+              : (item.hasAnyInput ? activeTextColor : AppColors.pending));
+    final badgeTextColor = (!item.completed && !isInProgress)
         ? AppColors.pendingText
         : Colors.white;
 

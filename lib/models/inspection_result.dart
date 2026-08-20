@@ -448,6 +448,33 @@ class InspectionItemResult {
     if (tableRows.any((r) => r.hasNg)) return true;
     return false;
   }
+
+  /// 아직 완료(completed)되지는 않았지만, 하나라도 입력을 시작한 상태인지.
+  /// 목록 화면에서 "대기" 대신 "진행중"으로 표시할지 판단하는 데 사용한다.
+  bool get hasAnyInput {
+    switch (typeStr) {
+      case 'simpleOkNg':
+        return overallResult != JudgeResult.none ||
+            ngCauses.isNotEmpty ||
+            ngDetail.isNotEmpty ||
+            ngPhotos.isNotEmpty;
+      case 'checklistTable':
+        return checklistRows.any((r) => r.result != JudgeResult.none);
+      case 'measurement':
+        return measurementTabs.any(
+          (m) =>
+              m.values.any((v) => v != null) ||
+              (m.screenshotBase64 != null && m.screenshotBase64!.isNotEmpty),
+        );
+      case 'dataTable':
+        return tableRows.any((r) => r.cells.any((c) => c.isFilled));
+      default:
+        // 그 외 타입(예: 사진 슬롯만 있는 항목)은 사진 슬롯 입력 여부로 판단
+        return photoSlots.any((p) => p.base64Data != null) ||
+            ngCauses.isNotEmpty ||
+            ngDetail.isNotEmpty;
+    }
+  }
 }
 
 /// 검사 세션 (하나의 설비 검수 건)
