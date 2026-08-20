@@ -3,14 +3,6 @@ import '../models/site.dart';
 import '../models/equip.dart';
 import '../models/inspection_item_template.dart';
 
-/// Wafer Lifter Lift Pin Type 항목의 고정 참고 사진 (기본값).
-/// 설비군/양식별로 다를 수 있어 관리자 화면(항목 편집)에서 수정 가능하도록
-/// InspectionItemTemplate.tableRows[].referenceImageUrls 에 저장한다.
-const List<String> kLiftPinReferenceImages = [
-  'https://sspark.genspark.ai/cfimages?u1=%2F%2FnctziAOICdssVkHRWB4WOYMJ3p78uhvEmGpUIj2ZyUp88P6UApOKwuebZ7Wc2OiDm6juW2d8i4dKMX7nFqlJwp68ED9286hlbx%2BICv%2FB267T4IEPe9CY1E4MJDVWTYSib0N0nps5jlfkF%2BXKxYds%2B6NsFCCYPNnA%3D%3D&u2=O2TJPGZhcvovFWWw&width=2560',
-  'https://sspark.genspark.ai/cfimages?u1=yVPj3ktWT6frXRIWGH1PG9r2yRU%2FFzgzm%2BnlPwbZ6azgHAovCOot9GLKtSK%2BJE3uPPFj9S%2B2iWhAZESyNocAujUTQyQErhkmCGM2sx6Gc2GpFzyxZuElHZrAeaWkMwDxrfyO0aR28dixmYS3spw%3D&u2=wtrO3LzLo1Xiu8bN&width=2560',
-];
-
 /// 초기 시드 데이터 (앱 최초 실행 시 1회 주입)
 ///
 /// 조직 계층: Customer(고객사) → Site(사이트/라인) → EquipGroup(설비군) → EquipUnit(설비호기)
@@ -1113,7 +1105,6 @@ class SeedData {
             label: 'Lift Pin Type',
             specText: 'S05802P-0018H',
             merged: true,
-            referenceImageUrls: kLiftPinReferenceImages,
           ),
         ],
       ),
