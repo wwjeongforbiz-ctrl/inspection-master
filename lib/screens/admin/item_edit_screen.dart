@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/inspection_item_template.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/reference_image_thumb.dart';
 
 class ItemEditScreen extends StatefulWidget {
   final InspectionItemTemplate item;
@@ -194,41 +195,14 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               runSpacing: 8,
               children: [
                 ...row.referenceImageUrls.asMap().entries.map(
-                  (img) => Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          img.value,
-                          width: 80,
-                          height: 80,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 80,
-                            height: 80,
-                            color: Colors.grey.shade200,
-                            child: const Icon(Icons.broken_image_outlined),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        top: -8,
-                        right: -8,
-                        child: IconButton(
-                          icon: const Icon(
-                            Icons.cancel,
-                            color: Colors.red,
-                            size: 20,
-                          ),
-                          onPressed: () => setState(() {
-                            final urls = List.of(row.referenceImageUrls)
-                              ..removeAt(img.key);
-                            _tableRows[rowIndex] = _copyRowWithRefs(row, urls);
-                          }),
-                        ),
-                      ),
-                    ],
+                  (img) => referenceImageThumb(
+                    img.value,
+                    size: 80,
+                    onRemove: () => setState(() {
+                      final urls = List.of(row.referenceImageUrls)
+                        ..removeAt(img.key);
+                      _tableRows[rowIndex] = _copyRowWithRefs(row, urls);
+                    }),
                   ),
                 ),
               ],
@@ -240,7 +214,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                   child: TextField(
                     decoration: const InputDecoration(
                       isDense: true,
-                      hintText: '이미지 URL 입력 후 추가',
+                      hintText: '이미지 URL 또는 assets/... 경로 입력 후 추가',
                     ),
                     onSubmitted: (v) {
                       if (v.trim().isEmpty) return;

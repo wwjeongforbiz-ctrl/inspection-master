@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../widgets/photo_slot_widget.dart';
 import '../widgets/measurement_diagram.dart';
 import '../widgets/handwriting_pad.dart';
+import '../widgets/reference_image_thumb.dart';
 import '../services/digital_ink_service.dart';
 
 class ItemDetailScreen extends StatefulWidget {
@@ -1251,11 +1252,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
-          const SizedBox(
+          SizedBox(
             width: 90,
             child: Text(
-              'Spec',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+              item.specColumnHeader,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
             ),
           ),
           if (showMakerModel) ...[
@@ -1462,7 +1463,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     return parts.isNotEmpty ? parts[0] : slotLabel;
   }
 
-  // 항상 표시되는 고정 참고 사진 (예: Lift Pin Type 참고 이미지, 관리자 화면에서 수정 가능)
+  // 항상 표시되는 고정 참고 사진 (예: Lift Pin Type, Pyrometer Setting 참고 이미지,
+  // 관리자 화면에서 수정 가능). URL이 'assets/'로 시작하면 로컬 번들 asset,
+  // 그 외에는 네트워크 이미지로 렌더링한다.
   Widget _rowReferenceImages(TableRowResult row) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
@@ -1470,30 +1473,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '참고 사진',
+            '참고 사진 (원본 문서)',
             style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
           ),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: row.referenceImageUrls.map((url) {
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  url,
-                  width: 92,
-                  height: 92,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    width: 92,
-                    height: 92,
-                    color: Colors.grey.shade200,
-                    child: const Icon(Icons.image_not_supported_outlined),
-                  ),
-                ),
-              );
-            }).toList(),
+            children: row.referenceImageUrls
+                .map((url) => referenceImageThumb(url, size: 120))
+                .toList(),
           ),
         ],
       ),

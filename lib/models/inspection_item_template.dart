@@ -187,6 +187,7 @@ class InspectionItemTemplate {
   final List<String> referenceImageUrls; // 참고(모범) 사진 URL
   final List<String> tableColumns; // dataTable용 컬럼명 (예: [PM1, PM2, PM3])
   final List<TableRowTemplate> tableRows; // dataTable용 행 정의
+  final String specColumnHeader; // dataTable "Spec" 열 제목 커스터마이징 (예: "Pyro. No")
 
   InspectionItemTemplate({
     required this.id,
@@ -202,6 +203,7 @@ class InspectionItemTemplate {
     this.referenceImageUrls = const [],
     this.tableColumns = const [],
     this.tableRows = const [],
+    this.specColumnHeader = 'Spec',
   });
 
   Map<String, dynamic> toJson() => {
@@ -218,6 +220,7 @@ class InspectionItemTemplate {
     'referenceImageUrls': referenceImageUrls,
     'tableColumns': tableColumns,
     'tableRows': tableRows.map((e) => e.toJson()).toList(),
+    'specColumnHeader': specColumnHeader,
   };
 
   factory InspectionItemTemplate.fromJson(
@@ -266,6 +269,7 @@ class InspectionItemTemplate {
             )
             .toList() ??
         [],
+    specColumnHeader: j['specColumnHeader'] as String? ?? 'Spec',
   );
 }
 

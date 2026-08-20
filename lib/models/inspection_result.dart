@@ -345,6 +345,7 @@ class InspectionItemResult {
   List<MeasurementTabResult> measurementTabs;
   List<String> tableColumns; // dataTable 컬럼명 (예: PM1/PM2/PM3)
   List<TableRowResult> tableRows; // dataTable 결과
+  String specColumnHeader; // dataTable "Spec" 열 제목 커스터마이징 (예: "Pyro. No")
   bool completed;
 
   InspectionItemResult({
@@ -363,6 +364,7 @@ class InspectionItemResult {
     this.measurementTabs = const [],
     this.tableColumns = const [],
     this.tableRows = const [],
+    this.specColumnHeader = 'Spec',
     this.completed = false,
   });
 
@@ -382,6 +384,7 @@ class InspectionItemResult {
     'measurementTabs': measurementTabs.map((e) => e.toJson()).toList(),
     'tableColumns': tableColumns,
     'tableRows': tableRows.map((e) => e.toJson()).toList(),
+    'specColumnHeader': specColumnHeader,
     'completed': completed,
   };
 
@@ -437,6 +440,7 @@ class InspectionItemResult {
             )
             .toList() ??
         [],
+    specColumnHeader: j['specColumnHeader'] as String? ?? 'Spec',
     completed: j['completed'] as bool? ?? false,
   );
 

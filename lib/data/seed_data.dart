@@ -390,6 +390,11 @@ class SeedData {
   static TableRowTemplate _textRow(String label, [String spec = '']) =>
       TableRowTemplate(label: label, specText: spec, cellKind: CellKind.text);
 
+  // Pyrometer S/N Check 등: label=PM 그룹, spec=Pyro No (specColumnHeader로
+  // 열 제목을 "Pyro. No"로 표시), Serial/Host&Firmware Ver 2개 텍스트 컬럼 입력.
+  static TableRowTemplate _textRow2(String pm, String pyroNo) =>
+      TableRowTemplate(label: pm, specText: pyroNo, cellKind: CellKind.text);
+
   // Gas Flow Test 행: PM1/PM2/PM3 x 0%/50%/100% = 9개 컬럼, 컬럼별 개별 spec 적용
   // (0%는 0±0.5slm 허용, 50%/100%는 Set값 대비 ±1%)
   static TableRowTemplate _gasFlowRow(String label, double setValue) {
@@ -452,6 +457,7 @@ class SeedData {
     List<String> columns = const ['PM1', 'PM2', 'PM3'],
     required List<TableRowTemplate> rows,
     List<String> photos = const [],
+    String specColumnHeader = 'Spec',
   }) => InspectionItemTemplate(
     id: id,
     order: order,
@@ -459,6 +465,7 @@ class SeedData {
     shortTitle: shortTitle,
     type: InspectionItemType.dataTable,
     description: description,
+    specColumnHeader: specColumnHeader,
     tableColumns: columns,
     tableRows: rows,
     photoSlotLabels: photos,
@@ -1348,12 +1355,22 @@ class SeedData {
         order: 28,
         title: '2.13 Pyrometer Setting Check (OK / NG)',
         shortTitle: 'Pyrometer Setting',
-        description: '아래 그림 파일 확인 후 작성 바람 (Nick name, S/N 등)',
+        description: '아래 참고 사진(원본)과 동일하게 설정되어 있는지 확인 후 OK/NG 판정',
         rows: [
-          _okRow('Set up 항목', '사진 참조'),
-          _okRow('I/O Definitions', '사진 참조'),
+          TableRowTemplate(
+            label: 'Set up 항목',
+            specText: '사진 참조',
+            referenceImageUrls: const ['assets/reference/pyro_setting_advanced.jpg'],
+          ),
+          TableRowTemplate(
+            label: 'I/O Definitions',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/pyro_io_pyrometer1.jpg',
+              'assets/reference/pyro_io_pyrometer235.jpg',
+            ],
+          ),
         ],
-        photos: ['PM1_Pyro1', 'PM1_Pyro2,3', 'PM1_Pyro5,7'],
       ),
       _tableItem(
         id: 'rtp_2_14_pyro_sn',
@@ -1361,17 +1378,18 @@ class SeedData {
         title: '2.14 Pyrometer Serial Number Check',
         shortTitle: 'Pyrometer S/N',
         description: 'Host & Firmware Ver : 1.20.20.54 / 1.19.8.03 (전체 PM 공통)',
-        columns: ['Serial'],
+        specColumnHeader: 'Pyro. No',
+        columns: ['Serial', 'Host&Firmware Ver.'],
         rows: [
-          _textRow('PM1 - Pyro No.1'),
-          _textRow('PM1 - Pyro No.2&3'),
-          _textRow('PM1 - Pyro No.4&5'),
-          _textRow('PM2 - Pyro No.1'),
-          _textRow('PM2 - Pyro No.2&3'),
-          _textRow('PM2 - Pyro No.4&5'),
-          _textRow('PM3 - Pyro No.1'),
-          _textRow('PM3 - Pyro No.2&3'),
-          _textRow('PM3 - Pyro No.4&5'),
+          _textRow2('PM1', '1'),
+          _textRow2('PM1', '2&3'),
+          _textRow2('PM1', '4&5'),
+          _textRow2('PM2', '1'),
+          _textRow2('PM2', '2&3'),
+          _textRow2('PM2', '4&5'),
+          _textRow2('PM3', '1'),
+          _textRow2('PM3', '2&3'),
+          _textRow2('PM3', '4&5'),
         ],
       ),
       _tableItem(

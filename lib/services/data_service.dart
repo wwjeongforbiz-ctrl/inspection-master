@@ -264,6 +264,7 @@ class DataService extends ChangeNotifier {
                 )
                 .toList(),
             tableColumns: t.tableColumns,
+            specColumnHeader: t.specColumnHeader,
             tableRows: t.tableRows
                 .map(
                   (r) => TableRowResult(
@@ -282,6 +283,7 @@ class DataService extends ChangeNotifier {
                     cellSpecMin: r.cellSpecMin,
                     cellSpecMax: r.cellSpecMax,
                     photoSlotLabels: r.photoSlotLabels,
+                    referenceImageUrls: r.referenceImageUrls,
                     cells: List.generate(
                       r.merged ? 1 : t.tableColumns.length,
                       (_) => TableCellResult(),
