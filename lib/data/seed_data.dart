@@ -1052,17 +1052,23 @@ class SeedData {
             '각 MFC의 Maker / P·N(규격) / S·N(고유 파트번호)을 확인하고 입력하세요. '
             'CH#A=PM1, CH#B=PM2, CH#C=PM3. P·N과 Maker는 PM1 입력 후 '
             '\'일괄적용\'으로 PM2/PM3에 복사할 수 있습니다 (S·N은 고유값이라 일괄적용 불가).',
-        columns: const ['Maker / P·N / S·N'],
+        columns: const ['Maker', 'P/N', 'S/N'],
         rows: [
+          // L/L, TM 라인은 PM 구분 없이 설비 공통 1개 행 (원본 순서 그대로)
           _textRow('L/L N2 (50SLM)'),
           _textRow('TM N2 (30SLM)'),
+          // CH#A/B/C(=PM1/2/3) 그룹. 원본에는 동일 Gas 종류(N2 30SLM, N2 50SLM)가
+          // CH 그룹 내에 2회씩 등장한다(서로 다른 실제 MFC, S/N만 다름) —
+          // 원본 순서와 개수를 그대로 반영한다.
           ..._mfcSnGroup('N2 (50SLM) N/O', 'grp_n2_50_no'),
-          ..._mfcSnGroup('N2 (50SLM)', 'grp_n2_50'),
-          ..._mfcSnGroup('N2 (30SLM)', 'grp_n2_30'),
+          ..._mfcSnGroup('N2 (50SLM)', 'grp_n2_50a'),
+          ..._mfcSnGroup('N2 (30SLM)', 'grp_n2_30a'),
           ..._mfcSnGroup('O2 (50SLM)', 'grp_o2_50'),
           ..._mfcSnGroup('O2 (3SLM)', 'grp_o2_3'),
+          ..._mfcSnGroup('N2 (30SLM)', 'grp_n2_30b'),
           ..._mfcSnGroup('H2 (30SLM)', 'grp_h2_30'),
           ..._mfcSnGroup('H2 (1SLM)', 'grp_h2_1'),
+          ..._mfcSnGroup('N2 (50SLM)', 'grp_n2_50b'),
         ],
       ),
       _tableItem(
@@ -1114,10 +1120,21 @@ class SeedData {
         title: '2.9 Orifice 적용 유무 확인',
         shortTitle: 'Orifice',
         rows: [
-          _okRow('Maglev Purge', 'Φ0.3 / 2ea'),
-          _okRow('Heater Exhaust', 'Φ2 / 2ea'),
+          TableRowTemplate(
+            label: 'Maglev Purge',
+            specText: 'Φ0.3 / 2ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_maglev_purge.jpg',
+            ],
+          ),
+          TableRowTemplate(
+            label: 'Heater Exhaust',
+            specText: 'Φ2 / 2ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_heater_exhaust.jpg',
+            ],
+          ),
         ],
-        photos: ['Orifice Φ0.3', 'Orifice Φ2.0'],
       ),
       _tableItem(
         id: 'rtp_2_10_apc_sn',
@@ -1126,9 +1143,8 @@ class SeedData {
         shortTitle: 'APC S/N',
         rows: [
           TableRowTemplate(
-            label: 'APC Valve S/N',
+            label: 'APC VALVE',
             cellKind: CellKind.text,
-            merged: true,
             makerLabel: 'MKS',
             modelLabel: 'T3BIB-34610',
           ),

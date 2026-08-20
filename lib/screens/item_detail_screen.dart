@@ -1341,7 +1341,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 ),
               ],
               if (row.makerPnSn)
-                SizedBox(width: 96.0 * cols.length, child: _makerPnSnCell(row))
+                SizedBox(
+                  width: 96.0 * cols.length,
+                  child: _makerPnSnCell(row, cols.length),
+                )
               else if (row.merged)
                 SizedBox(
                   width: 96.0 * cols.length,
@@ -1616,31 +1619,42 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   // Maker/P·N/S·N 3필드 입력 셀 (MFC S/N Check 등). P·N/Maker는 동일 groupKey를
   // 가진 행들에 일괄적용 가능 (S·N은 고유값이라 일괄적용 대상에서 제외).
-  Widget _makerPnSnCell(TableRowResult row) {
+  // 원본 문서와 동일하게 Maker/P·N/S·N을 3개의 개별 열로 표시한다
+  // (colCount는 항상 3이어야 정상이지만, 방어적으로 실제 컬럼 개수에 맞춰 분배).
+  Widget _makerPnSnCell(TableRowResult row, int colCount) {
     final cell = row.cells.first;
     final filled = cell.makerValue.isNotEmpty || cell.pnValue.isNotEmpty;
+    final colWidth = colCount > 0 ? 96.0 * colCount / 3 : 96.0;
+    Widget valueBox(String text) => SizedBox(
+      width: colWidth,
+      child: Text(
+        text.isEmpty ? '-' : text,
+        textAlign: TextAlign.center,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: filled ? AppColors.primary : AppColors.pendingText,
+        ),
+      ),
+    );
     return GestureDetector(
       onTap: () => _showMakerPnSnDialog(row, cell),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
           color: filled ? AppColors.selectedBg : AppColors.pending,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: AppColors.cardBorder),
         ),
-        child: Text(
-          filled
-              ? 'Maker: ${cell.makerValue.isEmpty ? "-" : cell.makerValue}   '
-                    'P/N: ${cell.pnValue.isEmpty ? "-" : cell.pnValue}   '
-                    'S/N: ${cell.snValue.isEmpty ? "-" : cell.snValue}'
-              : '입력 (Maker / P·N / S·N)',
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: filled ? AppColors.primary : AppColors.pendingText,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            valueBox(cell.makerValue),
+            valueBox(cell.pnValue),
+            valueBox(cell.snValue),
+          ],
         ),
       ),
     );
