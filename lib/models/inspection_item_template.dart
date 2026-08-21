@@ -188,6 +188,8 @@ class InspectionItemTemplate {
   final List<String> tableColumns; // dataTable용 컬럼명 (예: [PM1, PM2, PM3])
   final List<TableRowTemplate> tableRows; // dataTable용 행 정의
   final String specColumnHeader; // dataTable "Spec" 열 제목 커스터마이징 (예: "Pyro. No")
+  final bool hideSpecColumn; // true면 Spec 열 자체를 표시하지 않음 (원본에 Spec 열이 없는 표: MFC/APC S/N Check)
+  final String checkPointColumnHeader; // dataTable 첫 열(Check Point) 제목 커스터마이징 (예: "MFC")
 
   InspectionItemTemplate({
     required this.id,
@@ -204,6 +206,8 @@ class InspectionItemTemplate {
     this.tableColumns = const [],
     this.tableRows = const [],
     this.specColumnHeader = 'Spec',
+    this.hideSpecColumn = false,
+    this.checkPointColumnHeader = 'Check Point',
   });
 
   Map<String, dynamic> toJson() => {
@@ -221,6 +225,8 @@ class InspectionItemTemplate {
     'tableColumns': tableColumns,
     'tableRows': tableRows.map((e) => e.toJson()).toList(),
     'specColumnHeader': specColumnHeader,
+    'hideSpecColumn': hideSpecColumn,
+    'checkPointColumnHeader': checkPointColumnHeader,
   };
 
   factory InspectionItemTemplate.fromJson(
@@ -270,6 +276,9 @@ class InspectionItemTemplate {
             .toList() ??
         [],
     specColumnHeader: j['specColumnHeader'] as String? ?? 'Spec',
+    hideSpecColumn: j['hideSpecColumn'] as bool? ?? false,
+    checkPointColumnHeader:
+        j['checkPointColumnHeader'] as String? ?? 'Check Point',
   );
 }
 

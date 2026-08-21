@@ -63,6 +63,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       referenceImageUrls: widget.item.referenceImageUrls,
       tableColumns: widget.item.tableColumns,
       tableRows: _tableRows,
+      specColumnHeader: widget.item.specColumnHeader,
+      hideSpecColumn: widget.item.hideSpecColumn,
+      checkPointColumnHeader: widget.item.checkPointColumnHeader,
     );
     Navigator.of(context).pop(result);
   }

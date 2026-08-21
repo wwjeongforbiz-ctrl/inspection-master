@@ -265,6 +265,8 @@ class DataService extends ChangeNotifier {
                 .toList(),
             tableColumns: t.tableColumns,
             specColumnHeader: t.specColumnHeader,
+            hideSpecColumn: t.hideSpecColumn,
+            checkPointColumnHeader: t.checkPointColumnHeader,
             tableRows: t.tableRows
                 .map(
                   (r) => TableRowResult(

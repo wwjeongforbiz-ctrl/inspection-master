@@ -1245,20 +1245,24 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 130,
             child: Text(
-              'Check Point',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              item.checkPointColumnHeader,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
-          SizedBox(
-            width: 90,
-            child: Text(
-              item.specColumnHeader,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+          if (!item.hideSpecColumn)
+            SizedBox(
+              width: 90,
+              child: Text(
+                item.specColumnHeader,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
             ),
-          ),
           if (showMakerModel) ...[
             const SizedBox(
               width: 70,
@@ -1315,13 +1319,17 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ),
                 ),
               ),
-              SizedBox(
-                width: 90,
-                child: Text(
-                  row.specText,
-                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+              if (!item.hideSpecColumn)
+                SizedBox(
+                  width: 90,
+                  child: Text(
+                    row.specText,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
                 ),
-              ),
               if (showMakerModel) ...[
                 SizedBox(
                   width: 70,

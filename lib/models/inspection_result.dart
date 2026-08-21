@@ -346,6 +346,8 @@ class InspectionItemResult {
   List<String> tableColumns; // dataTable 컬럼명 (예: PM1/PM2/PM3)
   List<TableRowResult> tableRows; // dataTable 결과
   String specColumnHeader; // dataTable "Spec" 열 제목 커스터마이징 (예: "Pyro. No")
+  bool hideSpecColumn; // true면 Spec 열 자체를 표시하지 않음
+  String checkPointColumnHeader; // dataTable 첫 열(Check Point) 제목 커스터마이징
   bool completed;
 
   InspectionItemResult({
@@ -365,6 +367,8 @@ class InspectionItemResult {
     this.tableColumns = const [],
     this.tableRows = const [],
     this.specColumnHeader = 'Spec',
+    this.hideSpecColumn = false,
+    this.checkPointColumnHeader = 'Check Point',
     this.completed = false,
   });
 
@@ -385,6 +389,8 @@ class InspectionItemResult {
     'tableColumns': tableColumns,
     'tableRows': tableRows.map((e) => e.toJson()).toList(),
     'specColumnHeader': specColumnHeader,
+    'hideSpecColumn': hideSpecColumn,
+    'checkPointColumnHeader': checkPointColumnHeader,
     'completed': completed,
   };
 
@@ -441,6 +447,9 @@ class InspectionItemResult {
             .toList() ??
         [],
     specColumnHeader: j['specColumnHeader'] as String? ?? 'Spec',
+    hideSpecColumn: j['hideSpecColumn'] as bool? ?? false,
+    checkPointColumnHeader:
+        j['checkPointColumnHeader'] as String? ?? 'Check Point',
     completed: j['completed'] as bool? ?? false,
   );
 

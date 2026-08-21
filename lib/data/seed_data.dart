@@ -450,6 +450,8 @@ class SeedData {
     required List<TableRowTemplate> rows,
     List<String> photos = const [],
     String specColumnHeader = 'Spec',
+    bool hideSpecColumn = false,
+    String checkPointColumnHeader = 'Check Point',
   }) => InspectionItemTemplate(
     id: id,
     order: order,
@@ -458,6 +460,8 @@ class SeedData {
     type: InspectionItemType.dataTable,
     description: description,
     specColumnHeader: specColumnHeader,
+    hideSpecColumn: hideSpecColumn,
+    checkPointColumnHeader: checkPointColumnHeader,
     tableColumns: columns,
     tableRows: rows,
     photoSlotLabels: photos,
@@ -1052,6 +1056,8 @@ class SeedData {
             '각 MFC의 Maker / P·N(규격) / S·N(고유 파트번호)을 확인하고 입력하세요. '
             'CH#A=PM1, CH#B=PM2, CH#C=PM3. P·N과 Maker는 PM1 입력 후 '
             '\'일괄적용\'으로 PM2/PM3에 복사할 수 있습니다 (S·N은 고유값이라 일괄적용 불가).',
+        checkPointColumnHeader: 'MFC',
+        hideSpecColumn: true,
         columns: const ['Maker', 'P/N', 'S/N'],
         rows: [
           // L/L, TM 라인은 PM 구분 없이 설비 공통 1개 행 (원본 순서 그대로)
@@ -1141,6 +1147,7 @@ class SeedData {
         order: 20,
         title: '2.10 APC Serial Number Check',
         shortTitle: 'APC S/N',
+        hideSpecColumn: true,
         rows: [
           TableRowTemplate(
             label: 'APC VALVE',
