@@ -26,6 +26,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
     if (session == null) {
       return const Scaffold(body: Center(child: Text('세션을 찾을 수 없습니다.')));
     }
+    final equipModel = data.unitById(session.equipUnitId)?.customerModel;
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -159,6 +160,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
                           try {
                             await DocumentExportService.exportAndSharePdf(
                               session,
+                              equipModel: equipModel,
                             );
                           } catch (e) {
                             if (context.mounted) {
@@ -194,6 +196,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
                           try {
                             await DocumentExportService.exportAndShareWord(
                               session,
+                              equipModel: equipModel,
                             );
                           } catch (e) {
                             if (context.mounted) {

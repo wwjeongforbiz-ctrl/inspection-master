@@ -11,6 +11,7 @@ import 'dart:io';
 
 import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
+import '../utils/item_category.dart';
 import 'docx_builder.dart';
 
 class DocumentExportService {
@@ -22,7 +23,10 @@ class DocumentExportService {
   }
 
   // ============================= PDF =============================
-  static Future<Uint8List> buildPdfBytes(InspectionSession session) async {
+  static Future<Uint8List> buildPdfBytes(
+    InspectionSession session, {
+    String? equipModel,
+  }) async {
     final doc = pw.Document();
     final fontData = await PdfGoogleFonts.notoSansKRRegular();
     final fontBold = await PdfGoogleFonts.notoSansKRBold();
@@ -30,6 +34,12 @@ class DocumentExportService {
     final okColor = PdfColor.fromHex('#28A745');
     final ngColor = PdfColor.fromHex('#DC3545');
     final primaryColor = PdfColor.fromHex('#1B365D');
+
+    final model = (equipModel != null && equipModel.isNotEmpty)
+        ? equipModel
+        : session.groupName;
+    final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
+    final reportDate = session.completedAt ?? session.startedAt;
 
     pw.Widget statusBadge(String label, PdfColor color) => pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -46,6 +56,181 @@ class DocumentExportService {
         ),
       ),
     );
+
+    // ============================= Cover Page =============================
+    pw.Widget coverRow(String label, String value) => pw.Container(
+      decoration: const pw.BoxDecoration(
+        border: pw.Border(
+          bottom: pw.BorderSide(color: PdfColors.grey400, width: 0.6),
+        ),
+      ),
+      padding: const pw.EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      child: pw.Row(
+        children: [
+          pw.SizedBox(
+            width: 140,
+            child: pw.Text(
+              label,
+              style: pw.TextStyle(
+                font: fontBold,
+                fontSize: 11,
+                color: primaryColor,
+              ),
+            ),
+          ),
+          pw.Expanded(
+            child: pw.Text(
+              value,
+              style: pw.TextStyle(font: fontData, fontSize: 11),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(40),
+        build: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.SizedBox(height: 30),
+            pw.Center(
+              child: pw.Column(
+                children: [
+                  pw.Text(
+                    'INSPECTION CHECK SHEET',
+                    style: pw.TextStyle(
+                      font: fontBold,
+                      fontSize: 26,
+                      color: primaryColor,
+                    ),
+                  ),
+                  pw.SizedBox(height: 6),
+                  pw.Text(
+                    '설비 검수 결과 보고서',
+                    style: pw.TextStyle(
+                      font: fontData,
+                      fontSize: 13,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 46),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(4),
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: primaryColor, width: 1.2),
+              ),
+              child: pw.Column(
+                children: [
+                  coverRow('Equipment Model', model),
+                  coverRow('Serial No.', session.equipSerial),
+                  coverRow('Equip. Group', session.groupName),
+                  coverRow('Customer', session.customerName),
+                  coverRow(
+                    'Site',
+                    session.siteName.isEmpty ? '-' : session.siteName,
+                  ),
+                  coverRow('Test Engineer', session.inspectorName),
+                  coverRow('Inspection Date', dateFmt.format(reportDate)),
+                  coverRow(
+                    'Status',
+                    session.isCompleted ? '검사 완료' : '검사 진행중 (중간 출력)',
+                  ),
+                ],
+              ),
+            ),
+            pw.Spacer(),
+            pw.Center(
+              child: pw.Column(
+                children: [
+                  pw.Divider(color: primaryColor, thickness: 1),
+                  pw.SizedBox(height: 6),
+                  pw.Text(
+                    'AP SYSTEMS Corporation',
+                    style: pw.TextStyle(
+                      font: fontBold,
+                      fontSize: 13,
+                      color: primaryColor,
+                    ),
+                  ),
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    'Rev. B01 (2022.10)',
+                    style: pw.TextStyle(
+                      font: fontData,
+                      fontSize: 9,
+                      color: PdfColors.grey600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // ============================= Summary Page =============================
+    List<pw.Widget> buildSummaryPage() {
+      final rows = <pw.TableRow>[
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+          children: [
+            _cell('구분', fontBold, isHeader: true),
+            _cell('Check Point', fontBold, isHeader: true),
+            _cell('판정', fontBold, isHeader: true),
+            _cell('Check Date', fontBold, isHeader: true),
+            _cell('Inspector', fontBold, isHeader: true),
+          ],
+        ),
+      ];
+      for (final item in session.items) {
+        final cat = itemCategoryForTemplateId(item.templateId);
+        final resultText = !item.completed
+            ? '미완료'
+            : (item.hasNg ? 'NG' : 'OK');
+        final color = !item.completed
+            ? PdfColors.grey600
+            : (item.hasNg ? ngColor : okColor);
+        rows.add(
+          pw.TableRow(
+            children: [
+              _cell(itemCategoryLabel(cat), fontData),
+              _cell(item.title, fontData),
+              _cell(resultText, fontData, color: color),
+              _cell(
+                item.completed ? dateFmt.format(reportDate) : '-',
+                fontData,
+              ),
+              _cell(item.completed ? session.inspectorName : '-', fontData),
+            ],
+          ),
+        );
+      }
+      return [
+        pw.Text(
+          '검수 결과 요약 (Summary)',
+          style: pw.TextStyle(font: fontBold, fontSize: 14, color: primaryColor),
+        ),
+        pw.SizedBox(height: 8),
+        pw.Table(
+          border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+          columnWidths: const {
+            0: pw.FlexColumnWidth(1.1),
+            1: pw.FlexColumnWidth(3.4),
+            2: pw.FlexColumnWidth(1),
+            3: pw.FlexColumnWidth(1.6),
+            4: pw.FlexColumnWidth(1.4),
+          },
+          children: rows,
+        ),
+      ];
+    }
 
     List<pw.Widget> buildItemBlock(InspectionItemResult item, int index) {
       final type = itemTypeFromStr(item.typeStr);
@@ -70,9 +255,11 @@ class DocumentExportService {
                   color: primaryColor,
                 ),
               ),
-              item.hasNg
-                  ? statusBadge('NG', ngColor)
-                  : statusBadge('OK', okColor),
+              !item.completed
+                  ? statusBadge('미완료', PdfColors.grey600)
+                  : (item.hasNg
+                        ? statusBadge('NG', ngColor)
+                        : statusBadge('OK', okColor)),
             ],
           ),
         ),
@@ -235,21 +422,26 @@ class DocumentExportService {
           break;
         case InspectionItemType.dataTable:
           final cols = item.tableColumns;
+          final showSpec = !item.hideSpecColumn;
+          final colWidths = <int, pw.TableColumnWidth>{
+            0: const pw.FlexColumnWidth(2.4),
+            if (showSpec) 1: const pw.FlexColumnWidth(1.6),
+          };
+          final baseIdx = showSpec ? 2 : 1;
+          for (var i = 0; i < cols.length; i++) {
+            colWidths[baseIdx + i] = const pw.FlexColumnWidth(1.2);
+          }
           widgets.add(
             pw.Table(
               border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
-              columnWidths: {
-                0: const pw.FlexColumnWidth(2.4),
-                1: const pw.FlexColumnWidth(1.6),
-                for (var i = 0; i < cols.length; i++)
-                  2 + i: const pw.FlexColumnWidth(1.2),
-              },
+              columnWidths: colWidths,
               children: [
                 pw.TableRow(
                   decoration: const pw.BoxDecoration(color: PdfColors.grey200),
                   children: [
-                    _cell('Check Point', fontBold, isHeader: true),
-                    _cell('Spec', fontBold, isHeader: true),
+                    _cell(item.checkPointColumnHeader, fontBold, isHeader: true),
+                    if (showSpec)
+                      _cell(item.specColumnHeader, fontBold, isHeader: true),
                     ...cols.map((c) => _cell(c, fontBold, isHeader: true)),
                   ],
                 ),
@@ -257,14 +449,15 @@ class DocumentExportService {
                   return pw.TableRow(
                     children: [
                       _cell(r.label, fontData),
-                      _cell(
-                        r.specText.isNotEmpty
-                            ? r.specText
-                            : (r.specMin != null || r.specMax != null
-                                  ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
-                                  : '-'),
-                        fontData,
-                      ),
+                      if (showSpec)
+                        _cell(
+                          r.specText.isNotEmpty
+                              ? r.specText
+                              : (r.specMin != null || r.specMax != null
+                                    ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
+                                    : '-'),
+                          fontData,
+                        ),
                       ...List.generate(cols.length, (ci) {
                         final cell = ci < r.cells.length
                             ? r.cells[ci]
@@ -402,47 +595,87 @@ class DocumentExportService {
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(28),
+        margin: const pw.EdgeInsets.fromLTRB(28, 20, 28, 24),
         header: (context) => pw.Column(
           children: [
+            pw.Table(
+              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              columnWidths: const {
+                0: pw.FlexColumnWidth(2.2),
+                1: pw.FlexColumnWidth(2),
+                2: pw.FlexColumnWidth(1.2),
+              },
+              children: [
+                pw.TableRow(
+                  decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                  children: [
+                    _cell(
+                      'INSPECTION CHECK SHEET',
+                      fontBold,
+                      isHeader: true,
+                      color: primaryColor,
+                    ),
+                    _cell(
+                      'Site : ${session.customerName}',
+                      fontData,
+                      isHeader: true,
+                    ),
+                    _cell(
+                      'Page ${context.pageNumber} / ${context.pagesCount}',
+                      fontData,
+                      isHeader: true,
+                    ),
+                  ],
+                ),
+                pw.TableRow(
+                  children: [
+                    _cell('Equipment Model : $model', fontData),
+                    _cell('Serial No : ${session.equipSerial}', fontData),
+                    _cell('Group : ${session.groupName}', fontData),
+                  ],
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 8),
+          ],
+        ),
+        footer: (context) => pw.Column(
+          children: [
+            pw.Divider(color: PdfColors.grey400, thickness: 0.6),
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text(
-                  '설비 검수 결과 보고서',
+                  'Rev. B01 (2022.10)',
+                  style: pw.TextStyle(
+                    font: fontData,
+                    fontSize: 8,
+                    color: PdfColors.grey600,
+                  ),
+                ),
+                pw.Text(
+                  'AP SYSTEMS Corporation',
                   style: pw.TextStyle(
                     font: fontBold,
-                    fontSize: 18,
+                    fontSize: 8,
                     color: primaryColor,
                   ),
                 ),
                 pw.Text(
-                  'Inspection Report',
+                  model,
                   style: pw.TextStyle(
                     font: fontData,
-                    fontSize: 10,
+                    fontSize: 8,
                     color: PdfColors.grey600,
                   ),
                 ),
               ],
             ),
-            pw.SizedBox(height: 10),
-            pw.Divider(color: primaryColor, thickness: 1.4),
           ],
         ),
-        footer: (context) => pw.Container(
-          alignment: pw.Alignment.centerRight,
-          margin: const pw.EdgeInsets.only(top: 8),
-          child: pw.Text(
-            '${context.pageNumber} / ${context.pagesCount}',
-            style: pw.TextStyle(
-              font: fontData,
-              fontSize: 9,
-              color: PdfColors.grey600,
-            ),
-          ),
-        ),
         build: (context) => [
+          ...buildSummaryPage(),
+          pw.NewPage(),
           pw.Table(
             border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
             columnWidths: const {
@@ -481,7 +714,7 @@ class DocumentExportService {
                         ? DateFormat(
                             'yyyy-MM-dd HH:mm',
                           ).format(session.completedAt!)
-                        : '-',
+                        : '진행중 (중간 출력)',
                     fontData,
                   ),
                 ],
@@ -501,6 +734,13 @@ class DocumentExportService {
               _summaryChip('OK', session.okCount.toString(), okColor, fontBold),
               pw.SizedBox(width: 8),
               _summaryChip('NG', session.ngCount.toString(), ngColor, fontBold),
+              pw.SizedBox(width: 8),
+              _summaryChip(
+                '진행률',
+                '${(session.progress * 100).round()}%',
+                PdfColor.fromHex('#6B7A99'),
+                fontBold,
+              ),
             ],
           ),
           ...session.items.asMap().entries.expand(
@@ -562,8 +802,11 @@ class DocumentExportService {
     );
   }
 
-  static Future<void> exportAndSharePdf(InspectionSession session) async {
-    final bytes = await buildPdfBytes(session);
+  static Future<void> exportAndSharePdf(
+    InspectionSession session, {
+    String? equipModel,
+  }) async {
+    final bytes = await buildPdfBytes(session, equipModel: equipModel);
     final dir = await getTemporaryDirectory();
     final path = '${dir.path}/${_fileBaseName(session)}.pdf';
     final file = File(path);
@@ -575,12 +818,18 @@ class DocumentExportService {
   }
 
   // ============================= WORD (DOCX) =============================
-  static Future<Uint8List> buildDocxBytes(InspectionSession session) async {
-    return DocxBuilder.build(session);
+  static Future<Uint8List> buildDocxBytes(
+    InspectionSession session, {
+    String? equipModel,
+  }) async {
+    return DocxBuilder.build(session, equipModel: equipModel);
   }
 
-  static Future<void> exportAndShareWord(InspectionSession session) async {
-    final bytes = await buildDocxBytes(session);
+  static Future<void> exportAndShareWord(
+    InspectionSession session, {
+    String? equipModel,
+  }) async {
+    final bytes = await buildDocxBytes(session, equipModel: equipModel);
     final dir = await getTemporaryDirectory();
     final path = '${dir.path}/${_fileBaseName(session)}.docx';
     final file = File(path);

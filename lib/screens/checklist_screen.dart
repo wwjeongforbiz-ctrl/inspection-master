@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/inspection_result.dart';
 import '../services/data_service.dart';
+import '../services/document_export_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/item_category.dart';
 import 'item_detail_screen.dart';
@@ -30,6 +31,130 @@ class _ListEntry {
 
 class _ChecklistScreenState extends State<ChecklistScreen> {
   int? _selectedIndex;
+  bool _exportingPdf = false;
+  bool _exportingWord = false;
+
+  Future<void> _exportPdf(InspectionSession session, DataService data) async {
+    setState(() => _exportingPdf = true);
+    try {
+      await DocumentExportService.exportAndSharePdf(
+        session,
+        equipModel: data.unitById(session.equipUnitId)?.customerModel,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('PDF 출력 실패: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exportingPdf = false);
+    }
+  }
+
+  Future<void> _exportWord(
+    InspectionSession session,
+    DataService data,
+  ) async {
+    setState(() => _exportingWord = true);
+    try {
+      await DocumentExportService.exportAndShareWord(
+        session,
+        equipModel: data.unitById(session.equipUnitId)?.customerModel,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Word 출력 실패: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exportingWord = false);
+    }
+  }
+
+  void _showExportSheet(InspectionSession session, DataService data) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '중간 검수 결과 출력',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '현재까지 완료된 항목(${session.doneCount}/${session.totalCount})을 기준으로 PDF/Word 문서를 생성합니다.',
+                  style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: _exportingPdf
+                        ? null
+                        : () {
+                            Navigator.of(ctx).pop();
+                            _exportPdf(session, data);
+                          },
+                    icon: _exportingPdf
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.picture_as_pdf),
+                    label: Text(_exportingPdf ? 'PDF 생성 중...' : 'PDF 출력'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _exportingWord
+                        ? null
+                        : () {
+                            Navigator.of(ctx).pop();
+                            _exportWord(session, data);
+                          },
+                    icon: _exportingWord
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.description),
+                    label: Text(_exportingWord ? 'Word 생성 중...' : 'Word 출력'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   /// 항목 목록을 순서(order) 그대로 두되, 대분류가 바뀌는 지점에 구분 헤더를 삽입한다.
   List<_ListEntry> _groupedEntries(InspectionSession session) {
@@ -64,7 +189,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         final isWide = constraints.maxWidth >= kTabletBreakpoint;
         return Scaffold(
           backgroundColor: AppColors.bg,
-          appBar: _navyAppBar(context, session),
+          appBar: _navyAppBar(context, session, data),
           body: SafeArea(
             top: false,
             child: isWide
@@ -254,6 +379,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   PreferredSizeWidget _navyAppBar(
     BuildContext context,
     InspectionSession session,
+    DataService data,
   ) {
     return PreferredSize(
       preferredSize: const Size.fromHeight(60),
@@ -289,6 +415,11 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
+                ),
+                IconButton(
+                  tooltip: '중간 검수 결과 출력 (PDF / Word)',
+                  icon: const Icon(Icons.ios_share, color: Colors.white),
+                  onPressed: () => _showExportSheet(session, data),
                 ),
                 Container(
                   margin: const EdgeInsets.only(right: 12),

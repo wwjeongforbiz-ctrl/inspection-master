@@ -6,15 +6,25 @@ import 'package:intl/intl.dart';
 
 import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
+import '../utils/item_category.dart';
 
 /// 순수 OOXML(.docx)을 직접 생성하는 빌더 (외부 Word 라이브러리 없이 archive 패키지만 사용)
 class DocxBuilder {
   static const int _emuPerPixel = 9525; // 96dpi 기준 1px = 9525 EMU
 
-  static Uint8List build(InspectionSession session) {
+  static Uint8List build(InspectionSession session, {String? equipModel}) {
     final images = <_ImageRef>[]; // 문서에 삽입될 이미지 목록
+    final model = (equipModel != null && equipModel.isNotEmpty)
+        ? equipModel
+        : session.groupName;
     final bodyXml = StringBuffer();
 
+    bodyXml.write(_coverPage(session, model));
+    bodyXml.write(_pageBreak());
+    bodyXml.write(_pageHeaderTable(session, model));
+    bodyXml.write(_summarySection(session));
+    bodyXml.write(_pageBreak());
+    bodyXml.write(_pageHeaderTable(session, model));
     bodyXml.write(_titleParagraph('설비 검수 결과 보고서'));
     bodyXml.write(_infoTable(session));
     bodyXml.write(_summaryParagraph(session));
@@ -23,6 +33,7 @@ class DocxBuilder {
       bodyXml.write(_itemSection(session.items[i], i, images));
     }
 
+    bodyXml.write(_footerParagraph(model));
     bodyXml.write(_sectPr());
 
     final documentXml =
@@ -151,6 +162,8 @@ class DocxBuilder {
     return '<w:p><w:pPr><w:jc w:val="$align"/><w:spacing w:after="80"/></w:pPr>${_run(text, bold: bold, size: size, color: color)}</w:p>';
   }
 
+  static String _pageBreak() => '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+
   static String _tcell(
     String text, {
     bool header = false,
@@ -159,6 +172,122 @@ class DocxBuilder {
   }) {
     final shading = header ? '<w:shd w:val="clear" w:fill="E9EEF6"/>' : '';
     return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/>$shading</w:tcPr><w:p>${_run(text, bold: header, size: 20, color: color)}</w:p></w:tc>';
+  }
+
+  // ============================= Cover Page =============================
+  static String _coverRow(String label, String value) {
+    return '<w:tr>${_tcell(label, header: true, widthPct: 1600)}${_tcell(value, widthPct: 3400)}</w:tr>';
+  }
+
+  static String _coverPage(InspectionSession s, String model) {
+    final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
+    final reportDate = s.completedAt ?? s.startedAt;
+    final buf = StringBuffer();
+    buf.write('<w:p><w:pPr><w:spacing w:before="1200"/></w:pPr></w:p>');
+    buf.write(
+      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr>${_run("INSPECTION CHECK SHEET", bold: true, size: 52, color: "1B365D")}</w:p>',
+    );
+    buf.write(
+      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="600"/></w:pPr>${_run("설비 검수 결과 보고서", size: 22, color: "555555")}</w:p>',
+    );
+    buf.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+      '<w:top w:val="single" w:sz="8" w:color="1B365D"/><w:left w:val="single" w:sz="8" w:color="1B365D"/>'
+      '<w:bottom w:val="single" w:sz="8" w:color="1B365D"/><w:right w:val="single" w:sz="8" w:color="1B365D"/>'
+      '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '</w:tblBorders></w:tblPr>',
+    );
+    buf.write(_coverRow('Equipment Model', model));
+    buf.write(_coverRow('Serial No.', s.equipSerial));
+    buf.write(_coverRow('Equip. Group', s.groupName));
+    buf.write(_coverRow('Customer', s.customerName));
+    buf.write(_coverRow('Site', s.siteName.isEmpty ? '-' : s.siteName));
+    buf.write(_coverRow('Test Engineer', s.inspectorName));
+    buf.write(_coverRow('Inspection Date', dateFmt.format(reportDate)));
+    buf.write(
+      _coverRow('Status', s.isCompleted ? '검사 완료' : '검사 진행중 (중간 출력)'),
+    );
+    buf.write('</w:tbl>');
+    buf.write('<w:p><w:pPr><w:spacing w:before="1600"/></w:pPr></w:p>');
+    buf.write(
+      '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("AP SYSTEMS Corporation", bold: true, size: 26, color: "1B365D")}</w:p>',
+    );
+    buf.write(
+      '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("Rev. B01 (2022.10)", size: 18, color: "888888")}</w:p>',
+    );
+    return buf.toString();
+  }
+
+  // ============================= Repeating page header/footer table =============================
+  static String _pageHeaderTable(InspectionSession s, String model) {
+    final buf = StringBuffer();
+    buf.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+      '<w:top w:val="single" w:sz="4" w:color="999999"/><w:left w:val="single" w:sz="4" w:color="999999"/>'
+      '<w:bottom w:val="single" w:sz="4" w:color="999999"/><w:right w:val="single" w:sz="4" w:color="999999"/>'
+      '<w:insideH w:val="single" w:sz="4" w:color="999999"/><w:insideV w:val="single" w:sz="4" w:color="999999"/>'
+      '</w:tblBorders></w:tblPr>',
+    );
+    buf.write(
+      '<w:tr>${_tcell("INSPECTION CHECK SHEET", header: true, widthPct: 1900, color: "1B365D")}'
+      '${_tcell("Site : ${s.customerName}", header: true, widthPct: 1700)}'
+      '${_tcell("Group : ${s.groupName}", header: true, widthPct: 1400)}</w:tr>',
+    );
+    buf.write(
+      '<w:tr>${_tcell("Equipment Model : $model", widthPct: 1900)}'
+      '${_tcell("Serial No : ${s.equipSerial}", widthPct: 1700)}'
+      '${_tcell("Test Engineer : ${s.inspectorName}", widthPct: 1400)}</w:tr>',
+    );
+    buf.write('</w:tbl><w:p/>');
+    return buf.toString();
+  }
+
+  static String _footerParagraph(String model) {
+    return '<w:p><w:pPr><w:spacing w:before="300"/><w:pBdr><w:top w:val="single" w:sz="4" w:color="CCCCCC"/></w:pBdr></w:pPr>'
+        '${_run("Rev. B01 (2022.10)   |   ", size: 16, color: "888888")}'
+        '${_run("AP SYSTEMS Corporation", bold: true, size: 16, color: "1B365D")}'
+        '${_run("   |   $model", size: 16, color: "888888")}'
+        '</w:p>';
+  }
+
+  // ============================= Summary Page =============================
+  static String _summarySection(InspectionSession s) {
+    final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
+    final reportDate = s.completedAt ?? s.startedAt;
+    final buf = StringBuffer();
+    buf.write(
+      '<w:p><w:pPr><w:spacing w:after="160"/></w:pPr>${_run("검수 결과 요약 (Summary)", bold: true, size: 26, color: "1B365D")}</w:p>',
+    );
+    buf.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+      '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:bottom w:val="single" w:sz="4" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '</w:tblBorders></w:tblPr>',
+    );
+    buf.write(
+      '<w:tr>${_tcell("구분", header: true, widthPct: 800)}'
+      '${_tcell("Check Point", header: true, widthPct: 2300)}'
+      '${_tcell("판정", header: true, widthPct: 700)}'
+      '${_tcell("Check Date", header: true, widthPct: 700)}'
+      '${_tcell("Inspector", header: true, widthPct: 500)}</w:tr>',
+    );
+    for (final item in s.items) {
+      final cat = itemCategoryForTemplateId(item.templateId);
+      final resultText = !item.completed ? '미완료' : (item.hasNg ? 'NG' : 'OK');
+      final color = !item.completed
+          ? '888888'
+          : (item.hasNg ? 'DC3545' : '28A745');
+      buf.write(
+        '<w:tr>${_tcell(itemCategoryLabel(cat), widthPct: 800)}'
+        '${_tcell(item.title, widthPct: 2300)}'
+        '${_tcell(resultText, widthPct: 700, color: color)}'
+        '${_tcell(item.completed ? dateFmt.format(reportDate) : "-", widthPct: 700)}'
+        '${_tcell(item.completed ? s.inspectorName : "-", widthPct: 500)}</w:tr>',
+      );
+    }
+    buf.write('</w:tbl><w:p/>');
+    return buf.toString();
   }
 
   static String _infoTable(InspectionSession s) {
@@ -172,7 +301,7 @@ class DocxBuilder {
         '</w:tblBorders></w:tblPr>'
         '${row("고객사", s.customerName, "설비군", s.groupName)}'
         '${row("설비호기", s.equipSerial, "작업자", s.inspectorName)}'
-        '${row("검사 시작", DateFormat("yyyy-MM-dd HH:mm").format(s.startedAt), "검사 완료", s.completedAt != null ? DateFormat("yyyy-MM-dd HH:mm").format(s.completedAt!) : "-")}'
+        '${row("검사 시작", DateFormat("yyyy-MM-dd HH:mm").format(s.startedAt), "검사 완료", s.completedAt != null ? DateFormat("yyyy-MM-dd HH:mm").format(s.completedAt!) : "진행중 (중간 출력)")}'
         '</w:tbl><w:p/>';
   }
 
@@ -180,7 +309,8 @@ class DocxBuilder {
     return '<w:p><w:pPr><w:spacing w:before="120" w:after="200"/></w:pPr>'
         '${_run("전체 ${s.totalCount}건   ", bold: true, size: 22, color: "1B365D")}'
         '${_run("OK ${s.okCount}건   ", bold: true, size: 22, color: "28A745")}'
-        '${_run("NG ${s.ngCount}건", bold: true, size: 22, color: "DC3545")}'
+        '${_run("NG ${s.ngCount}건   ", bold: true, size: 22, color: "DC3545")}'
+        '${_run("진행률 ${(s.progress * 100).round()}%", bold: true, size: 22, color: "6B7A99")}'
         '</w:p>';
   }
 
@@ -194,10 +324,10 @@ class DocxBuilder {
     List<_ImageRef> images,
   ) {
     final buf = StringBuffer();
-    final statusText = item.completed ? (item.hasNg ? 'NG' : 'OK') : '미완료';
-    final statusColor = item.hasNg
-        ? 'DC3545'
-        : (item.completed ? '28A745' : '888888');
+    final statusText = !item.completed ? '미완료' : (item.hasNg ? 'NG' : 'OK');
+    final statusColor = !item.completed
+        ? '888888'
+        : (item.hasNg ? 'DC3545' : '28A745');
 
     buf.write(
       '<w:p><w:pPr><w:spacing w:before="240" w:after="80"/><w:pBdr><w:bottom w:val="single" w:sz="6" w:color="1B365D"/></w:pBdr></w:pPr>',
@@ -269,7 +399,15 @@ class DocxBuilder {
         buf.write(_para('사진 기록 항목 ${item.photoSlots.length}건'));
         break;
       case InspectionItemType.dataTable:
-        buf.write(_dataTable(item.tableColumns, item.tableRows));
+        buf.write(
+          _dataTable(
+            item.tableColumns,
+            item.tableRows,
+            checkPointHeader: item.checkPointColumnHeader,
+            specHeader: item.specColumnHeader,
+            hideSpec: item.hideSpecColumn,
+          ),
+        );
         for (final r in item.tableRows) {
           if (!r.hasNg) continue;
           if (r.ngCauses.isEmpty && r.ngDetail.isEmpty) continue;
@@ -364,10 +502,16 @@ class DocxBuilder {
     return buf.toString();
   }
 
-  static String _dataTable(List<String> cols, List<TableRowResult> rows) {
+  static String _dataTable(
+    List<String> cols,
+    List<TableRowResult> rows, {
+    String checkPointHeader = 'Check Point',
+    String specHeader = 'Spec',
+    bool hideSpec = false,
+  }) {
     final buf = StringBuffer();
     final labelPct = 2000;
-    final specPct = 1200;
+    final specPct = hideSpec ? 0 : 1200;
     final colPct = cols.isEmpty
         ? 1000
         : ((5000 - labelPct - specPct) / cols.length).round();
@@ -379,8 +523,10 @@ class DocxBuilder {
       '</w:tblBorders></w:tblPr>',
     );
     buf.write('<w:tr>');
-    buf.write(_tcell('Check Point', header: true, widthPct: labelPct));
-    buf.write(_tcell('Spec', header: true, widthPct: specPct));
+    buf.write(_tcell(checkPointHeader, header: true, widthPct: labelPct));
+    if (!hideSpec) {
+      buf.write(_tcell(specHeader, header: true, widthPct: specPct));
+    }
     for (final c in cols) {
       buf.write(_tcell(c, header: true, widthPct: colPct));
     }
@@ -388,12 +534,14 @@ class DocxBuilder {
     for (final r in rows) {
       buf.write('<w:tr>');
       buf.write(_tcell(r.label, widthPct: labelPct));
-      final specText = r.specText.isNotEmpty
-          ? r.specText
-          : (r.specMin != null || r.specMax != null
-                ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
-                : '-');
-      buf.write(_tcell(specText, widthPct: specPct));
+      if (!hideSpec) {
+        final specText = r.specText.isNotEmpty
+            ? r.specText
+            : (r.specMin != null || r.specMax != null
+                  ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
+                  : '-');
+        buf.write(_tcell(specText, widthPct: specPct));
+      }
       for (var ci = 0; ci < cols.length; ci++) {
         final cell = ci < r.cells.length ? r.cells[ci] : TableCellResult();
         String text;

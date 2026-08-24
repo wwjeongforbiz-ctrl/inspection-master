@@ -118,7 +118,10 @@ class HistoryScreen extends StatelessWidget {
                     ),
                     onPressed: () async {
                       try {
-                        await DocumentExportService.exportAndSharePdf(s);
+                        await DocumentExportService.exportAndSharePdf(
+                          s,
+                          equipModel: data.unitById(s.equipUnitId)?.customerModel,
+                        );
                       } catch (e) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -136,7 +139,10 @@ class HistoryScreen extends StatelessWidget {
                     ),
                     onPressed: () async {
                       try {
-                        await DocumentExportService.exportAndShareWord(s);
+                        await DocumentExportService.exportAndShareWord(
+                          s,
+                          equipModel: data.unitById(s.equipUnitId)?.customerModel,
+                        );
                       } catch (e) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
