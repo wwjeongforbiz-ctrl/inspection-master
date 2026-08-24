@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -11,6 +12,7 @@ import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
 import '../utils/item_category.dart';
 import 'docx_builder.dart';
+import 'web_download.dart';
 
 class DocumentExportService {
   static String _fileBaseName(InspectionSession s) {
@@ -805,13 +807,15 @@ class DocumentExportService {
     String? equipModel,
   }) async {
     final bytes = await buildPdfBytes(session, equipModel: equipModel);
-    // printing 패키지의 sharePdf는 바이트를 직접 받아 플랫폼별로 적절히
-    // 공유/다운로드 처리한다 (웹: 브라우저 다운로드, 모바일: 공유 시트).
-    // path_provider(getTemporaryDirectory)는 Web에서 미구현이므로 사용하지 않는다.
-    await Printing.sharePdf(
-      bytes: bytes,
-      filename: '${_fileBaseName(session)}.pdf',
-    );
+    final fileName = '${_fileBaseName(session)}.pdf';
+    if (kIsWeb) {
+      // Web: share_plus/printing의 공유 시트 대신 Blob 다운로드를 직접 트리거한다.
+      // path_provider(getTemporaryDirectory)를 전혀 거치지 않아 안전하다.
+      downloadBytesAsFile(bytes, fileName, 'application/pdf');
+      return;
+    }
+    // 모바일/데스크톱: printing 패키지의 공유 시트를 사용한다.
+    await Printing.sharePdf(bytes: bytes, filename: fileName);
   }
 
   // ============================= WORD (DOCX) =============================
@@ -828,14 +832,18 @@ class DocumentExportService {
   }) async {
     final bytes = await buildDocxBytes(session, equipModel: equipModel);
     final fileName = '${_fileBaseName(session)}.docx';
-    // XFile.fromData는 메모리상의 바이트를 그대로 사용하므로 Web에서도 동작한다
-    // (path_provider/dart:io 기반 임시 파일 저장 방식은 Web에서 미구현이라 사용 불가).
-    final xFile = XFile.fromData(
-      bytes,
-      name: fileName,
-      mimeType:
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    );
+    const mimeType =
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (kIsWeb) {
+      // Web: share_plus의 shareXFiles를 거치지 않고 Blob 다운로드를 직접
+      // 트리거한다. share_plus_platform_interface의 MethodChannelShare
+      // 폴백(getTemporaryDirectory 호출)이 트리쉐이킹 후에도 번들에 남아있어
+      // 예기치 않게 경로가 타는 것을 원천적으로 방지한다.
+      downloadBytesAsFile(bytes, fileName, mimeType);
+      return;
+    }
+    // 모바일/데스크톱: share_plus 공유 시트를 사용한다.
+    final xFile = XFile.fromData(bytes, name: fileName, mimeType: mimeType);
     await Share.shareXFiles([xFile], text: fileName);
   }
 }
