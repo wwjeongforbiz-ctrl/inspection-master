@@ -6,8 +6,6 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:path_provider/path_provider.dart';
-import 'dart:io';
 
 import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
@@ -807,10 +805,9 @@ class DocumentExportService {
     String? equipModel,
   }) async {
     final bytes = await buildPdfBytes(session, equipModel: equipModel);
-    final dir = await getTemporaryDirectory();
-    final path = '${dir.path}/${_fileBaseName(session)}.pdf';
-    final file = File(path);
-    await file.writeAsBytes(bytes);
+    // printing 패키지의 sharePdf는 바이트를 직접 받아 플랫폼별로 적절히
+    // 공유/다운로드 처리한다 (웹: 브라우저 다운로드, 모바일: 공유 시트).
+    // path_provider(getTemporaryDirectory)는 Web에서 미구현이므로 사용하지 않는다.
     await Printing.sharePdf(
       bytes: bytes,
       filename: '${_fileBaseName(session)}.pdf',
@@ -830,12 +827,15 @@ class DocumentExportService {
     String? equipModel,
   }) async {
     final bytes = await buildDocxBytes(session, equipModel: equipModel);
-    final dir = await getTemporaryDirectory();
-    final path = '${dir.path}/${_fileBaseName(session)}.docx';
-    final file = File(path);
-    await file.writeAsBytes(bytes);
-    await Share.shareXFiles([
-      XFile(path),
-    ], text: '${_fileBaseName(session)}.docx');
+    final fileName = '${_fileBaseName(session)}.docx';
+    // XFile.fromData는 메모리상의 바이트를 그대로 사용하므로 Web에서도 동작한다
+    // (path_provider/dart:io 기반 임시 파일 저장 방식은 Web에서 미구현이라 사용 불가).
+    final xFile = XFile.fromData(
+      bytes,
+      name: fileName,
+      mimeType:
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
+    await Share.shareXFiles([xFile], text: fileName);
   }
 }
