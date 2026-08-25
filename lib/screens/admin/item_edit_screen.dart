@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../models/inspection_item_template.dart';
 import '../../theme/app_theme.dart';
@@ -180,6 +183,47 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     );
   }
 
+  Future<void> _pickReferenceImage(int rowIndex, TableRowTemplate row) async {
+    final picker = ImagePicker();
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('카메라로 촬영'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('갤러리에서 선택'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    try {
+      final file = await picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 80,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final b64 = base64Encode(bytes);
+      final dataUrl = 'data:image/jpeg;base64,$b64';
+      setState(() {
+        final urls = List.of(row.referenceImageUrls)..add(dataUrl);
+        _tableRows[rowIndex] = _copyRowWithRefs(row, urls);
+      });
+    } catch (_) {
+      // 촬영/선택 취소 또는 권한 거부 등은 무시
+    }
+  }
+
   Widget _referenceImageEditor(int rowIndex, TableRowTemplate row) {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -213,11 +257,17 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
+                OutlinedButton.icon(
+                  onPressed: () => _pickReferenceImage(rowIndex, row),
+                  icon: const Icon(Icons.upload_file, size: 18),
+                  label: const Text('사진 업로드'),
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     decoration: const InputDecoration(
                       isDense: true,
-                      hintText: '이미지 URL 또는 assets/... 경로 입력 후 추가',
+                      hintText: '또는 이미지 URL 입력 후 Enter',
                     ),
                     onSubmitted: (v) {
                       if (v.trim().isEmpty) return;
