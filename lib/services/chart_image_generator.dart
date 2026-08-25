@@ -97,8 +97,8 @@ class ChartImageGenerator {
 
   static Future<Uint8List> generatePng(
     ChartInputData data, {
-    double width = 1000,
-    double height = 640,
+    double width = 1400,
+    double height = 700,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width, height));
@@ -194,21 +194,31 @@ class ChartImageGenerator {
     }
 
     // X축 눈금/라벨
-    for (final x in data.xValues) {
+    // 포인트 수가 많을 때(예: 49개) 모든 라벨을 다 표시하면 서로 겹쳐서
+    // 읽을 수 없게 되므로, 세로 그리드선은 모든 포인트에 그리되 텍스트
+    // 라벨은 일정 간격으로만 표시한다(최대 약 14개 라벨).
+    const maxLabels = 14;
+    final n = data.xValues.length;
+    final labelStep = n <= maxLabels ? 1 : (n / maxLabels).ceil();
+    for (var i = 0; i < n; i++) {
+      final x = data.xValues[i];
       final px = xToPx(x);
       canvas.drawLine(
         Offset(px, plotRect.top),
         Offset(px, plotRect.bottom),
         gridPaint,
       );
-      _drawText(
-        canvas,
-        x % 1 == 0 ? x.toStringAsFixed(0) : x.toString(),
-        Offset(px, plotRect.bottom + 8),
-        fontSize: 11,
-        align: TextAlign.center,
-        maxWidth: 50,
-      );
+      final showLabel = i % labelStep == 0 || i == n - 1;
+      if (showLabel) {
+        _drawText(
+          canvas,
+          x % 1 == 0 ? x.toStringAsFixed(0) : x.toStringAsFixed(1),
+          Offset(px, plotRect.bottom + 8),
+          fontSize: 11,
+          align: TextAlign.center,
+          maxWidth: 60,
+        );
+      }
     }
 
     // 축 제목
@@ -254,6 +264,9 @@ class ChartImageGenerator {
     }
 
     // 데이터 계열 (실선 + 점 마커)
+    // 포인트가 많을수록(예: 49개) 점 마커가 너무 크면 선이 두꺼운 띠처럼
+    // 보이므로 포인트 수에 따라 마커 반지름을 줄인다.
+    final dotRadius = n > 30 ? 1.8 : (n > 18 ? 2.4 : 3.0);
     var colorIdx = 0;
     final legendEntries = <MapEntry<String, Color>>[];
     for (final entry in data.series.entries) {
@@ -262,7 +275,7 @@ class ChartImageGenerator {
       legendEntries.add(MapEntry(entry.key, color));
       final linePaint = Paint()
         ..color = color
-        ..strokeWidth = 2.2
+        ..strokeWidth = 2.0
         ..style = PaintingStyle.stroke;
       final dotPaint = Paint()..color = color;
       Offset? prev;
@@ -276,7 +289,7 @@ class ChartImageGenerator {
         if (prev != null) {
           canvas.drawLine(prev, p, linePaint);
         }
-        canvas.drawCircle(p, 3, dotPaint);
+        canvas.drawCircle(p, dotRadius, dotPaint);
         prev = p;
       }
     }
@@ -331,8 +344,8 @@ class ChartImageGenerator {
 
   static Future<String> generateDataUrl(
     ChartInputData data, {
-    double width = 1000,
-    double height = 640,
+    double width = 1400,
+    double height = 700,
   }) async {
     final bytes = await generatePng(data, width: width, height: height);
     return 'data:image/png;base64,${base64Encode(bytes)}';

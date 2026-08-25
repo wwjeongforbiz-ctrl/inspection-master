@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:math';
 
 import '../models/inspection_result.dart';
+import '../services/chart_image_generator.dart';
+import 'rto_profile_data.dart';
 
 /// 데모/보고용 완결 세션 자동 채움 로직.
 ///
@@ -13,7 +16,10 @@ import '../models/inspection_result.dart';
 /// 의도적으로 분포시켜, "경우의 수"가 모두 반영된 보고용 데모 세션을
 /// 만드는 것이 목적이다.
 class DemoSeed {
-  static void fillFullDemo(InspectionSession session, {int seed = 42}) {
+  static Future<void> fillFullDemo(
+    InspectionSession session, {
+    int seed = 42,
+  }) async {
     final rng = Random(seed);
 
     // ---- 1) 제조 현장 실사용 빈도가 높은 우선순위 항목: 손수 현실적인 값 지정 ----
@@ -59,6 +65,45 @@ class DemoSeed {
         _fillClampRingMeasurement(item);
         item.completed = true;
       }
+    }
+
+    // RTO Profile 그래프: 실제 엑셀 원본 데이터(X축/Reference/상한/하한)에
+    // 현실적인 PM1/PM2/PM3 실측값을 반영해 앱이 직접 그래프 이미지를 그려서
+    // 데모 세션에도 "그래프 값 입력→이미지 생성" 기능이 그대로 반영되도록 한다.
+    for (final item in session.items) {
+      if (item.templateId != 'rtp_4_3_rto_profile') continue;
+      await _fillRtoProfileGraph(item);
+    }
+  }
+
+  static Future<void> _fillRtoProfileGraph(InspectionItemResult item) async {
+    for (final row in item.tableRows) {
+      if (!row.graphInput) continue;
+      final n = RtoProfileData.pointCount;
+      final rngLocal = Random(7);
+      // Reference 곡선에 아주 약간의 현실적인 편차(± 0.3Å 이내)를 더해
+      // PM1/PM2/PM3 실측값을 생성한다(전 포인트 Spec 상하한 이내).
+      List<double> jitter(double scale) => List.generate(
+        n,
+        (i) =>
+            RtoProfileData.reference[i] +
+            (rngLocal.nextDouble() - 0.5) * scale,
+      );
+      final chart = ChartInputData(
+        title: 'CXMT ISSG #1호기 PM 간 RTO Matching_Pyro1~5번 Measured설정',
+        xValues: RtoProfileData.xValues,
+        series: {
+          'Reference': List<double?>.from(RtoProfileData.reference),
+          'PM1': jitter(0.5),
+          'PM2': jitter(0.6),
+          'PM3': jitter(0.5),
+        },
+        tolUpper: List<double?>.from(RtoProfileData.upperLimit),
+        tolLower: List<double?>.from(RtoProfileData.lowerLimit),
+      );
+      final dataUrl = await ChartImageGenerator.generateDataUrl(chart);
+      row.referenceImageUrls = [dataUrl];
+      row.chartDataJson = jsonEncode(chart.toJson());
     }
   }
 

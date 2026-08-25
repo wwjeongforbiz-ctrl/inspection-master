@@ -14,6 +14,7 @@ import '../widgets/handwriting_pad.dart';
 import '../widgets/reference_image_thumb.dart';
 import '../services/digital_ink_service.dart';
 import '../services/chart_image_generator.dart';
+import '../data/rto_profile_data.dart';
 
 class ItemDetailScreen extends StatefulWidget {
   final String sessionId;
@@ -1536,15 +1537,24 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   // 행별 NG 사유/상세/사진 패널 (한 화면에 NG 행이 여러 개일 수 있으므로 해당 NG 행
   // 바로 아래에 인라인으로 표시한다 — 선택 즉시 사유 입력이 가능하도록)
-  // 사진(원본 그래프)을 보고 X축 포인트별 Reference/PM1/PM2/PM3 실측값을
-  // 입력받아, 그 값으로부터 원본과 유사한 스타일의 그래프를 앱이 직접 그려서
-  // PNG 이미지로 만든 뒤 row.referenceImageUrls에 저장한다(사진 대신 이미지).
+  // 엑셀 그래프처럼 X축(49개 포인트)/Reference/상한/하한은 항상 고정값을
+  // 사용하고, 검사할 때마다 달라지는 PM1/PM2/PM3 값만 엑셀에서 3열을 그대로
+  // 복사하여 붙여넣으면(탭 또는 줄바꿈 구분) 자동으로 파싱되어, 원본과 동일한
+  // 스타일의 그래프 이미지를 앱이 직접 그려서 row.referenceImageUrls에 저장한다
+  // (사진을 그대로 첨부하는 대신, 값으로부터 재생성된 이미지).
   Future<void> _openGraphInputDialog(TableRowResult row) async {
-    const defaultX = [
-      -150.0, -125.0, -100.0, -75.0, -50.0, -25.0, 0.0,
-      25.0, 50.0, 75.0, 100.0, 125.0, 150.0,
-    ];
-    const seriesNames = ['Reference', 'PM1', 'PM2', 'PM3'];
+    ChartInputData newChart() => ChartInputData(
+      title: 'CXMT ISSG #1호기 PM 간 RTO Matching_Pyro1~5번 Measured설정',
+      xValues: RtoProfileData.xValues,
+      series: {
+        'Reference': List<double?>.from(RtoProfileData.reference),
+        'PM1': List<double?>.filled(RtoProfileData.pointCount, null),
+        'PM2': List<double?>.filled(RtoProfileData.pointCount, null),
+        'PM3': List<double?>.filled(RtoProfileData.pointCount, null),
+      },
+      tolUpper: List<double?>.from(RtoProfileData.upperLimit),
+      tolLower: List<double?>.from(RtoProfileData.lowerLimit),
+    );
 
     ChartInputData chart;
     if (row.chartDataJson != null) {
@@ -1552,121 +1562,170 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         chart = ChartInputData.fromJson(
           Map<dynamic, dynamic>.from(jsonDecode(row.chartDataJson!) as Map),
         );
+        // 포인트 개수가 다르면(구버전 데이터 등) 새 고정 데이터로 초기화
+        if (chart.xValues.length != RtoProfileData.pointCount) {
+          chart = newChart();
+        }
       } catch (_) {
-        chart = ChartInputData(
-          title: 'CXMT ISSG #1호기 PM 간 RTO Matching',
-          xValues: defaultX,
-          series: {for (final s in seriesNames) s: List<double?>.filled(defaultX.length, null)},
-        );
+        chart = newChart();
       }
     } else {
-      chart = ChartInputData(
-        title: 'CXMT ISSG #1호기 PM 간 RTO Matching',
-        xValues: defaultX,
-        series: {for (final s in seriesNames) s: List<double?>.filled(defaultX.length, null)},
-      );
+      chart = newChart();
     }
 
-    final ctrls = <String, List<TextEditingController>>{
-      for (final s in chart.series.keys)
-        s: chart.series[s]!.map((v) => TextEditingController(text: v?.toString() ?? '')).toList(),
-    };
+    final pasteCtrl = TextEditingController();
+    String? errorMsg;
+
+    List<String> pm1 =
+        (chart.series['PM1'] ?? []).map((v) => v?.toString() ?? '').toList();
+    List<String> pm2 =
+        (chart.series['PM2'] ?? []).map((v) => v?.toString() ?? '').toList();
+    List<String> pm3 =
+        (chart.series['PM3'] ?? []).map((v) => v?.toString() ?? '').toList();
 
     bool saving = false;
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDlgState) => AlertDialog(
-          title: const Text('그래프 값 입력 (사진 보고 숫자 입력)'),
-          content: SizedBox(
-            width: 520,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '원본 사진의 각 X축 지점(mm) 값을 읽어 아래 칸에 입력하세요. '
-                    '입력한 값으로 동일한 스타일의 그래프 이미지를 자동으로 만들어줍니다.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                  const SizedBox(height: 10),
-                  ...List.generate(chart.xValues.length, (xi) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 50,
-                            child: Text(
-                              '${chart.xValues[xi].toStringAsFixed(0)}mm',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          ...chart.series.keys.map((s) {
-                            return Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 3),
-                                child: TextField(
-                                  controller: ctrls[s]![xi],
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  decoration: InputDecoration(
-                                    isDense: true,
-                                    labelText: s,
-                                    labelStyle: const TextStyle(fontSize: 10),
-                                  ),
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                              ),
-                            );
-                          }),
-                        ],
+        builder: (ctx, setDlgState) {
+          void applyPaste(String text) {
+            // 엑셀에서 복사한 PM1/PM2/PM3 3열을 붙여넣기: 행은 줄바꿈,
+            // 열은 탭(또는 콤마/공백 여러 개)으로 구분된다고 가정한다.
+            final lines = text
+                .split(RegExp(r'\r?\n'))
+                .map((l) => l.trim())
+                .where((l) => l.isNotEmpty)
+                .toList();
+            if (lines.isEmpty) {
+              setDlgState(() => errorMsg = '붙여넣은 데이터가 비어있습니다.');
+              return;
+            }
+            final rows = lines
+                .map((l) => l.split(RegExp(r'\t|,|\s{2,}')).map((e) => e.trim()).toList())
+                .toList();
+            final n = RtoProfileData.pointCount;
+            if (rows.length != n) {
+              setDlgState(() {
+                errorMsg =
+                    '입력한 행 수(${rows.length})가 X축 포인트 수($n)와 다릅니다. '
+                    '엑셀에서 X축 -147~147 전체 구간(PM1/PM2/PM3 3열)을 그대로 복사해서 붙여넣어주세요.';
+              });
+              return;
+            }
+            if (rows.any((r) => r.length < 3)) {
+              setDlgState(() {
+                errorMsg = '각 행에 PM1/PM2/PM3 3개 값이 모두 필요합니다. 엑셀에서 3개 열을 함께 복사해주세요.';
+              });
+              return;
+            }
+            final newPm1 = <String>[];
+            final newPm2 = <String>[];
+            final newPm3 = <String>[];
+            for (final r in rows) {
+              newPm1.add(r[0]);
+              newPm2.add(r[1]);
+              newPm3.add(r[2]);
+            }
+            setDlgState(() {
+              pm1 = newPm1;
+              pm2 = newPm2;
+              pm3 = newPm3;
+              errorMsg = null;
+            });
+          }
+
+          return AlertDialog(
+            title: const Text('RTO Profile 그래프 값 입력'),
+            content: SizedBox(
+              width: 560,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'X축(${RtoProfileData.pointCount}개 포인트, -147~147mm)·Reference·상한/하한은 '
+                      '고정값으로 이미 반영되어 있습니다. 엑셀에서 PM1/PM2/PM3 3개 열'
+                      '(${RtoProfileData.pointCount}행)을 그대로 복사(Ctrl+C)한 뒤, 아래 칸에 붙여넣으세요(Ctrl+V).',
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: pasteCtrl,
+                      maxLines: 6,
+                      style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                        hintText: '여기에 엑셀 PM1\\tPM2\\tPM3 3열 데이터를 붙여넣으세요',
                       ),
-                    );
-                  }),
-                ],
+                      onChanged: applyPaste,
+                    ),
+                    if (errorMsg != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        errorMsg!,
+                        style: const TextStyle(fontSize: 12, color: Colors.red),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    if (pm1.any((e) => e.isNotEmpty)) ...[
+                      const Text(
+                        '인식된 값 미리보기 (앞 5개)',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 4),
+                      ...List.generate(
+                        pm1.length < 5 ? pm1.length : 5,
+                        (i) => Text(
+                          '${RtoProfileData.xValues[i].toStringAsFixed(0)}mm : '
+                          'PM1=${pm1[i]}  PM2=${pm2[i]}  PM3=${pm3[i]}',
+                          style: const TextStyle(fontSize: 11, color: Colors.black87),
+                        ),
+                      ),
+                      if (pm1.length > 5)
+                        Text(
+                          '... 외 ${pm1.length - 5}개 행',
+                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                        ),
+                    ],
+                  ],
+                ),
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('취소'),
-            ),
-            ElevatedButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      setDlgState(() => saving = true);
-                      for (final s in chart.series.keys) {
-                        for (var i = 0; i < ctrls[s]!.length; i++) {
-                          final t = ctrls[s]![i].text.trim();
-                          chart.series[s]![i] = t.isEmpty ? null : double.tryParse(t);
-                        }
-                      }
-                      final dataUrl = await ChartImageGenerator.generateDataUrl(chart);
-                      row.referenceImageUrls = [dataUrl];
-                      row.chartDataJson = jsonEncode(chart.toJson());
-                      await _save();
-                      if (ctx.mounted) Navigator.pop(ctx);
-                    },
-              child: saving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Text('그래프 생성'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('취소'),
+              ),
+              ElevatedButton(
+                onPressed: saving || !pm1.any((e) => e.isNotEmpty)
+                    ? null
+                    : () async {
+                        setDlgState(() => saving = true);
+                        chart.series['PM1'] = pm1.map(double.tryParse).toList();
+                        chart.series['PM2'] = pm2.map(double.tryParse).toList();
+                        chart.series['PM3'] = pm3.map(double.tryParse).toList();
+                        final dataUrl = await ChartImageGenerator.generateDataUrl(chart);
+                        row.referenceImageUrls = [dataUrl];
+                        row.chartDataJson = jsonEncode(chart.toJson());
+                        await _save();
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      },
+                child: saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text('그래프 생성'),
+              ),
+            ],
+          );
+        },
       ),
     );
-    for (final list in ctrls.values) {
-      for (final c in list) {
-        c.dispose();
-      }
-    }
+    pasteCtrl.dispose();
     if (mounted) setState(() {});
   }
 

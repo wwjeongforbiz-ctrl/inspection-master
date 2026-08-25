@@ -121,7 +121,7 @@ class AdminHomeScreen extends StatelessWidget {
     );
   }
 
-  void _createDemoSession(BuildContext context) {
+  Future<void> _createDemoSession(BuildContext context) async {
     final data = context.read<DataService>();
 
     final customer = data.customerById('cust_cxmt');
@@ -153,10 +153,11 @@ class AdminHomeScreen extends StatelessWidget {
       inspectorName: '데모 검사자',
     );
 
-    DemoSeed.fillFullDemo(session);
+    await DemoSeed.fillFullDemo(session);
     session.completedAt = DateTime.now();
-    data.updateSession(session);
+    await data.updateSession(session);
 
+    if (!context.mounted) return;
     Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => ChecklistScreen(sessionId: session.id)));
