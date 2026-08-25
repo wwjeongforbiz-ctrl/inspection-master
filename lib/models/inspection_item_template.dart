@@ -142,6 +142,7 @@ class MeasurementTabTemplate {
   final double specMax;
   final String unit; // mm, rpm 등
   final String specLabel; // 화면 표시용 (예: "Spec : 15.8mm(0/-0.05)")
+  final String? referenceImageUrl; // 항상 표시되는 고정 참고 사진 (원본 CMM 측정결과지 등, 관리자 수정 가능)
 
   MeasurementTabTemplate({
     required this.tabName,
@@ -150,6 +151,7 @@ class MeasurementTabTemplate {
     required this.specMax,
     this.unit = 'mm',
     this.specLabel = '',
+    this.referenceImageUrl,
   });
 
   Map<String, dynamic> toJson() => {
@@ -159,6 +161,7 @@ class MeasurementTabTemplate {
     'specMax': specMax,
     'unit': unit,
     'specLabel': specLabel,
+    'referenceImageUrl': referenceImageUrl,
   };
 
   factory MeasurementTabTemplate.fromJson(Map<dynamic, dynamic> j) =>
@@ -169,6 +172,7 @@ class MeasurementTabTemplate {
         specMax: (j['specMax'] as num).toDouble(),
         unit: j['unit'] as String? ?? 'mm',
         specLabel: j['specLabel'] as String? ?? '',
+        referenceImageUrl: j['referenceImageUrl'] as String?,
       );
 }
 
