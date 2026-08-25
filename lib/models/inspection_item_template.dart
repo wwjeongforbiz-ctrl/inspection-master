@@ -38,6 +38,11 @@ class TableRowTemplate {
   final List<double?>? cellSpecMax; // 컬럼별 개별 상한 (미지정 시 specMax 사용)
   final List<String> photoSlotLabels; // 행 전용 사진 슬롯 라벨 (예: PM1 Pre/Post)
   final List<String> referenceImageUrls; // 항상 표시되는 고정 참고 사진 (관리자 수정 가능)
+  // true면 이 행에 "그래프 데이터 입력" 기능이 표시된다(예: RTO Profile).
+  // 사용자가 원본 그래프(사진)를 보고 X축 포인트별 실측값을 입력하면, 앱이
+  // 동일한 스타일의 그래프를 직접 그려서 이미지로 만들어 referenceImageUrls에
+  // 저장한다(원본 사진을 그대로 첨부하는 대신, 값으로부터 재생성된 이미지).
+  final bool graphInput;
 
   TableRowTemplate({
     required this.label,
@@ -57,6 +62,7 @@ class TableRowTemplate {
     this.cellSpecMax,
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
+    this.graphInput = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -77,6 +83,7 @@ class TableRowTemplate {
     'cellSpecMax': cellSpecMax,
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
+    'graphInput': graphInput,
   };
 
   factory TableRowTemplate.fromJson(
@@ -107,6 +114,7 @@ class TableRowTemplate {
     referenceImageUrls:
         (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
         const [],
+    graphInput: j['graphInput'] as bool? ?? false,
   );
 }
 

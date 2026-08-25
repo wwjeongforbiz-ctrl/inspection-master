@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +15,43 @@ import 'complete_screen.dart';
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
 
+  Future<void> _importSessionFromFile(BuildContext context) async {
+    final data = context.read<DataService>();
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.single;
+      final bytes = file.bytes;
+      if (bytes == null) {
+        throw Exception('파일 내용을 읽을 수 없습니다.');
+      }
+      final jsonStr = utf8.decode(bytes);
+      final map = Map<dynamic, dynamic>.from(
+        jsonDecode(jsonStr) as Map,
+      );
+      final session = await data.importSession(map);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '가져오기 완료: ${session.customerName} · ${session.groupName}',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('가져오기 실패: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
@@ -19,7 +59,16 @@ class HistoryScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('검사 이력')),
+      appBar: AppBar(
+        title: const Text('검사 이력'),
+        actions: [
+          IconButton(
+            tooltip: '다른 기기에서 검사한 파일 가져오기 (JSON)',
+            icon: const Icon(Icons.file_open),
+            onPressed: () => _importSessionFromFile(context),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: sessions.isEmpty
             ? Center(
@@ -153,6 +202,26 @@ class HistoryScreen extends StatelessWidget {
                     },
                   ),
                 ],
+                IconButton(
+                  tooltip: '다른 컴퓨터로 옮기기 (JSON 내보내기)',
+                  icon: const Icon(
+                    Icons.ios_share,
+                    color: AppColors.primary,
+                  ),
+                  onPressed: () async {
+                    try {
+                      await DocumentExportService.exportAndShareSessionJson(
+                        s,
+                      );
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('JSON 내보내기 실패: $e')),
+                        );
+                      }
+                    }
+                  },
+                ),
                 IconButton(
                   tooltip: '삭제',
                   icon: const Icon(Icons.delete_outline, color: Colors.grey),

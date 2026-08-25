@@ -287,6 +287,7 @@ class DataService extends ChangeNotifier {
                     cellSpecMax: r.cellSpecMax,
                     photoSlotLabels: r.photoSlotLabels,
                     referenceImageUrls: r.referenceImageUrls,
+                    graphInput: r.graphInput,
                     cells: List.generate(
                       r.merged ? 1 : t.tableColumns.length,
                       (_) => TableCellResult(),
@@ -330,6 +331,39 @@ class DataService extends ChangeNotifier {
   Future<void> updateSession(InspectionSession session) async {
     await _saveSession(session);
     notifyListeners();
+  }
+
+  /// 다른 기기(휴대폰/태블릿)에서 내보낸 검사 결과 JSON을 가져와 로컬에 병합한다.
+  /// 동일 id의 세션이 이미 있으면 새 id를 부여해 복제 세션으로 추가한다.
+  Future<InspectionSession> importSession(
+    Map<dynamic, dynamic> json, {
+    bool asNewCopy = false,
+  }) async {
+    var session = InspectionSession.fromJson(json);
+    final exists = sessions.any((s) => s.id == session.id);
+    if (asNewCopy || exists) {
+      session = InspectionSession(
+        id: newId(),
+        customerId: session.customerId,
+        customerName: session.customerName,
+        siteId: session.siteId,
+        siteName: session.siteName,
+        groupId: session.groupId,
+        groupName: session.groupName,
+        equipUnitId: session.equipUnitId,
+        equipSerial: session.equipSerial,
+        templateSetId: session.templateSetId,
+        inspectorName: session.inspectorName,
+        startedAt: session.startedAt,
+        completedAt: session.completedAt,
+        items: session.items,
+        partLabel: session.partLabel,
+      );
+    }
+    sessions.insert(0, session);
+    await _saveSession(session);
+    notifyListeners();
+    return session;
   }
 
   Future<void> deleteSession(String id) async {

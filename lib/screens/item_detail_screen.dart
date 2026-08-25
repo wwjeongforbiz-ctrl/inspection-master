@@ -13,6 +13,7 @@ import '../widgets/measurement_diagram.dart';
 import '../widgets/handwriting_pad.dart';
 import '../widgets/reference_image_thumb.dart';
 import '../services/digital_ink_service.dart';
+import '../services/chart_image_generator.dart';
 
 class ItemDetailScreen extends StatefulWidget {
   final String sessionId;
@@ -1386,6 +1387,22 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
         ),
         if (row.referenceImageUrls.isNotEmpty) _rowReferenceImages(row),
+        if (row.graphInput)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => _openGraphInputDialog(row),
+                icon: const Icon(Icons.show_chart, size: 18),
+                label: Text(
+                  row.chartDataJson == null
+                      ? '사진 보고 그래프 값 입력하기'
+                      : '그래프 값 다시 입력/수정',
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1519,6 +1536,140 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   // 행별 NG 사유/상세/사진 패널 (한 화면에 NG 행이 여러 개일 수 있으므로 해당 NG 행
   // 바로 아래에 인라인으로 표시한다 — 선택 즉시 사유 입력이 가능하도록)
+  // 사진(원본 그래프)을 보고 X축 포인트별 Reference/PM1/PM2/PM3 실측값을
+  // 입력받아, 그 값으로부터 원본과 유사한 스타일의 그래프를 앱이 직접 그려서
+  // PNG 이미지로 만든 뒤 row.referenceImageUrls에 저장한다(사진 대신 이미지).
+  Future<void> _openGraphInputDialog(TableRowResult row) async {
+    const defaultX = [
+      -150.0, -125.0, -100.0, -75.0, -50.0, -25.0, 0.0,
+      25.0, 50.0, 75.0, 100.0, 125.0, 150.0,
+    ];
+    const seriesNames = ['Reference', 'PM1', 'PM2', 'PM3'];
+
+    ChartInputData chart;
+    if (row.chartDataJson != null) {
+      try {
+        chart = ChartInputData.fromJson(
+          Map<dynamic, dynamic>.from(jsonDecode(row.chartDataJson!) as Map),
+        );
+      } catch (_) {
+        chart = ChartInputData(
+          title: 'CXMT ISSG #1호기 PM 간 RTO Matching',
+          xValues: defaultX,
+          series: {for (final s in seriesNames) s: List<double?>.filled(defaultX.length, null)},
+        );
+      }
+    } else {
+      chart = ChartInputData(
+        title: 'CXMT ISSG #1호기 PM 간 RTO Matching',
+        xValues: defaultX,
+        series: {for (final s in seriesNames) s: List<double?>.filled(defaultX.length, null)},
+      );
+    }
+
+    final ctrls = <String, List<TextEditingController>>{
+      for (final s in chart.series.keys)
+        s: chart.series[s]!.map((v) => TextEditingController(text: v?.toString() ?? '')).toList(),
+    };
+
+    bool saving = false;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: const Text('그래프 값 입력 (사진 보고 숫자 입력)'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '원본 사진의 각 X축 지점(mm) 값을 읽어 아래 칸에 입력하세요. '
+                    '입력한 값으로 동일한 스타일의 그래프 이미지를 자동으로 만들어줍니다.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 10),
+                  ...List.generate(chart.xValues.length, (xi) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 50,
+                            child: Text(
+                              '${chart.xValues[xi].toStringAsFixed(0)}mm',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          ...chart.series.keys.map((s) {
+                            return Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 3),
+                                child: TextField(
+                                  controller: ctrls[s]![xi],
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    labelText: s,
+                                    labelStyle: const TextStyle(fontSize: 10),
+                                  ),
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('취소'),
+            ),
+            ElevatedButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      setDlgState(() => saving = true);
+                      for (final s in chart.series.keys) {
+                        for (var i = 0; i < ctrls[s]!.length; i++) {
+                          final t = ctrls[s]![i].text.trim();
+                          chart.series[s]![i] = t.isEmpty ? null : double.tryParse(t);
+                        }
+                      }
+                      final dataUrl = await ChartImageGenerator.generateDataUrl(chart);
+                      row.referenceImageUrls = [dataUrl];
+                      row.chartDataJson = jsonEncode(chart.toJson());
+                      await _save();
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+              child: saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text('그래프 생성'),
+            ),
+          ],
+        ),
+      ),
+    );
+    for (final list in ctrls.values) {
+      for (final c in list) {
+        c.dispose();
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
   Widget _rowNgPanel(TableRowResult row) {
     final reasons = _ngReasonOptions();
     return Container(

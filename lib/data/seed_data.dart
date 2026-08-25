@@ -1872,6 +1872,7 @@ class SeedData {
             referenceImageUrls: const [
               'assets/reference/rto_matching_chart.jpg',
             ],
+            graphInput: true,
           ),
         ],
       ),

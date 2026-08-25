@@ -131,6 +131,8 @@ class TableRowResult {
   List<PhotoSlotResult> photoSlots;
   List<String> photoSlotLabels; // 템플릿에서 복사된 슬롯 라벨 목록
   List<String> referenceImageUrls; // 항상 표시되는 고정 참고 사진 (템플릿에서 복사)
+  bool graphInput; // true면 "그래프 데이터 입력" 기능 표시 (예: RTO Profile)
+  String? chartDataJson; // graphInput 행에 입력된 숫자 데이터(재수정용, ChartInputData.toJson())
 
   TableRowResult({
     required this.label,
@@ -154,6 +156,8 @@ class TableRowResult {
     this.photoSlots = const [],
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
+    this.graphInput = false,
+    this.chartDataJson,
   });
 
   double? _minFor(int ci) => specMinFor(ci);
@@ -219,6 +223,8 @@ class TableRowResult {
     'photoSlots': photoSlots.map((e) => e.toJson()).toList(),
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
+    'graphInput': graphInput,
+    'chartDataJson': chartDataJson,
   };
 
   factory TableRowResult.fromJson(Map<dynamic, dynamic> j) => TableRowResult(
@@ -267,6 +273,8 @@ class TableRowResult {
     referenceImageUrls:
         (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
         [],
+    graphInput: j['graphInput'] as bool? ?? false,
+    chartDataJson: j['chartDataJson'] as String?,
   );
 }
 

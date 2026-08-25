@@ -956,4 +956,26 @@ class DocumentExportService {
     final xFile = XFile.fromData(bytes, name: fileName, mimeType: mimeType);
     await Share.shareXFiles([xFile], text: fileName);
   }
+
+  // ======================= JSON (기기 간 이관용) =======================
+  /// 검사 세션 전체(고객사/설비/모든 검사 항목/사진 포함)를 하나의 JSON 파일로
+  /// 직렬화한다. 휴대폰/태블릿에서 이 파일을 컴퓨터로 옮긴 뒤 "가져오기"로
+  /// 열면 원래 데이터가 그대로 복원된다(고객사/설비명 등이 JSON 안에 함께
+  /// 저장되어 있어, 받는 쪽 기기에 동일한 마스터 데이터가 없어도 정상 동작).
+  static Uint8List buildSessionJsonBytes(InspectionSession session) {
+    final jsonStr = jsonEncode(session.toJson());
+    return Uint8List.fromList(utf8.encode(jsonStr));
+  }
+
+  static Future<void> exportAndShareSessionJson(InspectionSession session) async {
+    final bytes = buildSessionJsonBytes(session);
+    final fileName = '${_fileBaseName(session)}.json';
+    const mimeType = 'application/json';
+    if (kIsWeb) {
+      downloadBytesAsFile(bytes, fileName, mimeType);
+      return;
+    }
+    final xFile = XFile.fromData(bytes, name: fileName, mimeType: mimeType);
+    await Share.shareXFiles([xFile], text: fileName);
+  }
 }
