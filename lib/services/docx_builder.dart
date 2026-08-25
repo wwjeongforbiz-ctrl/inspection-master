@@ -402,6 +402,26 @@ class DocxBuilder {
               )
               .join('   ');
           buf.write(_para(valuesText, size: 19));
+          // 탭별 고정 참고 사진 (원본 CMM 측정결과지 / RTO Chart 등, 화면에도
+          // 항상 표시되는 참고 사진을 문서에도 동일하게 삽입. 그래프/표 판독이
+          // 가능하도록 크게 삽입한다.)
+          final refUrl = tab.referenceImageUrl;
+          if (refUrl != null) {
+            final bytes = referenceImages[refUrl];
+            if (bytes != null) {
+              buf.write(
+                _para(
+                  '[${tab.tabName}] 참고 사진 (원본 문서)',
+                  size: 18,
+                  color: '666666',
+                ),
+              );
+              final imgRef = _registerImageBytes(images, bytes);
+              buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+              buf.write(_drawingXml(imgRef, 420, 420));
+              buf.write('</w:p>');
+            }
+          }
         }
         break;
       case InspectionItemType.photoLog:

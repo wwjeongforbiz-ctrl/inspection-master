@@ -808,6 +808,23 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
           ),
         ),
+        if (tab.referenceImageUrl != null) ...[
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '[${tab.tabName}] 참고 사진 (원본 문서, 눌러서 확대)',
+                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                ),
+                const SizedBox(height: 6),
+                referenceImageThumb(tab.referenceImageUrl!, size: 140),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         Row(
           children: [

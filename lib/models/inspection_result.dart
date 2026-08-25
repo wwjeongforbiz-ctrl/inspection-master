@@ -279,6 +279,7 @@ class MeasurementTabResult {
   String unit;
   String specLabel;
   String? screenshotBase64; // 측정 결과 스크린샷 (OCR 자동 인식용)
+  String? referenceImageUrl; // 항상 표시되는 고정 참고 사진 (템플릿에서 복사, 관리자 수정 가능)
 
   MeasurementTabResult({
     required this.tabName,
@@ -288,6 +289,7 @@ class MeasurementTabResult {
     this.unit = 'mm',
     this.specLabel = '',
     this.screenshotBase64,
+    this.referenceImageUrl,
   });
 
   bool get isPass {
@@ -312,6 +314,7 @@ class MeasurementTabResult {
     'unit': unit,
     'specLabel': specLabel,
     'screenshotBase64': screenshotBase64,
+    'referenceImageUrl': referenceImageUrl,
   };
 
   factory MeasurementTabResult.fromJson(Map<dynamic, dynamic> j) =>
@@ -325,6 +328,7 @@ class MeasurementTabResult {
         unit: j['unit'] as String? ?? 'mm',
         specLabel: j['specLabel'] as String? ?? '',
         screenshotBase64: j['screenshotBase64'] as String?,
+        referenceImageUrl: j['referenceImageUrl'] as String?,
       );
 }
 

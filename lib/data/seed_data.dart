@@ -850,6 +850,7 @@ class SeedData {
             specMin: 15.75,
             specMax: 15.80,
             specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
+            referenceImageUrl: 'assets/reference/heater_block_pm1.jpg',
           ),
           MeasurementTabTemplate(
             tabName: 'PM2',
@@ -857,6 +858,7 @@ class SeedData {
             specMin: 15.75,
             specMax: 15.80,
             specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
+            referenceImageUrl: 'assets/reference/heater_block_pm2.jpg',
           ),
           MeasurementTabTemplate(
             tabName: 'PM3',
@@ -864,6 +866,7 @@ class SeedData {
             specMin: 15.75,
             specMax: 15.80,
             specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
+            referenceImageUrl: 'assets/reference/heater_block_pm3.jpg',
           ),
         ],
       ),
@@ -881,6 +884,7 @@ class SeedData {
             specMin: 14.95,
             specMax: 15.00,
             specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
+            referenceImageUrl: 'assets/reference/clampring_pm1.jpg',
           ),
           MeasurementTabTemplate(
             tabName: 'PM2',
@@ -888,6 +892,7 @@ class SeedData {
             specMin: 14.95,
             specMax: 15.00,
             specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
+            referenceImageUrl: 'assets/reference/clampring_pm2.jpg',
           ),
           MeasurementTabTemplate(
             tabName: 'PM3',
@@ -895,6 +900,7 @@ class SeedData {
             specMin: 14.95,
             specMax: 15.00,
             specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
+            referenceImageUrl: 'assets/reference/clampring_pm3.jpg',
           ),
         ],
       ),
@@ -1859,8 +1865,15 @@ class SeedData {
             'CXMT ISSG#1호기 PM간 RTO Matching_Pyro1~5번 Measured 설정 (그래프 참조). '
             'Reference/PM1/PM2/PM3 Thickness(Å) vs Position(mm, -150~150)',
         columns: const ['결과'],
-        rows: [_okRow('RTO Profile 확인', '그래프 참조')],
-        photos: const ['RTO Matching Chart'],
+        rows: [
+          TableRowTemplate(
+            label: 'RTO Profile 확인',
+            specText: '그래프 참조',
+            referenceImageUrls: const [
+              'assets/reference/rto_matching_chart.jpg',
+            ],
+          ),
+        ],
       ),
       _tableItem(
         id: 'rtp_4_4_edge_ring_seasoning',

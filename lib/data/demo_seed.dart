@@ -34,6 +34,9 @@ class DemoSeed {
       'rtp_2_7_pcw_gn2': _fillPcwGn2,
       'rtp_2_22_tm_robot_sn': _fillTmRobotSn,
       'rtp_2_23_loadport': _fillLoadPort,
+      'rtp_4_1_cold_cycle': _fillColdCycleTest,
+      'rtp_4_2_hot_cycle': _fillHotCycleTest,
+      'rtp_4_3_rto_profile': _fillRtoProfile,
     };
 
     for (final item in session.items) {
@@ -130,22 +133,28 @@ class DemoSeed {
 
   static void _fillHeaterBlock(InspectionItemResult item) {
     // 1.8 Heater Block 가공 측정 (12점, Spec 15.75~15.80mm) - 실제 CMM 측정
-    // 결과지(참조 이미지, V2205)의 12개 포인트 실측값을 그대로 반영.
-    // PM1은 실측 원본값, PM2/PM3는 동일 계열에 미세 편차를 준 재측정 값.
+    // 결과지(원본 문서 p.13, PM1/PM2/PM3 각 CMM 측정결과지)의 12개 포인트
+    // 실측값을 그대로 반영 (원본 데이터와 100% 동일).
     const pm1Values = [
       15.760, 15.765, 15.759, 15.750, 15.755, 15.768,
       15.759, 15.756, 15.754, 15.757, 15.759, 15.756,
     ];
+    const pm2Values = [
+      15.790, 15.782, 15.774, 15.775, 15.780, 15.783,
+      15.784, 15.775, 15.765, 15.771, 15.775, 15.785,
+    ];
+    const pm3Values = [
+      15.782, 15.776, 15.771, 15.776, 15.785, 15.785,
+      15.776, 15.774, 15.768, 15.772, 15.782, 15.786,
+    ];
     for (final tab in item.measurementTabs) {
+      final values = tab.tabName == 'PM1'
+          ? pm1Values
+          : tab.tabName == 'PM2'
+          ? pm2Values
+          : pm3Values;
       for (var i = 0; i < tab.values.length; i++) {
-        double v;
-        if (tab.tabName == 'PM1' && i < pm1Values.length) {
-          v = pm1Values[i];
-        } else {
-          final base = pm1Values[i % pm1Values.length];
-          final jitter = ((i % 3) - 1) * 0.002;
-          v = base + jitter;
-        }
+        final v = i < values.length ? values[i] : values[i % values.length];
         tab.values[i] = double.parse(v.toStringAsFixed(3));
       }
     }
@@ -317,19 +326,99 @@ class DemoSeed {
   }
 
   static void _fillClampRingMeasurement(InspectionItemResult item) {
-    // Clamp Ring 8점 측정, PM2 포인트 5에서 규격 살짝 이탈 (NG 사례)
+    // 1.9 Clamp Ring 가공 측정 (12점, Spec 14.95~15.00mm) - 실제 CMM 측정
+    // 결과지(원본 문서 p.15, PM1=M2201-06/PM2=M2201-02/PM3=M2206-14)의
+    // 12개 포인트 실측값을 그대로 반영 (원본 데이터와 100% 동일, 전 포인트 PASS).
+    const pm1Values = [
+      14.975, 14.976, 14.975, 14.973, 14.977, 14.983,
+      14.983, 14.972, 14.978, 14.975, 14.974, 14.973,
+    ];
+    const pm2Values = [
+      14.967, 14.974, 14.975, 14.972, 14.971, 14.975,
+      14.977, 14.973, 14.976, 14.971, 14.973, 14.970,
+    ];
+    const pm3Values = [
+      14.979, 14.975, 14.978, 14.983, 14.980, 14.979,
+      14.980, 14.977, 14.978, 14.981, 14.979, 14.980,
+    ];
     for (final tab in item.measurementTabs) {
+      final values = tab.tabName == 'PM1'
+          ? pm1Values
+          : tab.tabName == 'PM2'
+          ? pm2Values
+          : pm3Values;
       for (var i = 0; i < tab.values.length; i++) {
-        final mid = (tab.specMin + tab.specMax) / 2;
-        double v = mid;
-        if (tab.tabName == 'PM2' && i == 4) {
-          v = tab.specMin - 0.03; // 하한 미달로 NG 유도
-        } else {
-          // 포인트별 미세 편차를 주어 실측처럼 보이게
-          final jitter = ((i % 3) - 1) * 0.01;
-          v = mid + jitter;
-        }
+        final v = i < values.length ? values[i] : values[i % values.length];
         tab.values[i] = double.parse(v.toStringAsFixed(3));
+      }
+    }
+  }
+
+  static void _fillColdCycleTest(InspectionItemResult item) {
+    // 4.1 Cold Cycle Test - 원본 문서(p.43) 그대로: Open loop Tune/Temp
+    // Profile Tune 모두 "미실시", Error 발생 무(원본 데이터와 100% 동일).
+    for (final row in item.tableRows) {
+      switch (row.label) {
+        case 'Recipe':
+          for (final c in row.cells) {
+            c.textValue = 'Cold';
+          }
+          break;
+        case 'Open loop Tune':
+        case 'Temp Profile Tune':
+          for (final c in row.cells) {
+            c.textValue = '미실시';
+          }
+          break;
+        case 'Error 발생 유무':
+          for (final c in row.cells) {
+            c.judge = JudgeResult.ok;
+          }
+          break;
+      }
+    }
+  }
+
+  static void _fillHotCycleTest(InspectionItemResult item) {
+    // 4.2 Hot Cycle Test - 원본 문서(p.43) PM1/PM2/PM3 실측값 그대로 반영
+    // (Recipe 1000℃30S, Heater Pressure/T3B Position PM별 실측치, Error 무).
+    const heaterPressure = [4.02, 3.91, 3.87]; // PM1/PM2/PM3, Spec 3~5Torr
+    const t3bPosition = [45.5, 43.9, 44.4]; // PM1/PM2/PM3, Spec 43~46%
+    for (final row in item.tableRows) {
+      switch (row.label) {
+        case 'Recipe':
+          for (final c in row.cells) {
+            c.textValue = '1000℃30S';
+          }
+          break;
+        case 'Heater Pressure(Soak : 3~5Torr)':
+          for (var ci = 0; ci < row.cells.length; ci++) {
+            final v = heaterPressure[ci % heaterPressure.length];
+            row.cells[ci].numberValue = v;
+            row.cells[ci].numberRawText = v.toString();
+          }
+          break;
+        case 'T3B Position(Soak : 43~46%)':
+          for (var ci = 0; ci < row.cells.length; ci++) {
+            final v = t3bPosition[ci % t3bPosition.length];
+            row.cells[ci].numberValue = v;
+            row.cells[ci].numberRawText = v.toString();
+          }
+          break;
+        case 'Error 발생 유무':
+          for (final c in row.cells) {
+            c.judge = JudgeResult.ok;
+          }
+          break;
+      }
+    }
+  }
+
+  static void _fillRtoProfile(InspectionItemResult item) {
+    // 4.3 RTO Profile - CXMT ISSG#1호기 RTO Matching Chart 참조 사진 첨부 확인.
+    for (final row in item.tableRows) {
+      for (final c in row.cells) {
+        c.judge = JudgeResult.ok;
       }
     }
   }

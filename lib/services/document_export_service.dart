@@ -49,6 +49,10 @@ class DocumentExportService {
       for (final item in session.items)
         if (itemTypeFromStr(item.typeStr) == InspectionItemType.dataTable)
           for (final row in item.tableRows) ...row.referenceImageUrls,
+      for (final item in session.items)
+        if (itemTypeFromStr(item.typeStr) == InspectionItemType.measurement)
+          for (final tab in item.measurementTabs)
+            if (tab.referenceImageUrl != null) tab.referenceImageUrl!,
     };
     final referenceImages = await ReferenceImageLoader.loadAll(
       referenceImageUrls,
@@ -423,6 +427,40 @@ class DocumentExportService {
                 }).toList(),
               ),
             );
+            // 탭별 고정 참고 사진 (원본 CMM 측정결과지 / RTO Chart 등, 화면에도
+            // 항상 표시되는 참고 사진을 문서에도 동일하게 삽입. 그래프/표 판독이
+            // 가능하도록 페이지 폭에 가깝게 크게 삽입한다.)
+            final refUrl = tab.referenceImageUrl;
+            if (refUrl != null) {
+              final bytes = referenceImages[refUrl];
+              if (bytes != null) {
+                widgets.add(pw.SizedBox(height: 6));
+                widgets.add(
+                  pw.Text(
+                    '[${tab.tabName}] 참고 사진 (원본 문서)',
+                    style: pw.TextStyle(
+                      font: fontData,
+                      fontSize: 9,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                );
+                widgets.add(pw.SizedBox(height: 3));
+                widgets.add(
+                  pw.Container(
+                    width: double.infinity,
+                    height: 300,
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(color: PdfColors.grey400),
+                    ),
+                    child: pw.Image(
+                      pw.MemoryImage(bytes),
+                      fit: pw.BoxFit.contain,
+                    ),
+                  ),
+                );
+              }
+            }
           }
           break;
         case InspectionItemType.photoLog:
@@ -883,6 +921,10 @@ class DocumentExportService {
       for (final item in session.items)
         if (itemTypeFromStr(item.typeStr) == InspectionItemType.dataTable)
           for (final row in item.tableRows) ...row.referenceImageUrls,
+      for (final item in session.items)
+        if (itemTypeFromStr(item.typeStr) == InspectionItemType.measurement)
+          for (final tab in item.measurementTabs)
+            if (tab.referenceImageUrl != null) tab.referenceImageUrl!,
     };
     final referenceImages = await ReferenceImageLoader.loadAll(
       referenceImageUrls,

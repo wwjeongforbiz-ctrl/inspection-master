@@ -260,6 +260,7 @@ class DataService extends ChangeNotifier {
                     specMax: m.specMax,
                     unit: m.unit,
                     specLabel: m.specLabel,
+                    referenceImageUrl: m.referenceImageUrl,
                   ),
                 )
                 .toList(),

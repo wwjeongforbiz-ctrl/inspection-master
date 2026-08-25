@@ -431,6 +431,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                                 specMax: e.value.specMax,
                                 unit: e.value.unit,
                                 specLabel: e.value.specLabel,
+                                referenceImageUrl: e.value.referenceImageUrl,
                               ),
                         ),
                       ),
@@ -465,6 +466,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                                 specMax: e.value.specMax,
                                 unit: e.value.unit,
                                 specLabel: e.value.specLabel,
+                                referenceImageUrl: e.value.referenceImageUrl,
                               ),
                         ),
                       ),
@@ -488,6 +490,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                                 specMax: e.value.specMax,
                                 unit: e.value.unit,
                                 specLabel: e.value.specLabel,
+                                referenceImageUrl: e.value.referenceImageUrl,
                               ),
                         ),
                       ),
@@ -511,6 +514,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                                 specMax: double.tryParse(v) ?? e.value.specMax,
                                 unit: e.value.unit,
                                 specLabel: e.value.specLabel,
+                                referenceImageUrl: e.value.referenceImageUrl,
                               ),
                         ),
                       ),
@@ -533,6 +537,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                                 specMax: e.value.specMax,
                                 unit: v,
                                 specLabel: e.value.specLabel,
+                                referenceImageUrl: e.value.referenceImageUrl,
                               ),
                         ),
                       ),
@@ -554,11 +559,14 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                                 specMax: e.value.specMax,
                                 unit: e.value.unit,
                                 specLabel: v,
+                                referenceImageUrl: e.value.referenceImageUrl,
                               ),
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  _measurementTabReferenceImageEditor(e.key, e.value),
                 ],
               ),
             ),
@@ -581,6 +589,113 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         ),
       ],
     );
+  }
+
+  Widget _measurementTabReferenceImageEditor(
+    int tabIndex,
+    MeasurementTabTemplate tab,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '고정 참고 사진 (측정 결과지 등, 항상 화면에 표시됨)',
+          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+        ),
+        const SizedBox(height: 6),
+        if (tab.referenceImageUrl != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: referenceImageThumb(
+              tab.referenceImageUrl!,
+              size: 100,
+              onRemove: () => setState(() {
+                _tabs[tabIndex] = _copyTabWithRef(tab, null);
+              }),
+            ),
+          ),
+        Row(
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => _pickMeasurementTabReferenceImage(tabIndex, tab),
+              icon: const Icon(Icons.upload_file, size: 18),
+              label: const Text('사진 업로드'),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                decoration: const InputDecoration(
+                  isDense: true,
+                  hintText: '또는 이미지 URL 입력 후 Enter',
+                ),
+                onSubmitted: (v) {
+                  if (v.trim().isEmpty) return;
+                  setState(() {
+                    _tabs[tabIndex] = _copyTabWithRef(tab, v.trim());
+                  });
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  MeasurementTabTemplate _copyTabWithRef(
+    MeasurementTabTemplate tab,
+    String? url,
+  ) => MeasurementTabTemplate(
+    tabName: tab.tabName,
+    pointCount: tab.pointCount,
+    specMin: tab.specMin,
+    specMax: tab.specMax,
+    unit: tab.unit,
+    specLabel: tab.specLabel,
+    referenceImageUrl: url,
+  );
+
+  Future<void> _pickMeasurementTabReferenceImage(
+    int tabIndex,
+    MeasurementTabTemplate tab,
+  ) async {
+    final picker = ImagePicker();
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('카메라로 촬영'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('갤러리에서 선택'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    try {
+      final file = await picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 80,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final b64 = base64Encode(bytes);
+      final dataUrl = 'data:image/jpeg;base64,$b64';
+      setState(() {
+        _tabs[tabIndex] = _copyTabWithRef(tab, dataUrl);
+      });
+    } catch (_) {
+      // 촬영/선택 취소 또는 권한 거부 등은 무시
+    }
   }
 
   Widget _label(String text) => Padding(
