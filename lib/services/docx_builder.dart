@@ -12,7 +12,15 @@ import '../utils/item_category.dart';
 class DocxBuilder {
   static const int _emuPerPixel = 9525; // 96dpi 기준 1px = 9525 EMU
 
-  static Uint8List build(InspectionSession session, {String? equipModel}) {
+  /// [referenceImages]는 dataTable 행의 referenceImageUrls(예: "사진 참조" 스펙)에
+  /// 대응하는 { url: 원본 바이트 } 맵으로, 호출 측(document_export_service.dart)에서
+  /// asset/네트워크 로딩을 마친 뒤 전달한다. 로드에 실패한 URL은 이 맵에 없으므로
+  /// 문서에서 자동으로 생략된다.
+  static Uint8List build(
+    InspectionSession session, {
+    String? equipModel,
+    Map<String, Uint8List> referenceImages = const {},
+  }) {
     final images = <_ImageRef>[]; // 문서에 삽입될 이미지 목록
     final model = (equipModel != null && equipModel.isNotEmpty)
         ? equipModel
@@ -30,7 +38,7 @@ class DocxBuilder {
     bodyXml.write(_summaryParagraph(session));
 
     for (var i = 0; i < session.items.length; i++) {
-      bodyXml.write(_itemSection(session.items[i], i, images));
+      bodyXml.write(_itemSection(session.items[i], i, images, referenceImages));
     }
 
     bodyXml.write(_footerParagraph(model));
@@ -322,6 +330,7 @@ class DocxBuilder {
     InspectionItemResult item,
     int index,
     List<_ImageRef> images,
+    Map<String, Uint8List> referenceImages,
   ) {
     final buf = StringBuffer();
     final statusText = !item.completed ? '미완료' : (item.hasNg ? 'NG' : 'OK');
@@ -408,6 +417,35 @@ class DocxBuilder {
             hideSpec: item.hideSpecColumn,
           ),
         );
+        // 행별 고정 참고 사진 (SPEC이 숫자가 아니라 "사진 참조"인 경우 등,
+        // 화면(item_detail_screen.dart)에 항상 표시되는 참고 사진을 문서에도 동일하게 삽입)
+        for (final r in item.tableRows) {
+          if (r.referenceImageUrls.isEmpty) continue;
+          final refBytesList = r.referenceImageUrls
+              .map((u) => referenceImages[u])
+              .whereType<Uint8List>()
+              .toList();
+          if (refBytesList.isEmpty) continue;
+          buf.write(
+            _para('[${r.label}] 참고 사진 (원본 문서)', size: 18, color: '666666'),
+          );
+          buf.write(
+            '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+            '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+            '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
+          );
+          const perRow = 3;
+          for (final bytes in refBytesList) {
+            final imgRef = _registerImageBytes(images, bytes);
+            buf.write(
+              '<w:tc><w:tcPr><w:tcW w:w="${(5000 / perRow).round()}" w:type="pct"/></w:tcPr>',
+            );
+            buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+            buf.write(_drawingXml(imgRef, 200, 200));
+            buf.write('</w:p></w:tc>');
+          }
+          buf.write('</w:tr></w:tbl><w:p/>');
+        }
         for (final r in item.tableRows) {
           if (!r.hasNg) continue;
           if (r.ngCauses.isEmpty && r.ngDetail.isEmpty) continue;
@@ -580,9 +618,12 @@ class DocxBuilder {
   }
 
   static _ImageRef _registerImage(List<_ImageRef> images, String base64Data) {
+    return _registerImageBytes(images, base64Decode(base64Data));
+  }
+
+  static _ImageRef _registerImageBytes(List<_ImageRef> images, Uint8List bytes) {
     final id = images.length + 1;
     final relId = 'rIdImg$id';
-    final bytes = base64Decode(base64Data);
     final isPng =
         bytes.length > 8 &&
         bytes[0] == 0x89 &&

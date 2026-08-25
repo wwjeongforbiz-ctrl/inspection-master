@@ -12,6 +12,7 @@ import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
 import '../utils/item_category.dart';
 import 'docx_builder.dart';
+import 'reference_image_loader.dart';
 import 'web_download.dart';
 
 class DocumentExportService {
@@ -40,6 +41,18 @@ class DocumentExportService {
         : session.groupName;
     final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
     final reportDate = session.completedAt ?? session.startedAt;
+
+    // dataTable 행에 첨부된 "참고 사진"(예: SPEC이 숫자가 아니라 "사진 참조"인 경우)을
+    // 모두 미리 로드해둔다. asset 경로/네트워크 URL 모두 지원하며, 실패한 항목은
+    // 조용히 생략한다.
+    final referenceImageUrls = <String>{
+      for (final item in session.items)
+        if (itemTypeFromStr(item.typeStr) == InspectionItemType.dataTable)
+          for (final row in item.tableRows) ...row.referenceImageUrls,
+    };
+    final referenceImages = await ReferenceImageLoader.loadAll(
+      referenceImageUrls,
+    );
 
     pw.Widget statusBadge(String label, PdfColor color) => pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -499,6 +512,49 @@ class DocumentExportService {
               ],
             ),
           );
+          // 행별 고정 참고 사진 (SPEC이 숫자가 아니라 "사진 참조"인 경우 등,
+          // 화면(item_detail_screen.dart)에 항상 표시되는 참고 사진을 문서에도 동일하게 삽입)
+          for (final r in item.tableRows) {
+            if (r.referenceImageUrls.isEmpty) continue;
+            final imgs = r.referenceImageUrls
+                .map((u) => referenceImages[u])
+                .whereType<Uint8List>()
+                .toList();
+            if (imgs.isEmpty) continue;
+            widgets.add(pw.SizedBox(height: 6));
+            widgets.add(
+              pw.Text(
+                '[${r.label}] 참고 사진 (원본 문서)',
+                style: pw.TextStyle(
+                  font: fontData,
+                  fontSize: 9,
+                  color: PdfColors.grey700,
+                ),
+              ),
+            );
+            widgets.add(pw.SizedBox(height: 3));
+            widgets.add(
+              pw.Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: imgs
+                    .map(
+                      (bytes) => pw.Container(
+                        width: 160,
+                        height: 160,
+                        decoration: pw.BoxDecoration(
+                          border: pw.Border.all(color: PdfColors.grey400),
+                        ),
+                        child: pw.Image(
+                          pw.MemoryImage(bytes),
+                          fit: pw.BoxFit.contain,
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            );
+          }
           // 행별 NG 사유 (한 화면에 NG 행이 여러 개일 수 있으므로 각 행마다 표시)
           for (final r in item.tableRows) {
             if (!r.hasNg) continue;
@@ -823,7 +879,19 @@ class DocumentExportService {
     InspectionSession session, {
     String? equipModel,
   }) async {
-    return DocxBuilder.build(session, equipModel: equipModel);
+    final referenceImageUrls = <String>{
+      for (final item in session.items)
+        if (itemTypeFromStr(item.typeStr) == InspectionItemType.dataTable)
+          for (final row in item.tableRows) ...row.referenceImageUrls,
+    };
+    final referenceImages = await ReferenceImageLoader.loadAll(
+      referenceImageUrls,
+    );
+    return DocxBuilder.build(
+      session,
+      equipModel: equipModel,
+      referenceImages: referenceImages,
+    );
   }
 
   static Future<void> exportAndShareWord(
