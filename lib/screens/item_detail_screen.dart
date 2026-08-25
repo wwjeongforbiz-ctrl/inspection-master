@@ -245,22 +245,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         if (item.photoSlots.isNotEmpty) ...[
           const Text('참고 사진 촬영', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: item.photoSlots
-                .map(
-                  (slot) => PhotoSlotWidget(
-                    label: slot.label,
-                    base64Data: slot.base64Data,
-                    onChanged: (v) {
-                      slot.base64Data = v;
-                      _save();
-                    },
-                  ),
-                )
-                .toList(),
-          ),
+          _photoSlotWrap(item.photoSlots),
           const SizedBox(height: 20),
         ],
         const Text('결과 선택', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -399,40 +384,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              ...item.ngPhotos.asMap().entries.map(
-                (e) => Stack(
-                  children: [
-                    PhotoSlotWidget(
-                      label: 'NG 사진 ${e.key + 1}',
-                      base64Data: e.value,
-                      onChanged: (v) {
-                        if (v == null) {
-                          item.ngPhotos = List.of(item.ngPhotos)
-                            ..removeAt(e.key);
-                        } else {
-                          item.ngPhotos = List.of(item.ngPhotos)..[e.key] = v;
-                        }
-                        _save();
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              PhotoSlotWidget(
-                label: '사진 추가',
-                base64Data: null,
-                onChanged: (v) {
-                  if (v != null) {
-                    item.ngPhotos = [...item.ngPhotos, v];
-                    _save();
-                  }
-                },
-              ),
-            ],
+          _ngPhotoListWrap(
+            photos: item.ngPhotos,
+            onChanged: (updated) {
+              item.ngPhotos = updated;
+              _save();
+            },
           ),
         ],
       ),
@@ -480,22 +437,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: item.photoSlots
-                .map(
-                  (slot) => PhotoSlotWidget(
-                    label: slot.label,
-                    base64Data: slot.base64Data,
-                    onChanged: (v) {
-                      slot.base64Data = v;
-                      _save();
-                    },
-                  ),
-                )
-                .toList(),
-          ),
+          _photoSlotWrap(item.photoSlots),
         ],
         if (hasNg) ...[const SizedBox(height: 20), _ngPanel()],
       ],
@@ -819,37 +761,45 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               children: [
                 Text(
                   '[${tab.tabName}] 참고 사진 (원본 문서, 눌러서 확대)',
-                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                 ),
-                const SizedBox(height: 6),
-                referenceImageThumb(tab.referenceImageUrl!, size: 140),
+                const SizedBox(height: 8),
+                referenceImageFull(tab.referenceImageUrl!, maxHeight: 560),
               ],
             ),
           ),
         ],
         const SizedBox(height: 14),
-        Row(
-          children: [
-            PhotoSlotWidget(
-              label: '${tab.tabName} 측정 결과 사진',
-              base64Data: tab.screenshotBase64,
-              size: 88,
-              onChanged: (v) async {
-                setState(() => tab.screenshotBase64 = v);
-                _save();
-                if (v != null) await _tryOcrAutofillMeasurement(tab, v);
-              },
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                OcrService.isSupported
-                    ? '사진을 첨부하면 숫자를 읽어 미입력 포인트에 순서대로 자동 입력합니다.'
-                    : '사진 첨부 시 자동 숫자 인식은 모바일 앱에서만 지원됩니다 (Web 미리보기 미지원).',
-                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-              ),
-            ),
-          ],
+        // 넓은(태블릿) 화면일수록 사진 슬롯이 커지도록 가용 폭에 비례해 크기를
+        // 계산한다 (90~200px 범위).
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final photoSize = (constraints.maxWidth * 0.28).clamp(90.0, 200.0);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PhotoSlotWidget(
+                  label: '${tab.tabName} 측정 결과 사진',
+                  base64Data: tab.screenshotBase64,
+                  size: photoSize,
+                  onChanged: (v) async {
+                    setState(() => tab.screenshotBase64 = v);
+                    _save();
+                    if (v != null) await _tryOcrAutofillMeasurement(tab, v);
+                  },
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    OcrService.isSupported
+                        ? '사진을 첨부하면 숫자를 읽어 미입력 포인트에 순서대로 자동 입력합니다.'
+                        : '사진 첨부 시 자동 숫자 인식은 모바일 앱에서만 지원됩니다 (Web 미리보기 미지원).',
+                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 14),
         Card(
@@ -1027,30 +977,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
         ),
         const SizedBox(height: 14),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: item.photoSlots.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 0.85,
-          ),
-          itemBuilder: (context, i) {
-            final slot = item.photoSlots[i];
-            return PhotoSlotWidget(
-              label: slot.label,
-              base64Data: slot.base64Data,
-              size: 100,
-              onChanged: (v) {
-                slot.base64Data = v;
-                setState(() {});
-                _save();
-              },
-            );
-          },
-        ),
+        _photoSlotWrap(item.photoSlots),
       ],
     );
   }
@@ -1180,6 +1107,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     ),
                   ),
                 ),
+                for (final row in item.tableRows)
+                  if (row.referenceImageUrls.isNotEmpty || row.graphInput)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: _rowReferenceImages(row),
+                    ),
                 for (final row in ngRows)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
@@ -1222,31 +1155,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           if (_itemPhotoGrid != null)
             _buildPhotoSlotTable(_itemPhotoGrid!)
           else
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: item.photoSlots.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 0.85,
-              ),
-              itemBuilder: (context, i) {
-                final slot = item.photoSlots[i];
-                return PhotoSlotWidget(
-                  label: slot.label,
-                  base64Data: slot.base64Data,
-                  size: 100,
-                  onChanged: (v) async {
-                    slot.base64Data = v;
-                    setState(() {});
-                    _save();
-                    if (v != null) {
-                      await _tryOcrAutofill(v, columnIndex: i);
-                    }
-                  },
-                );
+            _photoSlotWrap(
+              item.photoSlots,
+              onPhotoChanged: (slot, v) async {
+                final i = item.photoSlots.indexOf(slot);
+                slot.base64Data = v;
+                setState(() {});
+                _save();
+                if (v != null && i >= 0) {
+                  await _tryOcrAutofill(v, columnIndex: i);
+                }
               },
             ),
         ],
@@ -1387,25 +1305,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ],
           ),
         ),
-        if (row.referenceImageUrls.isNotEmpty) _rowReferenceImages(row),
-        if (row.graphInput)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () => _openGraphInputDialog(row),
-                icon: const Icon(Icons.show_chart, size: 18),
-                label: Text(
-                  row.chartDataJson == null
-                      ? '사진 보고 그래프 값 입력하기'
-                      : '그래프 값 다시 입력/수정',
-                ),
-              ),
-            ),
-          ),
       ],
     );
+    // 주의: 참고 사진(그래프 등)과 그래프 입력 버튼은 이 표(가로 스크롤 영역)
+    // 안에 넣지 않는다. 표는 가로로 스크롤되므로 그 안에 큰 이미지를 넣으면
+    // 화면 폭을 꽉 채우지 못하고 표와 함께 옆으로 밀려나 버린다. 대신
+    // _dataTableBody()에서 표 바깥(폭이 화면에 고정된 세로 영역)에
+    // 별도로 렌더링하여 좌우로 꽉 차게 크게 보여준다 (NG 사유 패널과 동일한 패턴).
   }
 
   // item.photoSlots가 "PM1 Pre/Post, PM2 Pre/Post, PM3 Pre/Post" 패턴(He Leak
@@ -1440,9 +1346,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 반드시 FixedColumnWidth로 모든 열 폭을 고정해야 한다(그렇지 않으면
   // "RenderTable object was given an infinite size" 오류/빈 화면이 발생함).
   Widget _buildPhotoSlotTable(List<List<PhotoSlotResult>> grid) {
-    const double photoSize = 72;
-    const double rowLabelWidth = 52;
-    const double photoColWidth = 96;
+    // 이 표는 상위 데이터 테이블의 가로 스크롤 영역 밖(bounded width)에
+    // 위치하므로 고정 크기를 다소 키워도 안전하다. 완전한 반응형(태블릿에서
+    // 더 커짐)으로 만들려면 Table 대신 각 PM행을 Row/Wrap 구조로 재구성해야
+    // 하며, 이는 추후 개선 과제로 남긴다.
+    const double photoSize = 100;
+    const double rowLabelWidth = 56;
+    const double photoColWidth = 124;
     Widget cellBox(Widget child) => Container(
       alignment: Alignment.center,
       padding: const EdgeInsets.all(6),
@@ -1512,24 +1422,42 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 항상 표시되는 고정 참고 사진 (예: Lift Pin Type, Pyrometer Setting 참고 이미지,
   // 관리자 화면에서 수정 가능). URL이 'assets/'로 시작하면 로컬 번들 asset,
   // 그 외에는 네트워크 이미지로 렌더링한다.
+  // 행별 참고 사진(그래프 등)을 화면 좌우로 꽉 차게 크게 표시한다. 태블릿처럼
+  // 화면이 넓을 때는 그만큼 더 크게 보여 세부 내용을 읽기 쉽게 한다.
   Widget _rowReferenceImages(TableRowResult row) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '참고 사진 (원본 문서)',
-            style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: row.referenceImageUrls
-                .map((url) => referenceImageThumb(url, size: 120))
-                .toList(),
-          ),
+          if (row.referenceImageUrls.isNotEmpty) ...[
+            Text(
+              '[${row.label}] 참고 사진 (원본 문서, 눌러서 확대)',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 8),
+            for (final url in row.referenceImageUrls)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: referenceImageFull(url, maxHeight: 620),
+              ),
+          ],
+          if (row.graphInput)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () => _openGraphInputDialog(row),
+                  icon: const Icon(Icons.show_chart, size: 18),
+                  label: Text(
+                    row.chartDataJson == null
+                        ? '사진 보고 그래프 값 입력하기'
+                        : '그래프 값 다시 입력/수정',
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1807,37 +1735,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             onEditingComplete: _save,
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ...row.ngPhotos.asMap().entries.map(
-                (e) => PhotoSlotWidget(
-                  label: 'NG 사진 ${e.key + 1}',
-                  base64Data: e.value,
-                  size: 72,
-                  onChanged: (v) {
-                    if (v == null) {
-                      row.ngPhotos = List.of(row.ngPhotos)..removeAt(e.key);
-                    } else {
-                      row.ngPhotos = List.of(row.ngPhotos)..[e.key] = v;
-                    }
-                    _save();
-                  },
-                ),
-              ),
-              PhotoSlotWidget(
-                label: '사진 추가',
-                base64Data: null,
-                size: 72,
-                onChanged: (v) {
-                  if (v != null) {
-                    row.ngPhotos = [...row.ngPhotos, v];
-                    _save();
-                  }
-                },
-              ),
-            ],
+          _ngPhotoListWrap(
+            photos: row.ngPhotos,
+            minTileSize: 72,
+            maxTileSize: 140,
+            onChanged: (updated) {
+              row.ngPhotos = updated;
+              _save();
+            },
           ),
         ],
       ),
@@ -2283,5 +2188,128 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ),
       );
     }
+  }
+
+  // 사진 첨부 타일(PhotoSlotWidget) 목록을 화면(가용 가로 폭)에 맞춰 자동으로
+  // 크게/작게 표시하는 반응형 그리드. 모바일 좁은 화면에서는 한 줄에 3개
+  // 정도의 작은 타일로, Surface/iPad 같은 태블릿의 넓은 화면에서는 타일
+  // 자체가 훨씬 크게(최대 [maxTileSize]) 확대되어 사진을 더 잘 볼 수 있다.
+  // GridView 대신 Wrap + LayoutBuilder를 사용해 타일 개수가 적을 때
+  // (예: 사진 1~2장) 불필요하게 늘어나지 않고 자연스러운 크기를 유지한다.
+  Widget _photoSlotWrap(
+    List<PhotoSlotResult> slots, {
+    double minTileSize = 100,
+    double maxTileSize = 220,
+    void Function(PhotoSlotResult slot, String? value)? onPhotoChanged,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileSize = _responsiveTileSize(
+          constraints.maxWidth,
+          minTileSize: minTileSize,
+          maxTileSize: maxTileSize,
+        );
+        return Wrap(
+          spacing: 14,
+          runSpacing: 14,
+          children: slots
+              .map(
+                (slot) => SizedBox(
+                  width: tileSize,
+                  child: PhotoSlotWidget(
+                    label: slot.label,
+                    base64Data: slot.base64Data,
+                    size: tileSize,
+                    onChanged: (v) {
+                      if (onPhotoChanged != null) {
+                        onPhotoChanged(slot, v);
+                      } else {
+                        slot.base64Data = v;
+                        setState(() {});
+                        _save();
+                      }
+                    },
+                  ),
+                ),
+              )
+              .toList(),
+        );
+      },
+    );
+  }
+
+  // 좁은 화면(모바일)에서는 작게, 넓은 화면(태블릿)에서는 [maxTileSize]까지
+  // 자동으로 커지는 사진 타일 한 변의 길이를 계산한다. 화면 폭에 맞춰 3~8열
+  // 사이에서 자연스럽게 배치되도록 열 개수도 함께 계산한다.
+  double _responsiveTileSize(
+    double availableWidth, {
+    required double minTileSize,
+    required double maxTileSize,
+  }) {
+    const spacing = 14.0;
+    int cols = ((availableWidth + spacing) / (minTileSize + spacing))
+        .floor()
+        .clamp(1, 8);
+    double tileSize = (availableWidth - spacing * (cols - 1)) / cols;
+    if (tileSize > maxTileSize) {
+      tileSize = maxTileSize;
+    }
+    return tileSize;
+  }
+
+  // NG 근거 사진 목록(List<String> 형태, item.ngPhotos / row.ngPhotos 공용)을
+  // 화면 폭에 맞춰 크게/작게 자동 조절되는 Wrap으로 표시한다. 마지막에는 항상
+  // '사진 추가' 슬롯이 붙는다.
+  Widget _ngPhotoListWrap({
+    required List<String> photos,
+    required ValueChanged<List<String>> onChanged,
+    double minTileSize = 90,
+    double maxTileSize = 180,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileSize = _responsiveTileSize(
+          constraints.maxWidth,
+          minTileSize: minTileSize,
+          maxTileSize: maxTileSize,
+        );
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            ...photos.asMap().entries.map(
+              (e) => SizedBox(
+                width: tileSize,
+                child: PhotoSlotWidget(
+                  label: 'NG 사진 ${e.key + 1}',
+                  base64Data: e.value,
+                  size: tileSize,
+                  onChanged: (v) {
+                    if (v == null) {
+                      onChanged(List.of(photos)..removeAt(e.key));
+                    } else {
+                      onChanged(List.of(photos)..[e.key] = v);
+                    }
+                  },
+                ),
+              ),
+            ),
+            SizedBox(
+              width: tileSize,
+              child: PhotoSlotWidget(
+                label: '사진 추가',
+                base64Data: null,
+                size: tileSize,
+                onChanged: (v) {
+                  if (v != null) {
+                    onChanged([...photos, v]);
+                  }
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

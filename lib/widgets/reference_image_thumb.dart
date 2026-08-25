@@ -198,3 +198,85 @@ Widget _brokenImageBox(double size) => Container(
   color: Colors.grey.shade200,
   child: const Icon(Icons.image_not_supported_outlined),
 );
+
+/// 참고 사진(그래프, 측정 결과지 등)을 "좌우로 꽉 차게" 큰 사이즈로 보여주는
+/// 위젯. RTO Profile 그래프처럼 세부 내용을 판독해야 하는 참고 사진은 작은
+/// 썸네일로는 확인이 어렵기 때문에, 사용 가능한 가로 폭 전체를 채워서 크게
+/// 표시한다(원본 이미지 비율은 유지). 탭하면 추가로 전체화면(핀치 줌)으로도
+/// 볼 수 있다.
+Widget referenceImageFull(
+  String url, {
+  double maxHeight = 560,
+  bool fullScreenOnTap = true,
+}) {
+  return _ReferenceImageFull(
+    url: url,
+    maxHeight: maxHeight,
+    fullScreenOnTap: fullScreenOnTap,
+  );
+}
+
+class _ReferenceImageFull extends StatelessWidget {
+  final String url;
+  final double maxHeight;
+  final bool fullScreenOnTap;
+
+  const _ReferenceImageFull({
+    required this.url,
+    required this.maxHeight,
+    required this.fullScreenOnTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget image = Container(
+      width: double.infinity,
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      clipBehavior: Clip.hardEdge,
+      child: _buildImage(
+        url,
+        width: double.infinity,
+        fit: BoxFit.contain,
+        errorBoxSize: 200,
+      ),
+    );
+
+    if (!fullScreenOnTap) return image;
+
+    return GestureDetector(
+      onTap: () => showFullScreenReferenceImage(context, url),
+      child: Stack(
+        children: [
+          image,
+          Positioned(
+            right: 10,
+            bottom: 10,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.zoom_in, color: Colors.white, size: 16),
+                  SizedBox(width: 4),
+                  Text(
+                    '확대',
+                    style: TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
