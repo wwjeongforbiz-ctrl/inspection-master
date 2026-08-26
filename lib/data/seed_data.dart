@@ -1390,6 +1390,18 @@ class SeedData {
               'assets/reference/pyro_io_pyrometer235.jpg',
             ],
           ),
+          TableRowTemplate(
+            label: 'Cavity Factor Table',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/pyro_cavity_factor_table.jpg',
+            ],
+          ),
+          TableRowTemplate(
+            label: 'Gain Options',
+            specText: '사진 참조',
+            referenceImageUrls: const ['assets/reference/pyro_gain_options.jpg'],
+          ),
         ],
       ),
       _tableItem(
@@ -1758,7 +1770,16 @@ class SeedData {
             'Station 별 Left/Right Sensor Num 확인 (LL A/B: 15/21, CH A: 9/17, '
             'CH B: 10/18, CH C: 11/19)',
         columns: const ['결과'],
-        rows: [_okRow('TM Wafer Sensor Position Patch파일 적용', '그림 참조')],
+        rows: [
+          TableRowTemplate(
+            label: 'TM Wafer Sensor Position Patch파일 적용',
+            specText: '그림 참조',
+            referenceImageUrls: const [
+              'assets/reference/tm_wafer_sensor_position1.jpg',
+              'assets/reference/tm_wafer_sensor_position2.jpg',
+            ],
+          ),
+        ],
         photos: const ['I Type 설정', 'Fork Type 설정'],
       ),
       _tableItem(
