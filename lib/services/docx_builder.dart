@@ -449,22 +449,40 @@ class DocxBuilder {
           buf.write(
             _para('[${r.label}] 참고 사진 (원본 문서)', size: 18, color: '666666'),
           );
-          buf.write(
-            '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
-            '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
-            '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
-          );
-          const perRow = 3;
-          for (final bytes in refBytesList) {
-            final imgRef = _registerImageBytes(images, bytes);
+          if (r.graphInput && refBytesList.length == 1) {
+            // RTO Profile 같은 그래프 참고 사진은 작은 격자 대신 페이지
+            // 좌우 폭을 꽉 채우는 큰 이미지로 표시한다.
+            final imgRef = _registerImageBytes(images, refBytesList.first);
             buf.write(
-              '<w:tc><w:tcPr><w:tcW w:w="${(5000 / perRow).round()}" w:type="pct"/></w:tcPr>',
+              '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+              '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+              '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
             );
+            buf.write('<w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/></w:tcPr>');
             buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
-            buf.write(_drawingXml(imgRef, 200, 200));
+            // 본문 usable width(A4, 좌우 여백 1134twips씩)는 약 642px(96dpi
+            // 기준). 원본 차트 비율(1400x700=2:1)을 유지해 세로 크기를 계산한다.
+            buf.write(_drawingXml(imgRef, 642, 321));
             buf.write('</w:p></w:tc>');
+            buf.write('</w:tr></w:tbl><w:p/>');
+          } else {
+            buf.write(
+              '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+              '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+              '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
+            );
+            const perRow = 3;
+            for (final bytes in refBytesList) {
+              final imgRef = _registerImageBytes(images, bytes);
+              buf.write(
+                '<w:tc><w:tcPr><w:tcW w:w="${(5000 / perRow).round()}" w:type="pct"/></w:tcPr>',
+              );
+              buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+              buf.write(_drawingXml(imgRef, 200, 200));
+              buf.write('</w:p></w:tc>');
+            }
+            buf.write('</w:tr></w:tbl><w:p/>');
           }
-          buf.write('</w:tr></w:tbl><w:p/>');
         }
         for (final r in item.tableRows) {
           if (!r.hasNg) continue;

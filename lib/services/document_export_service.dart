@@ -571,27 +571,46 @@ class DocumentExportService {
               ),
             );
             widgets.add(pw.SizedBox(height: 3));
-            widgets.add(
-              pw.Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: imgs
-                    .map(
-                      (bytes) => pw.Container(
-                        width: 160,
-                        height: 160,
-                        decoration: pw.BoxDecoration(
-                          border: pw.Border.all(color: PdfColors.grey400),
+            if (r.graphInput && imgs.length == 1) {
+              // RTO Profile 같은 그래프 참고 사진은 표 안의 작은 격자 대신
+              // 페이지 좌우 폭을 꽉 채우는 큰 이미지로 표시한다.
+              final fullWidth = PdfPageFormat.a4.width - 28 - 28;
+              widgets.add(
+                pw.Container(
+                  width: fullWidth,
+                  height: fullWidth * 0.5,
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: PdfColors.grey400),
+                  ),
+                  child: pw.Image(
+                    pw.MemoryImage(imgs.first),
+                    fit: pw.BoxFit.contain,
+                  ),
+                ),
+              );
+            } else {
+              widgets.add(
+                pw.Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: imgs
+                      .map(
+                        (bytes) => pw.Container(
+                          width: 160,
+                          height: 160,
+                          decoration: pw.BoxDecoration(
+                            border: pw.Border.all(color: PdfColors.grey400),
+                          ),
+                          child: pw.Image(
+                            pw.MemoryImage(bytes),
+                            fit: pw.BoxFit.contain,
+                          ),
                         ),
-                        child: pw.Image(
-                          pw.MemoryImage(bytes),
-                          fit: pw.BoxFit.contain,
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            );
+                      )
+                      .toList(),
+                ),
+              );
+            }
           }
           // 행별 NG 사유 (한 화면에 NG 행이 여러 개일 수 있으므로 각 행마다 표시)
           for (final r in item.tableRows) {

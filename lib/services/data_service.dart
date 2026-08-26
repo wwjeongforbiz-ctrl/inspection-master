@@ -120,7 +120,33 @@ class DataService extends ChangeNotifier {
         .map((e) => InspectionSession.fromJson(Map<dynamic, dynamic>.from(e)))
         .toList();
     sessions.sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    _cleanupStaleReferenceImages();
     notifyListeners();
+  }
+
+  /// 과거 버전에서 잘못 심어졌다가 이후 제거된 고정 참고 사진(예: Wafer Lifter
+  /// "Lift Pin Type" 행)이 이미 생성된 기존 세션(inspection_sessions)에는
+  /// seedVersion 변경과 무관하게 그대로 남아있을 수 있다. seedVersion 변경 시
+  /// 세션 데이터 자체는 보존 정책상 지우지 않으므로, 여기서 알려진 잘못된 행
+  /// 라벨에 대해서만 referenceImageUrls를 제거하는 1회성 정리를 수행한다.
+  static const Set<String> _kStaleReferenceImageRowLabels = {'Lift Pin Type'};
+
+  void _cleanupStaleReferenceImages() {
+    var changed = false;
+    for (final session in sessions) {
+      for (final item in session.items) {
+        for (final row in item.tableRows) {
+          if (row.referenceImageUrls.isNotEmpty &&
+              _kStaleReferenceImageRowLabels.contains(row.label)) {
+            row.referenceImageUrls = const [];
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        _sessionsBox.put(session.id, session.toJson());
+      }
+    }
   }
 
   // ---------------- Query helpers ----------------
