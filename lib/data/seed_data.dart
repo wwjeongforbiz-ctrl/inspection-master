@@ -980,8 +980,8 @@ class SeedData {
             '1. 고정Tap마모에 의한 체결불량은 없는가?\n'
             '2. 볼트 미 체결로 비어있는 홀은 없는가?',
         rows: [
-          _okRow('EFEM', '설명 참조'),
-          _okRow('TM', '설명 참조'),
+          _okRow('EFEM', '설명 참조', true),
+          _okRow('TM', '설명 참조', true),
           _okRow('PM', '설명 참조'),
           _okRow('MPD', '설명 참조'),
         ],

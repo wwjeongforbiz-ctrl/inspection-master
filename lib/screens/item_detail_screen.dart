@@ -659,12 +659,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       ];
     }
     if (item.templateId == 'rtp_1_9_clampring') {
-      // Clamp Ring: Exhaust는 ①~② 사이, Gate는 ⑦~⑧ 사이.
-      // 다이어그램 자체를 반 스텝(_diagramRotationOffset) 회전시켜서
-      // ①/② 가 정상단을 사이에 두고 대칭으로 오도록 배치한다.
+      // Clamp Ring: Exhaust는 ①~② 사이(8각형 상단 평평한 변의 중앙, 0°),
+      // Gate는 ⑦~⑧ 사이(하단 평평한 변의 중앙, 180°)에 위치.
       return const [
-        MeasurementReferenceLabel(text: 'Exhaust', position: 0.5),
-        MeasurementReferenceLabel(text: 'Gate', position: 6.5),
+        MeasurementReferenceLabel(text: 'Exhaust', angleDeg: 0),
+        MeasurementReferenceLabel(text: 'Gate', angleDeg: 180),
       ];
     }
     return const [];
@@ -676,6 +675,20 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   double _diagramRotationOffset() {
     if (item.templateId == 'rtp_1_9_clampring') return 0.5;
     return 0;
+  }
+
+  // Clamp Ring 실물은 원판(원)이 아니라 8각형(팔각형) 형태이며, 평평한 변마다
+  // 2개의 포인트가 짝을 이루어 위치한다 (①②/④⑤/⑦⑧/⑩⑪가 각각 상/우/하/좌
+  // 평평한 변에, ③⑥⑨⑫는 대각선 변 중앙에 위치). 포인트 배지 자체는 기존처럼
+  // 12개 균등 각도(rotationOffset 0.5) 위치를 그대로 사용하되, 다각형
+  // 테두리만 실제 8각형 꼭짓점 각도로 그려서 원본 문서(15p)와 동일한
+  // 모양으로 표시한다. Heater Block은 원형(12각형에 가까운 원)이 맞으므로
+  // null을 반환해 기존 정n각형 렌더링을 그대로 사용한다.
+  List<double>? _diagramPolygonVertexAngles() {
+    if (item.templateId == 'rtp_1_9_clampring') {
+      return const [-22.5, 22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5];
+    }
+    return null;
   }
 
   // -------------------- Measurement --------------------
@@ -735,6 +748,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             centerLabel: tab.tabName,
             referenceLabels: _diagramReferenceLabels(),
             rotationOffset: _diagramRotationOffset(),
+            polygonVertexAngles: _diagramPolygonVertexAngles(),
             onTapPoint: (i) {
               FocusScope.of(context).requestFocus(FocusNode());
               final key = '${tab.tabName}_$i';

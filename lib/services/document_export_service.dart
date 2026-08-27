@@ -209,6 +209,9 @@ class DocumentExportService {
       for (final item in session.items) {
         final cat = itemCategoryForTemplateId(item.templateId);
         final partLabel = partLabelForTemplateId(item.templateId);
+        final categoryCell = partLabel != null
+            ? '$partLabel\n${itemCategoryLabel(cat)}'
+            : itemCategoryLabel(cat);
         final resultText = !item.completed
             ? '미완료'
             : (item.hasNg ? 'NG' : 'OK');
@@ -218,7 +221,7 @@ class DocumentExportService {
         rows.add(
           pw.TableRow(
             children: [
-              _cell(partLabel ?? itemCategoryLabel(cat), fontData),
+              _cell(categoryCell, fontData),
               _cell(item.title, fontData),
               _cell(resultText, fontData, color: color),
               _cell(
@@ -238,6 +241,7 @@ class DocumentExportService {
         pw.SizedBox(height: 8),
         pw.Table(
           border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+          defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
           columnWidths: const {
             0: pw.FlexColumnWidth(1.1),
             1: pw.FlexColumnWidth(3.4),
@@ -266,7 +270,12 @@ class DocumentExportService {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text(
-                item.title,
+                // 요청 #9: rtp_5/rtp_6 항목은 바로 위 PART 섹션 헤더와 title이
+                // 거의 동일해 중복으로 보이므로 shortTitle을 사용한다.
+                (item.templateId.startsWith('rtp_5_') ||
+                        item.templateId.startsWith('rtp_6_'))
+                    ? item.shortTitle
+                    : item.title,
                 style: pw.TextStyle(
                   font: fontBold,
                   fontSize: 12,
@@ -317,6 +326,7 @@ class DocumentExportService {
           widgets.add(
             pw.Table(
               border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
               columnWidths: const {
                 0: pw.FlexColumnWidth(3),
                 1: pw.FlexColumnWidth(2),
@@ -396,36 +406,68 @@ class DocumentExportService {
                 ],
               ),
             );
+            // 원본 문서(Heater Block/Clamp Ring 등)와 동일하게 "측정번호 /
+            // 측정값" 2열 표 + 마지막 "결과 : PASS/FAIL" 행으로 출력한다.
+            widgets.add(pw.SizedBox(height: 4));
+            final measRows = <pw.TableRow>[
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                children: [
+                  _cell('측정번호', fontBold, isHeader: true),
+                  _cell('측정값', fontBold, isHeader: true),
+                ],
+              ),
+            ];
+            for (var pi = 0; pi < tab.values.length; pi++) {
+              final v = tab.values[pi];
+              final outOfSpec =
+                  v != null && (v < tab.specMin || v > tab.specMax);
+              measRows.add(
+                pw.TableRow(
+                  children: [
+                    _cell('${pi + 1}', fontData),
+                    _cell(
+                      v != null ? '${v.toStringAsFixed(3)}${tab.unit}' : '-',
+                      fontData,
+                      color: outOfSpec ? ngColor : null,
+                    ),
+                  ],
+                ),
+              );
+            }
+            final measResultText = tab.isComplete
+                ? (tab.isPass ? 'PASS' : 'FAIL')
+                : '-';
+            final measResultColor = tab.isComplete
+                ? (tab.isPass ? okColor : ngColor)
+                : PdfColors.grey600;
+            measRows.add(
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: PdfColors.grey100),
+                children: [
+                  _cell('결과', fontBold, isHeader: true),
+                  _cell(measResultText, fontBold, color: measResultColor),
+                ],
+              ),
+            );
             widgets.add(
-              pw.Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: tab.values.asMap().entries.map((e) {
-                  final v = e.value;
-                  final outOfSpec =
-                      v != null && (v < tab.specMin || v > tab.specMax);
-                  return pw.Container(
-                    padding: const pw.EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
+              pw.Align(
+                alignment: pw.Alignment.centerLeft,
+                child: pw.SizedBox(
+                  width: 220,
+                  child: pw.Table(
+                    border: pw.TableBorder.all(
+                      color: PdfColors.grey400,
+                      width: 0.5,
                     ),
-                    decoration: pw.BoxDecoration(
-                      border: pw.Border.all(
-                        color: outOfSpec ? ngColor : PdfColors.grey400,
-                        width: 0.6,
-                      ),
-                      borderRadius: pw.BorderRadius.circular(3),
-                    ),
-                    child: pw.Text(
-                      '#${e.key + 1}: ${v?.toStringAsFixed(3) ?? "-"}${tab.unit}',
-                      style: pw.TextStyle(
-                        font: fontData,
-                        fontSize: 9,
-                        color: outOfSpec ? ngColor : PdfColors.black,
-                      ),
-                    ),
-                  );
-                }).toList(),
+                    defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
+                    columnWidths: const {
+                      0: pw.FlexColumnWidth(1),
+                      1: pw.FlexColumnWidth(1.3),
+                    },
+                    children: measRows,
+                  ),
+                ),
               ),
             );
             // 탭별 고정 참고 사진 (원본 CMM 측정결과지 / RTO Chart 등, 화면에도
@@ -797,10 +839,11 @@ class DocumentExportService {
           children: [
             pw.Table(
               border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
               columnWidths: const {
-                0: pw.FlexColumnWidth(2.2),
-                1: pw.FlexColumnWidth(2),
-                2: pw.FlexColumnWidth(1.2),
+                0: pw.FlexColumnWidth(2.1),
+                1: pw.FlexColumnWidth(1.8),
+                2: pw.FlexColumnWidth(1.5),
               },
               children: [
                 pw.TableRow(
@@ -923,15 +966,22 @@ class DocumentExportService {
     bool isHeader = false,
     PdfColor? color,
   }) {
+    // 요청 #1: 상하좌우(수평+수직) 완전 중앙정렬. pw.Table 기반 셀은
+    // defaultVerticalAlignment로 처리되지만, dataTable의 커스텀
+    // Row/Expanded 기반 셀(cellBox)에는 표 차원의 수직정렬이 없으므로
+    // 이 헬퍼 자체에서 Align(center)으로 보정한다.
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-      child: pw.Text(
-        text,
-        textAlign: pw.TextAlign.center,
-        style: pw.TextStyle(
-          font: font,
-          fontSize: isHeader ? 10 : 9.5,
-          color: color ?? PdfColors.black,
+      child: pw.Align(
+        alignment: pw.Alignment.center,
+        child: pw.Text(
+          text,
+          textAlign: pw.TextAlign.center,
+          style: pw.TextStyle(
+            font: font,
+            fontSize: isHeader ? 10 : 9.5,
+            color: color ?? PdfColors.black,
+          ),
         ),
       ),
     );

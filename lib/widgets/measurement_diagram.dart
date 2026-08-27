@@ -6,11 +6,19 @@ import '../theme/app_theme.dart';
 /// 다이어그램 위에 표시할 참조(위치) 라벨 (예: "Exhaust", "Gate").
 /// [position]은 포인트 인덱스 기준 각도 위치이며 소수점 사용 가능
 /// (예: 0 → ①번 포인트와 같은 각도, 0.5 → ①과 ② 사이).
+/// [angleDeg]가 지정되면 (Clamp Ring의 8각형처럼 포인트 간격이 균등하지
+/// 않은 경우) [position] 대신 12시 방향(0°)을 기준으로 한 시계방향 절대
+/// 각도(도)를 직접 사용한다.
 class MeasurementReferenceLabel {
   final String text;
   final double position;
+  final double? angleDeg;
 
-  const MeasurementReferenceLabel({required this.text, required this.position});
+  const MeasurementReferenceLabel({
+    required this.text,
+    this.position = 0,
+    this.angleDeg,
+  });
 }
 
 /// 측정 포인트를 도형(정다각형) 둘레에 배치하여 시각화하는 위젯.
@@ -38,7 +46,23 @@ class MeasurementPointDiagram extends StatelessWidget {
   /// 경우 rotationOffset: 0.5 를 주면 ①번과 ②번이 정상단(12시 방향)을
   /// 사이에 두고 대칭으로 배치된다. 기본값 0은 ①번이 정확히 12시 방향에
   /// 오는 기존 동작(예: Heater Block)과 동일하다.
+  /// [pointAngles]가 지정되면 이 옵션은 무시된다.
   final double rotationOffset;
+
+  /// 포인트 배지를 균등 각도 대신 지정된 각도(단위: 도, 12시 방향=0°,
+  /// 시계방향 증가)에 배치하고 싶을 때 사용한다. 길이는 pointCount와 같아야
+  /// 한다. 예: Clamp Ring(8각형, 12포인트)처럼 포인트 간격이 균등하지 않고
+  /// 평평한 변마다 두 포인트가 짝을 이루는 경우에 사용.
+  final List<double>? pointAngles;
+
+  /// 다각형 테두리를 그릴 때 사용할 꼭짓점 각도(단위: 도). 지정하지 않으면
+  /// pointCount(또는 polygonSides)로 정n각형을 균등 각도로 그린다.
+  final List<double>? polygonVertexAngles;
+
+  /// 다각형 테두리의 변 개수. pointCount와 다르게 지정하고 싶을 때 사용
+  /// (예: Clamp Ring은 12개 포인트지만 8각형 테두리를 그려야 함).
+  /// polygonVertexAngles가 지정되면 이 값은 무시된다.
+  final int? polygonSides;
 
   static const double _labelMargin = 50;
 
@@ -53,7 +77,25 @@ class MeasurementPointDiagram extends StatelessWidget {
     this.centerLabel,
     this.referenceLabels = const [],
     this.rotationOffset = 0,
+    this.pointAngles,
+    this.polygonVertexAngles,
+    this.polygonSides,
   });
+
+  double _angleForPoint(int i) {
+    if (pointAngles != null && i < pointAngles!.length) {
+      return -math.pi / 2 + pointAngles![i] * math.pi / 180;
+    }
+    return -math.pi / 2 + (i - rotationOffset) * (2 * math.pi / pointCount);
+  }
+
+  double _angleForLabel(MeasurementReferenceLabel label) {
+    if (label.angleDeg != null) {
+      return -math.pi / 2 + label.angleDeg! * math.pi / 180;
+    }
+    return -math.pi / 2 +
+        (label.position - rotationOffset) * (2 * math.pi / pointCount);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,8 +117,9 @@ class MeasurementPointDiagram extends StatelessWidget {
             child: CustomPaint(
               size: Size(size, size),
               painter: _PolygonPainter(
-                sides: effectivePoints,
+                sides: polygonVertexAngles?.length ?? polygonSides ?? effectivePoints,
                 rotationOffset: rotationOffset,
+                vertexAngles: polygonVertexAngles,
               ),
             ),
           ),
@@ -109,9 +152,7 @@ class MeasurementPointDiagram extends StatelessWidget {
     double center,
     double labelRadius,
   ) {
-    final angle =
-        -math.pi / 2 +
-        (label.position - rotationOffset) * (2 * math.pi / pointCount);
+    final angle = _angleForLabel(label);
     final dx = center + labelRadius * math.cos(angle);
     final dy = center + labelRadius * math.sin(angle);
     return Positioned(
@@ -140,8 +181,7 @@ class MeasurementPointDiagram extends StatelessWidget {
   }
 
   Widget _buildBadge(int i, double center, double radius) {
-    final angle =
-        -math.pi / 2 + (i - rotationOffset) * (2 * math.pi / pointCount);
+    final angle = _angleForPoint(i);
     final dx = center + radius * math.cos(angle);
     final dy = center + radius * math.sin(angle);
     final val = values[i];
@@ -206,15 +246,28 @@ class MeasurementPointDiagram extends StatelessWidget {
 class _PolygonPainter extends CustomPainter {
   final int sides;
   final double rotationOffset;
-  const _PolygonPainter({required this.sides, this.rotationOffset = 0});
+
+  /// 지정하면 정n각형 대신 이 각도(도, 12시=0°, 시계방향) 목록으로 꼭짓점을
+  /// 그린다 (예: Clamp Ring의 실제 8각형 모양).
+  final List<double>? vertexAngles;
+
+  const _PolygonPainter({
+    required this.sides,
+    this.rotationOffset = 0,
+    this.vertexAngles,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = math.min(size.width, size.height) / 2 - 6;
     final path = Path();
-    for (int i = 0; i < sides; i++) {
-      final angle = -math.pi / 2 + (i - rotationOffset) * (2 * math.pi / sides);
+    final angles = vertexAngles;
+    final vertexCount = angles?.length ?? sides;
+    for (int i = 0; i < vertexCount; i++) {
+      final angle = angles != null
+          ? -math.pi / 2 + angles[i] * math.pi / 180
+          : -math.pi / 2 + (i - rotationOffset) * (2 * math.pi / sides);
       final pt = Offset(
         center.dx + radius * math.cos(angle),
         center.dy + radius * math.sin(angle),
@@ -242,5 +295,6 @@ class _PolygonPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PolygonPainter oldDelegate) =>
       oldDelegate.sides != sides ||
-      oldDelegate.rotationOffset != rotationOffset;
+      oldDelegate.rotationOffset != rotationOffset ||
+      oldDelegate.vertexAngles != vertexAngles;
 }

@@ -194,7 +194,9 @@ class DocxBuilder {
   }) {
     final shading = header ? '<w:shd w:val="clear" w:fill="E9EEF6"/>' : '';
     final span = gridSpan != null ? '<w:gridSpan w:val="$gridSpan"/>' : '';
-    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/>$span$shading</w:tcPr>'
+    // 요청 #1: 모든 표 셀을 상하좌우(수평+수직) 완전 중앙정렬한다.
+    // 수평정렬은 문단 속성(jc), 수직정렬은 셀 속성(vAlign)으로 지정한다.
+    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/>$span$shading<w:vAlign w:val="center"/></w:tcPr>'
         '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run(text, bold: header, size: 20, color: color)}</w:p></w:tc>';
   }
 
@@ -245,7 +247,7 @@ class DocxBuilder {
   /// PAGE / NUMPAGES 필드 코드를 사용한 "N / M 페이지" 셀. 실제 인쇄/렌더링
   /// 시점에 Word가 동적으로 값을 계산해 채워준다(정적 XML로는 페이지 번호를
   /// 미리 알 수 없으므로 필드 코드 방식이 유일한 정확한 방법).
-  static String _pageFieldCell({int widthPct = 600}) {
+  static String _pageFieldCell({int widthPct = 800}) {
     const fieldRun =
         '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>'
         '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>'
@@ -258,7 +260,7 @@ class DocxBuilder {
         '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>'
         '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:t>1</w:t></w:r>'
         '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>';
-    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/><w:shd w:val="clear" w:fill="E9EEF6"/></w:tcPr>'
+    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/><w:shd w:val="clear" w:fill="E9EEF6"/><w:vAlign w:val="center"/></w:tcPr>'
         '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>$fieldRun</w:p></w:tc>';
   }
 
@@ -272,11 +274,14 @@ class DocxBuilder {
       '<w:insideH w:val="single" w:sz="4" w:color="999999"/><w:insideV w:val="single" w:sz="4" w:color="999999"/>'
       '</w:tblBorders></w:tblPr>',
     );
+    // 요청 #1: 페이지 카운트("N / M") 셀 폭이 너무 좁아 줄바꿈되던 문제를
+    // 해결하기 위해 600 → 800으로 넓히고, 나머지 3개 열 폭을 합계 5000(=100%)에
+    // 맞춰 재조정한다.
     buf.write(
-      '<w:tr>${_tcell("INSPECTION CHECK SHEET", header: true, widthPct: 1700, color: "1B365D")}'
-      '${_tcell("Site : ${s.customerName}", header: true, widthPct: 1500)}'
-      '${_tcell("Group : ${s.groupName}", header: true, widthPct: 1200)}'
-      '${_pageFieldCell(widthPct: 600)}</w:tr>',
+      '<w:tr>${_tcell("INSPECTION CHECK SHEET", header: true, widthPct: 1600, color: "1B365D")}'
+      '${_tcell("Site : ${s.customerName}", header: true, widthPct: 1450)}'
+      '${_tcell("Group : ${s.groupName}", header: true, widthPct: 1150)}'
+      '${_pageFieldCell(widthPct: 800)}</w:tr>',
     );
     buf.write(
       '<w:tr>${_tcell("Equipment Model : $model", widthPct: 1700)}'
@@ -324,8 +329,13 @@ class DocxBuilder {
           ? '888888'
           : (item.hasNg ? 'DC3545' : '28A745');
       final partLabel = partLabelForTemplateId(item.templateId);
+      // 참고: _tcell()의 <w:t> 런 하나에는 개행이 반영되지 않으므로(줄바꿈에는
+      // <w:br/>가 필요) 공백으로 구분해 "PART I 외관검사" 형태 한 줄로 표시한다.
+      final categoryCell = partLabel != null
+          ? '$partLabel ${itemCategoryLabel(cat)}'
+          : itemCategoryLabel(cat);
       buf.write(
-        '<w:tr>${_tcell(partLabel ?? itemCategoryLabel(cat), widthPct: 800)}'
+        '<w:tr>${_tcell(categoryCell, widthPct: 800)}'
         '${_tcell(item.title, widthPct: 2300)}'
         '${_tcell(resultText, widthPct: 700, color: color)}'
         '${_tcell(item.completed ? dateFmt.format(reportDate) : "-", widthPct: 700)}'
@@ -354,9 +364,17 @@ class DocxBuilder {
     buf.write(
       '<w:p><w:pPr><w:spacing w:before="240" w:after="80"/><w:pBdr><w:bottom w:val="single" w:sz="6" w:color="1B365D"/></w:pBdr></w:pPr>',
     );
+    // 요청 #9: rtp_5(Wire Connection Check)/rtp_6(Elec Setting/Jumper) 항목은
+    // 바로 위에 출력된 PART 섹션 헤더와 title이 거의 동일해 중복으로 보이므로,
+    // 이 두 항목만 짧은 표시명(shortTitle)을 사용한다.
+    final displayTitle =
+        (item.templateId.startsWith('rtp_5_') ||
+                item.templateId.startsWith('rtp_6_'))
+            ? item.shortTitle
+            : item.title;
     buf.write(
       _run(
-        '${item.title}   ',
+        '$displayTitle   ',
         bold: true,
         size: 24,
         color: '1B365D',
@@ -406,15 +424,9 @@ class DocxBuilder {
               color: passColor,
             ),
           );
-          final valuesText = tab.values
-              .asMap()
-              .entries
-              .map(
-                (e) =>
-                    '#${e.key + 1}: ${e.value?.toStringAsFixed(3) ?? "-"}${tab.unit}',
-              )
-              .join('   ');
-          buf.write(_para(valuesText, size: 19));
+          // 원본 문서(예: Heater Block/Clamp Ring)와 동일하게 "측정번호 /
+          // 측정값" 2열 표 + 마지막 "결과: PASS/FAIL" 행으로 출력한다.
+          buf.write(_measurementPointTable(tab));
           // 탭별 고정 참고 사진 (원본 CMM 측정결과지 / RTO Chart 등, 화면에도
           // 항상 표시되는 참고 사진을 문서에도 동일하게 삽입. 그래프/표 판독이
           // 가능하도록 크게 삽입한다.)
@@ -561,6 +573,40 @@ class DocxBuilder {
       buf.write('<w:p/>');
     }
 
+    return buf.toString();
+  }
+
+  /// 측정(measurement) 항목 1개 탭의 "측정번호 / 측정값" 2열 표 + 마지막
+  /// "결과 : PASS/FAIL" 행. 원본 문서(Heater Block/Clamp Ring 등)의 CMM
+  /// 측정결과지 표 형식과 동일하게 구성한다.
+  static String _measurementPointTable(MeasurementTabResult tab) {
+    final buf = StringBuffer();
+    buf.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="2600" w:type="pct"/><w:tblBorders>'
+      '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:bottom w:val="single" w:sz="4" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '</w:tblBorders></w:tblPr>',
+    );
+    buf.write(
+      '<w:tr>${_tcell("측정번호", header: true, widthPct: 1300)}${_tcell("측정값", header: true, widthPct: 1300)}</w:tr>',
+    );
+    for (var i = 0; i < tab.values.length; i++) {
+      final v = tab.values[i];
+      final outOfSpec = v != null && (v < tab.specMin || v > tab.specMax);
+      buf.write(
+        '<w:tr>${_tcell("${i + 1}", widthPct: 1300)}'
+        '${_tcell(v != null ? "${v.toStringAsFixed(3)}${tab.unit}" : "-", widthPct: 1300, color: outOfSpec ? "DC3545" : "000000")}</w:tr>',
+      );
+    }
+    final resultText = tab.isComplete ? (tab.isPass ? 'PASS' : 'FAIL') : '-';
+    final resultColor = tab.isComplete
+        ? (tab.isPass ? '28A745' : 'DC3545')
+        : '888888';
+    buf.write(
+      '<w:tr>${_tcell("결과", header: true, widthPct: 1300)}${_tcell(resultText, widthPct: 1300, color: resultColor)}</w:tr>',
+    );
+    buf.write('</w:tbl><w:p/>');
     return buf.toString();
   }
 
