@@ -533,9 +533,12 @@ class DocxBuilder {
     }
 
     // Photos
-    final photoList = <MapEntry<String, String>>[];
+    // 요청 #7: 사진이 첨부되지 않은 슬롯도 생략하지 않고, 화면(PhotoSlotWidget)과
+    // 동일하게 "빈 칸(미촬영)" 플레이스홀더 박스로 표시한다. base64Data가
+    // null인 경우 value를 null로 두어 아래 렌더링 루프에서 구분한다.
+    final photoList = <MapEntry<String, String?>>[];
     for (final p in item.photoSlots) {
-      if (p.base64Data != null) photoList.add(MapEntry(p.label, p.base64Data!));
+      photoList.add(MapEntry(p.label, p.base64Data));
     }
     for (var i = 0; i < item.ngPhotos.length; i++) {
       photoList.add(MapEntry('NG 사진 ${i + 1}', item.ngPhotos[i]));
@@ -556,12 +559,25 @@ class DocxBuilder {
           '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
         );
         for (final p in rowItems) {
-          final imgRef = _registerImage(images, p.value);
           buf.write(
             '<w:tc><w:tcPr><w:tcW w:w="${(5000 / perRow).round()}" w:type="pct"/></w:tcPr>',
           );
           buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
-          buf.write(_drawingXml(imgRef, 150, 150));
+          if (p.value != null) {
+            final imgRef = _registerImage(images, p.value!);
+            buf.write(_drawingXml(imgRef, 150, 150));
+          } else {
+            // 빈 사진 슬롯 플레이스홀더: 점선 테두리 박스 + "미촬영" 문구.
+            buf.write(
+              '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>'
+              '<w:top w:val="dashed" w:sz="4" w:color="BBBBBB"/><w:left w:val="dashed" w:sz="4" w:color="BBBBBB"/>'
+              '<w:bottom w:val="dashed" w:sz="4" w:color="BBBBBB"/><w:right w:val="dashed" w:sz="4" w:color="BBBBBB"/>'
+              '</w:tblBorders></w:tblPr><w:tr><w:trPr><w:trHeight w:val="1800"/></w:trPr>'
+              '<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/><w:vAlign w:val="center"/><w:shd w:val="clear" w:fill="F7F7F7"/></w:tcPr>'
+              '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("미촬영", size: 18, color: "999999")}</w:p>'
+              '</w:tc></w:tr></w:tbl>',
+            );
+          }
           buf.write('</w:p>');
           buf.write(
             '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run(p.key, size: 16, color: "666666")}</w:p>',

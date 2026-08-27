@@ -780,9 +780,12 @@ class DocumentExportService {
       }
 
       // Photos
-      final photos = <MapEntry<String, String>>[];
+      // 요청 #7: 사진이 첨부되지 않은 슬롯도 생략하지 않고, 화면(PhotoSlotWidget)과
+      // 동일하게 "빈 칸(미촬영)" 플레이스홀더 박스로 표시한다. base64Data가
+      // null인 경우 value를 null로 두어 아래 렌더링 루프에서 구분한다.
+      final photos = <MapEntry<String, String?>>[];
       for (final p in item.photoSlots) {
-        if (p.base64Data != null) photos.add(MapEntry(p.label, p.base64Data!));
+        photos.add(MapEntry(p.label, p.base64Data));
       }
       for (var i = 0; i < item.ngPhotos.length; i++) {
         photos.add(MapEntry('NG 사진 ${i + 1}', item.ngPhotos[i]));
@@ -794,19 +797,36 @@ class DocumentExportService {
             spacing: 6,
             runSpacing: 6,
             children: photos.map((p) {
-              final bytes = base64Decode(p.value);
+              final imageWidget = p.value != null
+                  ? pw.Image(
+                      pw.MemoryImage(base64Decode(p.value!)),
+                      fit: pw.BoxFit.cover,
+                    )
+                  : pw.Center(
+                      child: pw.Text(
+                        '미촬영',
+                        style: pw.TextStyle(
+                          font: fontData,
+                          fontSize: 7,
+                          color: PdfColors.grey500,
+                        ),
+                      ),
+                    );
               return pw.Column(
                 children: [
                   pw.Container(
                     width: 80,
                     height: 80,
                     decoration: pw.BoxDecoration(
-                      border: pw.Border.all(color: PdfColors.grey400),
+                      border: pw.Border.all(
+                        color: PdfColors.grey400,
+                        style: p.value != null
+                            ? pw.BorderStyle.solid
+                            : pw.BorderStyle.dashed,
+                      ),
+                      color: p.value != null ? null : PdfColors.grey100,
                     ),
-                    child: pw.Image(
-                      pw.MemoryImage(bytes),
-                      fit: pw.BoxFit.cover,
-                    ),
+                    child: imageWidget,
                   ),
                   pw.SizedBox(height: 2),
                   pw.SizedBox(
