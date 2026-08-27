@@ -9,6 +9,7 @@ import 'group_list_screen.dart';
 import 'equip_unit_manage_screen.dart';
 import 'customer_manage_screen.dart';
 import 'site_manage_screen.dart';
+import 'tablet_preview_screen.dart';
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
@@ -99,6 +100,16 @@ class AdminHomeScreen extends StatelessWidget {
               onTap: () => _createDemoSession(context),
               trailing: const Icon(Icons.chevron_right, color: AppColors.primary),
             ),
+            _menuCard(
+              context,
+              icon: Icons.tablet_mac,
+              title: '태블릿 화면 미리보기',
+              subtitle: '실제 태블릿이 없어도 태블릿(가로 화면)에서 어떻게 보이는지 미리 확인',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const TabletPreviewScreen()),
+              ),
+              trailing: const Icon(Icons.chevron_right, color: AppColors.primary),
+            ),
             const SizedBox(height: 16),
             _sectionTitle('안내'),
             Card(
@@ -106,7 +117,13 @@ class AdminHomeScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Text(
                   '• 설비군을 선택하면 해당 설비군의 검사 양식(체크시트)에 포함된 항목을 순서/기준값과 함께 관리할 수 있습니다.\n'
-                  '• 고객사와 설비호기를 등록한 뒤, 설비군을 매핑하면 작업자 화면에서 해당 설비의 전용 검사 양식이 자동으로 표시됩니다.',
+                  '• 고객사와 설비호기를 등록한 뒤, 설비군을 매핑하면 작업자 화면에서 해당 설비의 전용 검사 양식이 자동으로 표시됩니다.\n'
+                  '• 지원 플랫폼: 안드로이드 앱(APK)과 웹 브라우저(아이폰 Safari, 안드로이드 Chrome, '
+                  'Surface/PC Edge·Chrome 등 어떤 기기든 브라우저로 접속 가능)를 지원합니다. '
+                  'iOS/Windows 전용 네이티브 앱은 현재 별도 개발이 필요합니다.\n'
+                  '• 기기 간 이관: 검사 이력 화면에서 공유 아이콘(⤴)으로 검사 결과를 JSON 파일로 내보내고, '
+                  '다른 기기(PC 포함)의 검사 이력 화면 상단 파일 아이콘으로 그 JSON을 가져오면 동일한 검사 데이터를 볼 수 있습니다. '
+                  '(자동 클라우드 동기화는 아직 미구현이며, 필요 시 서버 연동을 추가로 진행할 수 있습니다.)',
                   style: TextStyle(
                     color: Colors.grey.shade700,
                     fontSize: 13,
