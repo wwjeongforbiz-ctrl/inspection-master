@@ -2172,7 +2172,11 @@ class SeedData {
         ],
       ),
     ];
-    items.addAll(commonItems());
+    // 주의: 원본 문서(CXMT LPRR Inspection Check Sheet)에는 "ESD Label 부착 확인"
+    // 항목이 존재하지 않는다 (원본 전체 62페이지 검색 결과 "ESD" 문자열 0건).
+    // 따라서 여기서는 commonItems()(ESD Label 공통 항목)를 추가하지 않는다.
+    // PART IIIIII (ELEC SETTING / JUMPER CONNECTOR CHECK)는 위 rtp_6_elec_setting_jumper
+    // 항목이 이미 원본 내용을 정확히 대표하고 있다.
     items.sort((a, b) => a.order.compareTo(b.order));
     return InspectionTemplateSet(
       id: 'tpl_lprr_cxmt',

@@ -33,12 +33,16 @@ class DocxBuilder {
     bodyXml.write(_summarySection(session));
     bodyXml.write(_pageBreak());
     bodyXml.write(_pageHeaderTable(session, model));
-    bodyXml.write(_titleParagraph('설비 검수 결과 보고서'));
-    bodyXml.write(_infoTable(session));
-    bodyXml.write(_summaryParagraph(session));
 
+    String? lastPartLabel;
     for (var i = 0; i < session.items.length; i++) {
-      bodyXml.write(_itemSection(session.items[i], i, images, referenceImages));
+      final item = session.items[i];
+      final partTitle = partSectionTitleForTemplateId(item.templateId);
+      if (partTitle != null && partTitle != lastPartLabel) {
+        bodyXml.write(_partSectionHeader(partTitle, isFirst: lastPartLabel == null));
+        lastPartLabel = partTitle;
+      }
+      bodyXml.write(_itemSection(item, images, referenceImages));
     }
 
     bodyXml.write(_footerParagraph(model));
@@ -156,8 +160,17 @@ class DocxBuilder {
     return '<w:r><w:rPr>$b<w:sz w:val="$size"/><w:color w:val="$color"/><w:rFonts w:ascii="Malgun Gothic" w:eastAsia="Malgun Gothic" w:hAnsi="Malgun Gothic"/></w:rPr><w:t xml:space="preserve">${_esc(text)}</w:t></w:r>';
   }
 
-  static String _titleParagraph(String text) {
-    return '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="200"/></w:pPr>${_run(text, bold: true, size: 36, color: "1B365D")}</w:p>';
+  /// 원본 문서의 PART 구분 섹션 헤더 (예: "PART I  외관 검사"). 진한 남색
+  /// 배경 + 흰색 굵은 글씨의 단일 셀 표로 표현해 PDF 쪽과 시각적으로 동일하게 맞춘다.
+  static String _partSectionHeader(String title, {bool isFirst = false}) {
+    final spacingBefore = isFirst ? 0 : 200;
+    return '<w:p><w:pPr><w:spacing w:before="$spacingBefore" w:after="120"/></w:pPr></w:p>'
+        '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+        '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+        '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr>'
+        '<w:tr><w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/><w:shd w:val="clear" w:fill="1B365D"/></w:tcPr>'
+        '<w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr>${_run(title, bold: true, size: 24, color: "FFFFFF")}</w:p>'
+        '</w:tc></w:tr></w:tbl>';
   }
 
   static String _para(
@@ -177,9 +190,12 @@ class DocxBuilder {
     bool header = false,
     int widthPct = 2500,
     String color = '000000',
+    int? gridSpan,
   }) {
     final shading = header ? '<w:shd w:val="clear" w:fill="E9EEF6"/>' : '';
-    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/>$shading</w:tcPr><w:p>${_run(text, bold: header, size: 20, color: color)}</w:p></w:tc>';
+    final span = gridSpan != null ? '<w:gridSpan w:val="$gridSpan"/>' : '';
+    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/>$span$shading</w:tcPr>'
+        '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run(text, bold: header, size: 20, color: color)}</w:p></w:tc>';
   }
 
   // ============================= Cover Page =============================
@@ -226,6 +242,26 @@ class DocxBuilder {
     return buf.toString();
   }
 
+  /// PAGE / NUMPAGES 필드 코드를 사용한 "N / M 페이지" 셀. 실제 인쇄/렌더링
+  /// 시점에 Word가 동적으로 값을 계산해 채워준다(정적 XML로는 페이지 번호를
+  /// 미리 알 수 없으므로 필드 코드 방식이 유일한 정확한 방법).
+  static String _pageFieldCell({int widthPct = 600}) {
+    const fieldRun =
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>'
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>'
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>'
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:t>1</w:t></w:r>'
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>'
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:t xml:space="preserve"> / </w:t></w:r>'
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>'
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:instrText xml:space="preserve"> NUMPAGES </w:instrText></w:r>'
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>'
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:t>1</w:t></w:r>'
+        '<w:r><w:rPr><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>';
+    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/><w:shd w:val="clear" w:fill="E9EEF6"/></w:tcPr>'
+        '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>$fieldRun</w:p></w:tc>';
+  }
+
   // ============================= Repeating page header/footer table =============================
   static String _pageHeaderTable(InspectionSession s, String model) {
     final buf = StringBuffer();
@@ -237,14 +273,15 @@ class DocxBuilder {
       '</w:tblBorders></w:tblPr>',
     );
     buf.write(
-      '<w:tr>${_tcell("INSPECTION CHECK SHEET", header: true, widthPct: 1900, color: "1B365D")}'
-      '${_tcell("Site : ${s.customerName}", header: true, widthPct: 1700)}'
-      '${_tcell("Group : ${s.groupName}", header: true, widthPct: 1400)}</w:tr>',
+      '<w:tr>${_tcell("INSPECTION CHECK SHEET", header: true, widthPct: 1700, color: "1B365D")}'
+      '${_tcell("Site : ${s.customerName}", header: true, widthPct: 1500)}'
+      '${_tcell("Group : ${s.groupName}", header: true, widthPct: 1200)}'
+      '${_pageFieldCell(widthPct: 600)}</w:tr>',
     );
     buf.write(
-      '<w:tr>${_tcell("Equipment Model : $model", widthPct: 1900)}'
-      '${_tcell("Serial No : ${s.equipSerial}", widthPct: 1700)}'
-      '${_tcell("Test Engineer : ${s.inspectorName}", widthPct: 1400)}</w:tr>',
+      '<w:tr>${_tcell("Equipment Model : $model", widthPct: 1700)}'
+      '${_tcell("Serial No : ${s.equipSerial}", widthPct: 1500)}'
+      '${_tcell("Test Engineer : ${s.inspectorName}", widthPct: 1800)}</w:tr>',
     );
     buf.write('</w:tbl><w:p/>');
     return buf.toString();
@@ -286,8 +323,9 @@ class DocxBuilder {
       final color = !item.completed
           ? '888888'
           : (item.hasNg ? 'DC3545' : '28A745');
+      final partLabel = partLabelForTemplateId(item.templateId);
       buf.write(
-        '<w:tr>${_tcell(itemCategoryLabel(cat), widthPct: 800)}'
+        '<w:tr>${_tcell(partLabel ?? itemCategoryLabel(cat), widthPct: 800)}'
         '${_tcell(item.title, widthPct: 2300)}'
         '${_tcell(resultText, widthPct: 700, color: color)}'
         '${_tcell(item.completed ? dateFmt.format(reportDate) : "-", widthPct: 700)}'
@@ -298,37 +336,12 @@ class DocxBuilder {
     return buf.toString();
   }
 
-  static String _infoTable(InspectionSession s) {
-    String row(String l1, String v1, String l2, String v2) =>
-        '<w:tr>${_tcell(l1, header: true, widthPct: 1200)}${_tcell(v1, widthPct: 1800)}${_tcell(l2, header: true, widthPct: 1200)}${_tcell(v2, widthPct: 1800)}</w:tr>';
-
-    return '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
-        '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
-        '<w:bottom w:val="single" w:sz="4" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:color="CCCCCC"/>'
-        '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
-        '</w:tblBorders></w:tblPr>'
-        '${row("고객사", s.customerName, "설비군", s.groupName)}'
-        '${row("설비호기", s.equipSerial, "작업자", s.inspectorName)}'
-        '${row("검사 시작", DateFormat("yyyy-MM-dd HH:mm").format(s.startedAt), "검사 완료", s.completedAt != null ? DateFormat("yyyy-MM-dd HH:mm").format(s.completedAt!) : "진행중 (중간 출력)")}'
-        '</w:tbl><w:p/>';
-  }
-
-  static String _summaryParagraph(InspectionSession s) {
-    return '<w:p><w:pPr><w:spacing w:before="120" w:after="200"/></w:pPr>'
-        '${_run("전체 ${s.totalCount}건   ", bold: true, size: 22, color: "1B365D")}'
-        '${_run("OK ${s.okCount}건   ", bold: true, size: 22, color: "28A745")}'
-        '${_run("NG ${s.ngCount}건   ", bold: true, size: 22, color: "DC3545")}'
-        '${_run("진행률 ${(s.progress * 100).round()}%", bold: true, size: 22, color: "6B7A99")}'
-        '</w:p>';
-  }
-
   static String _sectPr() {
     return '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>';
   }
 
   static String _itemSection(
     InspectionItemResult item,
-    int index,
     List<_ImageRef> images,
     Map<String, Uint8List> referenceImages,
   ) {
@@ -343,7 +356,7 @@ class DocxBuilder {
     );
     buf.write(
       _run(
-        '${index + 1}. ${item.title}   ',
+        '${item.title}   ',
         bold: true,
         size: 24,
         color: '1B365D',
@@ -618,7 +631,7 @@ class DocxBuilder {
                   : '-');
         buf.write(_tcell(specText, widthPct: specPct));
       }
-      for (var ci = 0; ci < cols.length; ci++) {
+      MapEntry<String, String> cellContent(int ci) {
         final cell = ci < r.cells.length ? r.cells[ci] : TableCellResult();
         String text;
         String color = '000000';
@@ -647,7 +660,27 @@ class DocxBuilder {
               ? 'DC3545'
               : (cell.judge == JudgeResult.ok ? '28A745' : '000000');
         }
-        buf.write(_tcell(text, widthPct: colPct, color: color));
+        return MapEntry(text, color);
+      }
+
+      // PM1/PM2/PM3 등 공통 항목은 컬럼 폭이 각 셀에 직접 지정되므로
+      // (PDF의 pw.Table과 달리 공유 컬럼폭 제약이 없음) gridSpan 없이
+      // 단순히 병합된 폭(colPct * cols.length)의 셀 1개만 출력하면 된다.
+      if (r.merged) {
+        final content = cellContent(0);
+        buf.write(
+          _tcell(
+            content.key,
+            widthPct: colPct * cols.length,
+            color: content.value,
+            gridSpan: cols.length,
+          ),
+        );
+      } else {
+        for (var ci = 0; ci < cols.length; ci++) {
+          final content = cellContent(ci);
+          buf.write(_tcell(content.key, widthPct: colPct, color: content.value));
+        }
       }
       buf.write('</w:tr>');
     }

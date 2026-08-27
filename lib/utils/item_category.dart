@@ -31,6 +31,36 @@ Color itemCategoryColor(ItemCategory c) {
   }
 }
 
+/// 원본 문서(CXMT LPRR Inspection Check Sheet)의 PART 구분 표기.
+/// 원본은 정식 로마 숫자(IV, V, VI)가 아니라 "I"를 이어 붙이는 독특한 표기법을
+/// 사용한다 (PART I, PART II, PART III, PART IIII, PART IIIII, PART IIIIII).
+/// Summary 표의 "구분" 컬럼 및 본문 PART 섹션 헤더에 동일하게 사용한다.
+String? partLabelForTemplateId(String id) {
+  if (id.startsWith('rtp_1_')) return 'PART I'; // 외관 검사
+  if (id.startsWith('rtp_2_')) return 'PART II'; // H/W
+  if (id.startsWith('rtp_3_')) return 'PART III'; // S/W
+  if (id.startsWith('rtp_4_')) return 'PART IIII'; // PROCESS TEST
+  if (id.startsWith('rtp_5_')) return 'PART IIIII'; // WIRE CONNECTION CHECK
+  if (id.startsWith('rtp_6_')) {
+    return 'PART IIIIII'; // ELEC SETTING / JUMPER CONNECTOR CHECK
+  }
+  return null; // 원본 문서 기반이 아닌 간이 데모 템플릿(lr_*, mp_*, common_*)
+}
+
+/// 문서(PDF/Word) 본문에 삽입되는 PART 구분 섹션 헤더의 전체 문구.
+/// 원본 문서 표기를 그대로 사용한다.
+String? partSectionTitleForTemplateId(String id) {
+  if (id.startsWith('rtp_1_')) return 'PART I  외관 검사';
+  if (id.startsWith('rtp_2_')) return 'PART II  H/W';
+  if (id.startsWith('rtp_3_')) return 'PART III  S/W';
+  if (id.startsWith('rtp_4_')) return 'PART IIII  PROCESS TEST';
+  if (id.startsWith('rtp_5_')) return 'PART IIIII  WIRE CONNECTION CHECK';
+  if (id.startsWith('rtp_6_')) {
+    return 'PART IIIIII  ELEC SETTING / JUMPER CONNECTOR CHECK';
+  }
+  return null;
+}
+
 /// 항목 templateId(id) 접두어를 기준으로 대분류를 추론한다.
 /// 실제 문서 기반(rtp_*) 항목: PART I~IIIIII 구분을 그대로 반영.
 /// 간이 데모 템플릿(lr_*, mp_*, common_*)은 항목 성격에 따라 근사 매핑.

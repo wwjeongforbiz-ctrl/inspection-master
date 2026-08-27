@@ -208,6 +208,7 @@ class DocumentExportService {
       ];
       for (final item in session.items) {
         final cat = itemCategoryForTemplateId(item.templateId);
+        final partLabel = partLabelForTemplateId(item.templateId);
         final resultText = !item.completed
             ? '미완료'
             : (item.hasNg ? 'NG' : 'OK');
@@ -217,7 +218,7 @@ class DocumentExportService {
         rows.add(
           pw.TableRow(
             children: [
-              _cell(itemCategoryLabel(cat), fontData),
+              _cell(partLabel ?? itemCategoryLabel(cat), fontData),
               _cell(item.title, fontData),
               _cell(resultText, fontData, color: color),
               _cell(
@@ -249,7 +250,7 @@ class DocumentExportService {
       ];
     }
 
-    List<pw.Widget> buildItemBlock(InspectionItemResult item, int index) {
+    List<pw.Widget> buildItemBlock(InspectionItemResult item) {
       final type = itemTypeFromStr(item.typeStr);
       final widgets = <pw.Widget>[];
       widgets.add(
@@ -265,7 +266,7 @@ class DocumentExportService {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text(
-                '${index + 1}. ${item.title}',
+                item.title,
                 style: pw.TextStyle(
                   font: fontBold,
                   fontSize: 12,
@@ -474,80 +475,163 @@ class DocumentExportService {
         case InspectionItemType.dataTable:
           final cols = item.tableColumns;
           final showSpec = !item.hideSpecColumn;
-          final colWidths = <int, pw.TableColumnWidth>{
-            0: const pw.FlexColumnWidth(2.4),
-            if (showSpec) 1: const pw.FlexColumnWidth(1.6),
-          };
-          final baseIdx = showSpec ? 2 : 1;
-          for (var i = 0; i < cols.length; i++) {
-            colWidths[baseIdx + i] = const pw.FlexColumnWidth(1.2);
+          const baseFlex = 2.4;
+          const specFlex = 1.6;
+          const colFlex = 1.2;
+
+          // pw.Table은 colspan을 지원하지 않고 컬럼 폭이 위치 인덱스 기준으로
+          // 테이블 전체에 공유되므로, PM1/PM2/PM3 컬럼 병합(merged) 셀을
+          // 표현할 수 없다. 대신 flex 비율 기반의 커스텀 Row 구조로 표를
+          // 직접 그려서, 병합 행에서는 컬럼 개수만큼의 flex 합을 가진
+          // 단일 셀 1개만 렌더링해 시각적으로 colspan과 동일하게 만든다.
+          pw.Widget cellBox(
+            pw.Widget child,
+            double flex,
+            bool isLastInRow,
+          ) {
+            return pw.Expanded(
+              flex: (flex * 10).round(),
+              child: pw.Container(
+                decoration: pw.BoxDecoration(
+                  border: isLastInRow
+                      ? null
+                      : const pw.Border(
+                          right: pw.BorderSide(
+                            color: PdfColors.grey400,
+                            width: 0.5,
+                          ),
+                        ),
+                ),
+                child: child,
+              ),
+            );
+          }
+
+          pw.Widget dataRow(
+            List<MapEntry<double, pw.Widget>> cells, {
+            bool isHeader = false,
+            bool isLastRow = false,
+          }) {
+            return pw.Container(
+              decoration: pw.BoxDecoration(
+                color: isHeader ? PdfColors.grey200 : null,
+                border: isLastRow
+                    ? null
+                    : const pw.Border(
+                        bottom: pw.BorderSide(
+                          color: PdfColors.grey400,
+                          width: 0.5,
+                        ),
+                      ),
+              ),
+              child: pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < cells.length; i++)
+                    cellBox(
+                      cells[i].value,
+                      cells[i].key,
+                      i == cells.length - 1,
+                    ),
+                ],
+              ),
+            );
+          }
+
+          MapEntry<String, PdfColor?> dataCellContent(
+            TableRowResult r,
+            int ci,
+          ) {
+            final cell = ci < r.cells.length ? r.cells[ci] : TableCellResult();
+            String text;
+            PdfColor? color;
+            if (r.makerPnSn) {
+              text =
+                  'M:${cell.makerValue.isEmpty ? "-" : cell.makerValue} '
+                  'P:${cell.pnValue.isEmpty ? "-" : cell.pnValue} '
+                  'S:${cell.snValue.isEmpty ? "-" : cell.snValue}';
+            } else if (r.cellKindStr == 'number') {
+              text = cell.numberDisplay;
+              if (cell.numberValue != null) {
+                final min = r.specMinFor(ci);
+                final max = r.specMaxFor(ci);
+                final outOfSpec =
+                    (min != null && cell.numberValue! < min) ||
+                    (max != null && cell.numberValue! > max);
+                color = outOfSpec ? ngColor : okColor;
+              }
+            } else if (r.cellKindStr == 'text') {
+              text = cell.textValue.isNotEmpty ? cell.textValue : '-';
+            } else {
+              text = cell.judge == JudgeResult.ok
+                  ? 'OK'
+                  : (cell.judge == JudgeResult.ng ? 'NG' : '-');
+              color = cell.judge == JudgeResult.ng
+                  ? ngColor
+                  : (cell.judge == JudgeResult.ok ? okColor : null);
+            }
+            return MapEntry(text, color);
+          }
+
+          final tableRowsWidgets = <pw.Widget>[
+            dataRow([
+              MapEntry(baseFlex, _cell(item.checkPointColumnHeader, fontBold, isHeader: true)),
+              if (showSpec)
+                MapEntry(specFlex, _cell(item.specColumnHeader, fontBold, isHeader: true)),
+              ...cols.map(
+                (c) => MapEntry(colFlex, _cell(c, fontBold, isHeader: true)),
+              ),
+            ], isHeader: true),
+          ];
+          for (var ri = 0; ri < item.tableRows.length; ri++) {
+            final r = item.tableRows[ri];
+            final rowCells = <MapEntry<double, pw.Widget>>[
+              MapEntry(baseFlex, _cell(r.label, fontData)),
+              if (showSpec)
+                MapEntry(
+                  specFlex,
+                  _cell(
+                    r.specText.isNotEmpty
+                        ? r.specText
+                        : (r.specMin != null || r.specMax != null
+                              ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
+                              : '-'),
+                    fontData,
+                  ),
+                ),
+            ];
+            if (r.merged) {
+              final content = dataCellContent(r, 0);
+              rowCells.add(
+                MapEntry(
+                  colFlex * cols.length,
+                  _cell(content.key, fontData, color: content.value),
+                ),
+              );
+            } else {
+              for (var ci = 0; ci < cols.length; ci++) {
+                final content = dataCellContent(r, ci);
+                rowCells.add(
+                  MapEntry(
+                    colFlex,
+                    _cell(content.key, fontData, color: content.value),
+                  ),
+                );
+              }
+            }
+            tableRowsWidgets.add(
+              dataRow(
+                rowCells,
+                isLastRow: ri == item.tableRows.length - 1,
+              ),
+            );
           }
           widgets.add(
-            pw.Table(
-              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
-              columnWidths: colWidths,
-              children: [
-                pw.TableRow(
-                  decoration: const pw.BoxDecoration(color: PdfColors.grey200),
-                  children: [
-                    _cell(item.checkPointColumnHeader, fontBold, isHeader: true),
-                    if (showSpec)
-                      _cell(item.specColumnHeader, fontBold, isHeader: true),
-                    ...cols.map((c) => _cell(c, fontBold, isHeader: true)),
-                  ],
-                ),
-                ...item.tableRows.map((r) {
-                  return pw.TableRow(
-                    children: [
-                      _cell(r.label, fontData),
-                      if (showSpec)
-                        _cell(
-                          r.specText.isNotEmpty
-                              ? r.specText
-                              : (r.specMin != null || r.specMax != null
-                                    ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
-                                    : '-'),
-                          fontData,
-                        ),
-                      ...List.generate(cols.length, (ci) {
-                        final cell = ci < r.cells.length
-                            ? r.cells[ci]
-                            : TableCellResult();
-                        String text;
-                        PdfColor? color;
-                        if (r.makerPnSn) {
-                          text =
-                              'M:${cell.makerValue.isEmpty ? "-" : cell.makerValue} '
-                              'P:${cell.pnValue.isEmpty ? "-" : cell.pnValue} '
-                              'S:${cell.snValue.isEmpty ? "-" : cell.snValue}';
-                        } else if (r.cellKindStr == 'number') {
-                          text = cell.numberDisplay;
-                          if (cell.numberValue != null) {
-                            final min = r.specMinFor(ci);
-                            final max = r.specMaxFor(ci);
-                            final outOfSpec =
-                                (min != null && cell.numberValue! < min) ||
-                                (max != null && cell.numberValue! > max);
-                            color = outOfSpec ? ngColor : okColor;
-                          }
-                        } else if (r.cellKindStr == 'text') {
-                          text = cell.textValue.isNotEmpty
-                              ? cell.textValue
-                              : '-';
-                        } else {
-                          text = cell.judge == JudgeResult.ok
-                              ? 'OK'
-                              : (cell.judge == JudgeResult.ng ? 'NG' : '-');
-                          color = cell.judge == JudgeResult.ng
-                              ? ngColor
-                              : (cell.judge == JudgeResult.ok ? okColor : null);
-                        }
-                        return _cell(text, fontData, color: color);
-                      }),
-                    ],
-                  );
-                }),
-              ],
+            pw.Container(
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
+              ),
+              child: pw.Column(children: tableRowsWidgets),
             ),
           );
           // 행별 고정 참고 사진 (SPEC이 숫자가 아니라 "사진 참조"인 경우 등,
@@ -786,80 +870,47 @@ class DocumentExportService {
             ),
           ],
         ),
-        build: (context) => [
-          ...buildSummaryPage(),
-          pw.NewPage(),
-          pw.Table(
-            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
-            columnWidths: const {
-              0: pw.FlexColumnWidth(1.4),
-              1: pw.FlexColumnWidth(2),
-              2: pw.FlexColumnWidth(1.4),
-              3: pw.FlexColumnWidth(2),
-            },
-            children: [
-              pw.TableRow(
-                children: [
-                  _cell('고객사', fontBold, isHeader: true),
-                  _cell(session.customerName, fontData),
-                  _cell('설비군', fontBold, isHeader: true),
-                  _cell(session.groupName, fontData),
-                ],
-              ),
-              pw.TableRow(
-                children: [
-                  _cell('설비호기', fontBold, isHeader: true),
-                  _cell(session.equipSerial, fontData),
-                  _cell('작업자', fontBold, isHeader: true),
-                  _cell(session.inspectorName, fontData),
-                ],
-              ),
-              pw.TableRow(
-                children: [
-                  _cell('검사 시작', fontBold, isHeader: true),
-                  _cell(
-                    DateFormat('yyyy-MM-dd HH:mm').format(session.startedAt),
-                    fontData,
+        build: (context) {
+          final itemWidgets = <pw.Widget>[];
+          String? lastPartLabel;
+          for (final entry in session.items.asMap().entries) {
+            final item = entry.value;
+            final partTitle = partSectionTitleForTemplateId(item.templateId);
+            if (partTitle != null && partTitle != lastPartLabel) {
+              itemWidgets.add(
+                pw.Container(
+                  margin: pw.EdgeInsets.only(
+                    top: lastPartLabel == null ? 0 : 16,
+                    bottom: 6,
                   ),
-                  _cell('검사 완료', fontBold, isHeader: true),
-                  _cell(
-                    session.completedAt != null
-                        ? DateFormat(
-                            'yyyy-MM-dd HH:mm',
-                          ).format(session.completedAt!)
-                        : '진행중 (중간 출력)',
-                    fontData,
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
                   ),
-                ],
-              ),
-            ],
-          ),
-          pw.SizedBox(height: 12),
-          pw.Row(
-            children: [
-              _summaryChip(
-                '전체',
-                session.totalCount.toString(),
-                primaryColor,
-                fontBold,
-              ),
-              pw.SizedBox(width: 8),
-              _summaryChip('OK', session.okCount.toString(), okColor, fontBold),
-              pw.SizedBox(width: 8),
-              _summaryChip('NG', session.ngCount.toString(), ngColor, fontBold),
-              pw.SizedBox(width: 8),
-              _summaryChip(
-                '진행률',
-                '${(session.progress * 100).round()}%',
-                PdfColor.fromHex('#6B7A99'),
-                fontBold,
-              ),
-            ],
-          ),
-          ...session.items.asMap().entries.expand(
-            (e) => buildItemBlock(e.value, e.key),
-          ),
-        ],
+                  decoration: pw.BoxDecoration(
+                    color: primaryColor,
+                    borderRadius: pw.BorderRadius.circular(3),
+                  ),
+                  child: pw.Text(
+                    partTitle,
+                    style: pw.TextStyle(
+                      font: fontBold,
+                      fontSize: 12,
+                      color: PdfColors.white,
+                    ),
+                  ),
+                ),
+              );
+              lastPartLabel = partTitle;
+            }
+            itemWidgets.addAll(buildItemBlock(item));
+          }
+          return [
+            ...buildSummaryPage(),
+            pw.NewPage(),
+            ...itemWidgets,
+          ];
+        },
       ),
     );
 
@@ -876,40 +927,11 @@ class DocumentExportService {
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       child: pw.Text(
         text,
+        textAlign: pw.TextAlign.center,
         style: pw.TextStyle(
           font: font,
           fontSize: isHeader ? 10 : 9.5,
           color: color ?? PdfColors.black,
-        ),
-      ),
-    );
-  }
-
-  static pw.Widget _summaryChip(
-    String label,
-    String value,
-    PdfColor color,
-    pw.Font font,
-  ) {
-    return pw.Expanded(
-      child: pw.Container(
-        padding: const pw.EdgeInsets.symmetric(vertical: 8),
-        decoration: pw.BoxDecoration(
-          color: PdfColor(color.red, color.green, color.blue, 0.08),
-          border: pw.Border.all(color: color, width: 0.7),
-          borderRadius: pw.BorderRadius.circular(4),
-        ),
-        child: pw.Column(
-          children: [
-            pw.Text(
-              value,
-              style: pw.TextStyle(font: font, fontSize: 15, color: color),
-            ),
-            pw.Text(
-              label,
-              style: pw.TextStyle(font: font, fontSize: 8, color: color),
-            ),
-          ],
         ),
       ),
     );
