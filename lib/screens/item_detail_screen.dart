@@ -1528,15 +1528,28 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               setDlgState(() => errorMsg = '붙여넣은 데이터가 비어있습니다.');
               return;
             }
-            final rows = lines
+            var rows = lines
                 .map((l) => l.split(RegExp(r'\t|,|\s{2,}')).map((e) => e.trim()).toList())
                 .toList();
             final n = RtoProfileData.pointCount;
+            // 엑셀에서 "PM1  PM2  PM3" 같은 헤더 행까지 함께 복사해서 붙여넣는
+            // 경우가 흔하므로, 첫 행의 값이 숫자로 해석되지 않으면 헤더로 보고
+            // 자동으로 한 줄 제거한다(행 수가 n+1일 때만 적용).
+            bool isNumericRow(List<String> r) =>
+                r.isNotEmpty && r.every((v) => double.tryParse(v) != null);
+            if (rows.length == n + 1 && !isNumericRow(rows.first)) {
+              rows = rows.sublist(1);
+            }
+            // 반대로 맨 끝에 합계/평균 등 요약 행이 붙어 n+1행이 된 경우도
+            // 마지막 행이 숫자가 아니면 제거한다.
+            if (rows.length == n + 1 && !isNumericRow(rows.last)) {
+              rows = rows.sublist(0, rows.length - 1);
+            }
             if (rows.length != n) {
               setDlgState(() {
                 errorMsg =
                     '입력한 행 수(${rows.length})가 X축 포인트 수($n)와 다릅니다. '
-                    '엑셀에서 X축 -147~147 전체 구간(PM1/PM2/PM3 3열)을 그대로 복사해서 붙여넣어주세요.';
+                    '엑셀에서 X축 -147~147 전체 구간(PM1/PM2/PM3 3열, 제목 행 제외)을 그대로 복사해서 붙여넣어주세요.';
               });
               return;
             }

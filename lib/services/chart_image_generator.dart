@@ -164,14 +164,20 @@ class ChartImageGenerator {
       return plotRect.bottom - (y - yMin) / (yMax - yMin) * plotRect.height;
     }
 
-    // 플롯 영역 테두리 + 가로 그리드라인
+    // 플롯 영역 테두리(윤곽선만, 채우기 아님) + 가로 그리드라인
     final axisPaint = Paint()
       ..color = Colors.grey.shade400
-      ..strokeWidth = 1;
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
     final gridPaint = Paint()
       ..color = Colors.grey.shade300
       ..strokeWidth = 1;
     canvas.drawRect(plotRect, axisPaint);
+
+    // 원본 이미지처럼 Y축(세로축)이 플롯 중앙(X=0 지점)을 지나도록 배치한다.
+    // X값 범위 안에 0이 포함되어 있으면 그 지점에, 아니면 플롯 왼쪽 끝에 둔다.
+    final hasZeroCrossing = xMin <= 0 && xMax >= 0;
+    final yAxisPx = hasZeroCrossing ? xToPx(0) : plotRect.left;
 
     const gridLines = 6;
     for (var i = 0; i <= gridLines; i++) {
@@ -185,13 +191,22 @@ class ChartImageGenerator {
       _drawText(
         canvas,
         y.toStringAsFixed(1),
-        Offset(plotRect.left - 8, py),
+        Offset(yAxisPx - 8, py),
         fontSize: 12,
         align: TextAlign.right,
         anchorRight: true,
         maxWidth: 60,
       );
     }
+    // Y축(세로) 실제 축선을 X=0 위치에 그린다(원본 이미지와 동일하게 중앙 배치).
+    final yAxisLinePaint = Paint()
+      ..color = Colors.grey.shade500
+      ..strokeWidth = 1.2;
+    canvas.drawLine(
+      Offset(yAxisPx, plotRect.top),
+      Offset(yAxisPx, plotRect.bottom),
+      yAxisLinePaint,
+    );
 
     // X축 눈금/라벨
     // 포인트 수가 많을 때(예: 49개) 모든 라벨을 다 표시하면 서로 겹쳐서
