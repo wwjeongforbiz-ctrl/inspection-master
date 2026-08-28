@@ -16,11 +16,28 @@ class DocxBuilder {
   /// 대응하는 { url: 원본 바이트 } 맵으로, 호출 측(document_export_service.dart)에서
   /// asset/네트워크 로딩을 마친 뒤 전달한다. 로드에 실패한 URL은 이 맵에 없으므로
   /// 문서에서 자동으로 생략된다.
-  static Uint8List build(
+  ///
+  /// 요청: 이 함수는 원래 완전히 동기(sync) 함수였다. PDF 쪽과 마찬가지로
+  /// 실제 검사 데이터(60개 항목 + 수십 장의 실제 사진)를 처리할 때 OOXML
+  /// 문자열 생성 + base64 디코딩 + zip(archive) 압축이 브라우저 메인
+  /// 스레드를 한 번에 오래 점유해, Word 출력 버튼도 PDF와 동일하게
+  /// "응답 없음"(RESULT_CODE_HUNG) 상태로 멈추는 원인이 될 수 있었다.
+  /// pdf 패키지의 EventLoopBalancer와 동일한 방식(4ms 이상 경과 시
+  /// 1ms yield)으로 항목(item) 단위 루프와 무거운 zip 압축 직전에
+  /// 이벤트 루프에 주기적으로 양보하도록 async 함수로 전환한다.
+  static Future<Uint8List> build(
     InspectionSession session, {
     String? equipModel,
     Map<String, Uint8List> referenceImages = const {},
-  }) {
+  }) async {
+    final yieldSw = Stopwatch()..start();
+    Future<void> yieldIfNeeded() async {
+      if (yieldSw.elapsedMilliseconds >= 4) {
+        await Future.delayed(const Duration(milliseconds: 1));
+        yieldSw.reset();
+      }
+    }
+
     final images = <_ImageRef>[]; // 문서에 삽입될 이미지 목록
     final model = (equipModel != null && equipModel.isNotEmpty)
         ? equipModel
@@ -44,6 +61,7 @@ class DocxBuilder {
 
     String? lastPartLabel;
     for (var i = 0; i < session.items.length; i++) {
+      await yieldIfNeeded();
       final item = session.items[i];
       final partTitle = partSectionTitleForTemplateId(item.templateId);
       if (partTitle != null && partTitle != lastPartLabel) {
@@ -172,11 +190,19 @@ class DocxBuilder {
 
     // media files
     for (final img in images) {
+      await yieldIfNeeded();
       archive.addFile(
         ArchiveFile('word/media/${img.fileName}', img.bytes.length, img.bytes),
       );
     }
 
+    // 요청: zip 압축(ZipEncoder().encode)은 이미지가 많은 문서(수십 장의
+    // 실제 촬영 사진)에서 CPU를 오래 점유하는 마지막 단일 블로킹 구간이다.
+    // 압축 직전에 한 번 더 양보해, 그 직전까지의 문자열 생성/이미지 등록
+    // 루프에서 쌓인 지연이 있다면 압축을 시작하기 전에 브라우저가 화면을
+    // 갱신할 기회를 준다(압축 자체는 여전히 한 번에 동기 실행되지만,
+    // 전체 흐름상 응답 없음으로 판정되는 문턱을 넘지 않도록 돕는다).
+    await yieldIfNeeded();
     final zipData = ZipEncoder().encode(archive) ?? <int>[];
     return Uint8List.fromList(zipData);
   }

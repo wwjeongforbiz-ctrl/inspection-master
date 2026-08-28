@@ -95,7 +95,7 @@ void main() {
       items: items,
       partLabel: '검사 항목',
     );
-    final bytes = DocxBuilder.build(session, equipModel: 'KORONA RTP-12LPRR');
+    final bytes = await DocxBuilder.build(session, equipModel: 'KORONA RTP-12LPRR');
     File('/home/user/test_output.docx').writeAsBytesSync(bytes);
     // ignore: avoid_print
     print('WROTE ${bytes.length} bytes');

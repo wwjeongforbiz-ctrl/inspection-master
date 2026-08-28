@@ -1011,7 +1011,14 @@ class DocumentExportService {
       ),
     );
 
-    return doc.save();
+    // 요청: 실제 검사 데이터(60페이지 분량 + 다수의 실제 촬영 사진)처럼
+    // 문서가 무거우면 doc.save()의 페이지 렌더링/이미지 디코딩 연산이
+    // 브라우저 메인 스레드를 오래 점유해, 크롬이 탭을 "응답 없음"으로
+    // 판단하고(RESULT_CODE_HUNG) PDF 출력 버튼이 로딩 상태에서 멈추는
+    // 현상이 발생했다. enableEventLoopBalancing을 켜면 pdf 패키지가
+    // 페이지 단위로 이벤트 루프에 주기적으로 양보(yield)하여 브라우저가
+    // 멈추지 않고 UI를 계속 처리할 수 있게 된다.
+    return doc.save(enableEventLoopBalancing: true);
   }
 
   static pw.Widget _cell(
@@ -1074,7 +1081,7 @@ class DocumentExportService {
     final referenceImages = await ReferenceImageLoader.loadAll(
       referenceImageUrls,
     );
-    return DocxBuilder.build(
+    return await DocxBuilder.build(
       session,
       equipModel: equipModel,
       referenceImages: referenceImages,
