@@ -478,59 +478,99 @@ class DocumentExportService {
                 ],
               ),
             );
-            widgets.add(
-              pw.Align(
-                alignment: pw.Alignment.centerLeft,
-                child: pw.SizedBox(
-                  width: 220,
-                  child: pw.Table(
-                    border: pw.TableBorder.all(
-                      color: PdfColors.grey400,
-                      width: 0.5,
+            // 요청: Word(DOCX)와 동일하게 측정포인트 다이어그램 이미지(좌측)와
+            // "측정번호/측정값" 표(우측)를 하나의 통합 블록으로 나란히 배치한다.
+            // 이미지 70% : 표 30% 비율로 배분하고, 측정 포인트 개수(행 수)에서
+            // 계산한 높이를 이미지·표 양쪽에 동일하게 지정해 위화감 없이
+            // 상하 높이가 맞도록 한다. 참고 사진이 없는 탭은 기존과 동일하게
+            // 표만 단독으로 좁게 출력한다.
+            final refUrl = tab.referenceImageUrl;
+            final diagramBytes = refUrl != null ? referenceImages[refUrl] : null;
+            if (diagramBytes != null) {
+              const gap = 10.0;
+              final fullWidth = PdfPageFormat.a4.width - 28 - 28;
+              final leftWidth = (fullWidth - gap) * 0.70;
+              final rightWidth = (fullWidth - gap) * 0.30;
+              // 측정번호 행 개수 + 헤더행 + 결과행 기준으로 표의 자연스러운
+              // 높이를 추정해, 이미지 쪽도 동일한 높이로 고정한다.
+              final rowCount = tab.values.length + 2;
+              final blockHeight = (rowCount * 20.0).clamp(90.0, 260.0).toDouble();
+              widgets.add(
+                pw.Row(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Column(
+                      children: [
+                        pw.Container(
+                          width: leftWidth,
+                          height: blockHeight,
+                          decoration: pw.BoxDecoration(
+                            border: pw.Border.all(color: PdfColors.grey400),
+                          ),
+                          child: pw.Image(
+                            pw.MemoryImage(diagramBytes),
+                            fit: pw.BoxFit.contain,
+                          ),
+                        ),
+                        pw.SizedBox(height: 3),
+                        pw.SizedBox(
+                          width: leftWidth,
+                          child: pw.Text(
+                            '[${tab.tabName}] 측정포인트 참고 사진 (원본 문서)',
+                            textAlign: pw.TextAlign.center,
+                            style: pw.TextStyle(
+                              font: fontData,
+                              fontSize: 8,
+                              color: PdfColors.grey700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
-                    columnWidths: const {
-                      0: pw.FlexColumnWidth(1),
-                      1: pw.FlexColumnWidth(1.3),
-                    },
-                    children: measRows,
+                    pw.SizedBox(width: gap),
+                    pw.Container(
+                      width: rightWidth,
+                      height: blockHeight,
+                      alignment: pw.Alignment.center,
+                      child: pw.Table(
+                        border: pw.TableBorder.all(
+                          color: PdfColors.grey400,
+                          width: 0.5,
+                        ),
+                        defaultVerticalAlignment:
+                            pw.TableCellVerticalAlignment.middle,
+                        columnWidths: const {
+                          0: pw.FlexColumnWidth(1),
+                          1: pw.FlexColumnWidth(1.3),
+                        },
+                        children: measRows,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            } else {
+              widgets.add(
+                pw.Align(
+                  alignment: pw.Alignment.centerLeft,
+                  child: pw.SizedBox(
+                    width: 220,
+                    child: pw.Table(
+                      border: pw.TableBorder.all(
+                        color: PdfColors.grey400,
+                        width: 0.5,
+                      ),
+                      defaultVerticalAlignment:
+                          pw.TableCellVerticalAlignment.middle,
+                      columnWidths: const {
+                        0: pw.FlexColumnWidth(1),
+                        1: pw.FlexColumnWidth(1.3),
+                      },
+                      children: measRows,
+                    ),
                   ),
                 ),
-              ),
-            );
-            // 탭별 고정 참고 사진 (원본 CMM 측정결과지 / RTO Chart 등, 화면에도
-            // 항상 표시되는 참고 사진을 문서에도 동일하게 삽입. 그래프/표 판독이
-            // 가능하도록 페이지 폭에 가깝게 크게 삽입한다.)
-            final refUrl = tab.referenceImageUrl;
-            if (refUrl != null) {
-              final bytes = referenceImages[refUrl];
-              if (bytes != null) {
-                widgets.add(pw.SizedBox(height: 6));
-                widgets.add(
-                  pw.Text(
-                    '[${tab.tabName}] 참고 사진 (원본 문서)',
-                    style: pw.TextStyle(
-                      font: fontData,
-                      fontSize: 9,
-                      color: PdfColors.grey700,
-                    ),
-                  ),
-                );
-                widgets.add(pw.SizedBox(height: 3));
-                widgets.add(
-                  pw.Container(
-                    width: double.infinity,
-                    height: 300,
-                    decoration: pw.BoxDecoration(
-                      border: pw.Border.all(color: PdfColors.grey400),
-                    ),
-                    child: pw.Image(
-                      pw.MemoryImage(bytes),
-                      fit: pw.BoxFit.contain,
-                    ),
-                  ),
-                );
-              }
+              );
             }
           }
           break;
