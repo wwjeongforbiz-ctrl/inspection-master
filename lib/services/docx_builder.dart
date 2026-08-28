@@ -604,6 +604,18 @@ class DocxBuilder {
       buf.write('<w:p><w:pPr><w:spacing w:before="80"/></w:pPr></w:p>');
       // Table of images, 3 per row
       const perRow = 3;
+      // 요청: 첨부된 사진과 미첨부("미촬영") 플레이스홀더가 서로 다른 크기/
+      // 폭 계산 방식(고정 150px vs auto 레이아웃의 2000dxa 셀)을 쓰던 탓에
+      // 서로 정렬이 안 맞고, 사진이 셀 폭보다 훨씬 작아 좌우 여백이 과도한
+      // 문제가 있었다. 이제 셀 폭(페이지 usable width / perRow)을 기준으로
+      // 정사각형 한 변의 길이를 계산해, 첨부 사진과 플레이스홀더 모두 동일한
+      // 크기 규칙을 공유하도록 통일한다(여백 축소 + 정렬 통일).
+      final cellWidthDxa = (_usablePageWidthDxa / perRow).floor();
+      final squarePx = ((cellWidthDxa * 0.86) / 1440 * 96).floor().clamp(
+        120,
+        260,
+      );
+      final squareDxa = (squarePx / 96 * 1440).round();
       for (var i = 0; i < photoList.length; i += perRow) {
         final rowItems = photoList.sublist(
           i,
@@ -621,19 +633,24 @@ class DocxBuilder {
           if (p.value != null) {
             buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
             final imgRef = _registerImage(images, p.value!);
-            buf.write(_drawingXml(imgRef, 150, 150));
+            buf.write(_drawingXml(imgRef, squarePx, squarePx));
             buf.write('</w:p>');
           } else {
             // 빈 사진 슬롯 플레이스홀더: 점선 테두리 박스 + "미촬영" 문구.
             // 주의: w:tbl(표)은 w:p(문단)의 자식으로 올 수 없으므로(OOXML 스키마
             // 위반 → Word에서 "콘텐츠를 읽을 수 없습니다" 오류 발생), 문단을
             // 열지 않고 표를 독립적으로 셀(w:tc) 안에 직접 배치한다.
+            // 절대 폭(dxa) + tblLayout fixed + tblGrid로 실제 첨부 사진과
+            // 동일한 정사각형 크기(squareDxa)를 고정하고, tblPr에 jc=center를
+            // 지정해 부모 셀 안에서 사진과 동일하게 가운데 정렬되도록 한다.
             buf.write(
-              '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>'
+              '<w:tbl><w:tblPr><w:tblW w:w="$squareDxa" w:type="dxa"/>'
+              '<w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblBorders>'
               '<w:top w:val="dashed" w:sz="4" w:color="BBBBBB"/><w:left w:val="dashed" w:sz="4" w:color="BBBBBB"/>'
               '<w:bottom w:val="dashed" w:sz="4" w:color="BBBBBB"/><w:right w:val="dashed" w:sz="4" w:color="BBBBBB"/>'
-              '</w:tblBorders></w:tblPr><w:tr><w:trPr><w:trHeight w:val="1800"/></w:trPr>'
-              '<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/><w:vAlign w:val="center"/><w:shd w:val="clear" w:fill="F7F7F7"/></w:tcPr>'
+              '</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="$squareDxa"/></w:tblGrid>'
+              '<w:tr><w:trPr><w:trHeight w:val="$squareDxa"/></w:trPr>'
+              '<w:tc><w:tcPr><w:tcW w:w="$squareDxa" w:type="dxa"/><w:vAlign w:val="center"/><w:shd w:val="clear" w:fill="F7F7F7"/></w:tcPr>'
               '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("미촬영", size: 18, color: "999999")}</w:p>'
               '</w:tc></w:tr></w:tbl><w:p/>',
             );
