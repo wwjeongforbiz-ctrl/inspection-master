@@ -189,6 +189,7 @@ class DocxBuilder {
     String text, {
     bool header = false,
     int widthPct = 2500,
+    String widthType = 'pct',
     String color = '000000',
     int? gridSpan,
   }) {
@@ -196,7 +197,10 @@ class DocxBuilder {
     final span = gridSpan != null ? '<w:gridSpan w:val="$gridSpan"/>' : '';
     // 요청 #1: 모든 표 셀을 상하좌우(수평+수직) 완전 중앙정렬한다.
     // 수평정렬은 문단 속성(jc), 수직정렬은 셀 속성(vAlign)으로 지정한다.
-    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/>$span$shading<w:vAlign w:val="center"/></w:tcPr>'
+    // widthType: 'pct'(퍼센트, 기본) 또는 'dxa'(절대 twips) 지정 가능 —
+    // 이미지와 나란히 배치되는 표처럼 폭이 콘텐츠에 흔들리지 않고 고정되어야
+    // 하는 경우 'dxa'를 사용한다.
+    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="$widthType"/>$span$shading<w:vAlign w:val="center"/></w:tcPr>'
         '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run(text, bold: header, size: 20, color: color)}</w:p></w:tc>';
   }
 
@@ -424,29 +428,18 @@ class DocxBuilder {
               color: passColor,
             ),
           );
-          // 원본 문서(예: Heater Block/Clamp Ring)와 동일하게 "측정번호 /
-          // 측정값" 2열 표 + 마지막 "결과: PASS/FAIL" 행으로 출력한다.
-          buf.write(_measurementPointTable(tab));
-          // 탭별 고정 참고 사진 (원본 CMM 측정결과지 / RTO Chart 등, 화면에도
-          // 항상 표시되는 참고 사진을 문서에도 동일하게 삽입. 그래프/표 판독이
-          // 가능하도록 크게 삽입한다.)
+          // 요청: Heater Block/Clamp Ring 등 측정포인트 다이어그램 이미지와
+          // "측정번호/측정값" 표를 분리해서 순서대로 나열하지 않고, 이미지를
+          // 좌측에 두고 표를 우측에 배치해 하나의 통합 블록으로 구성한다.
           final refUrl = tab.referenceImageUrl;
+          _ImageRef? diagramImage;
           if (refUrl != null) {
             final bytes = referenceImages[refUrl];
             if (bytes != null) {
-              buf.write(
-                _para(
-                  '[${tab.tabName}] 참고 사진 (원본 문서)',
-                  size: 18,
-                  color: '666666',
-                ),
-              );
-              final imgRef = _registerImageBytes(images, bytes);
-              buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
-              buf.write(_drawingXml(imgRef, 420, 420));
-              buf.write('</w:p>');
+              diagramImage = _registerImageBytes(images, bytes);
             }
           }
+          buf.write(_measurementPointBlock(tab, diagramImage));
         }
         break;
       case InspectionItemType.photoLog:
@@ -598,24 +591,43 @@ class DocxBuilder {
   /// 측정(measurement) 항목 1개 탭의 "측정번호 / 측정값" 2열 표 + 마지막
   /// "결과 : PASS/FAIL" 행. 원본 문서(Heater Block/Clamp Ring 등)의 CMM
   /// 측정결과지 표 형식과 동일하게 구성한다.
-  static String _measurementPointTable(MeasurementTabResult tab) {
+  ///
+  /// [widthDxa]가 지정되면 절대 폭(twips, 1440=1inch) 고정 레이아웃으로
+  /// 렌더링한다 — 다이어그램 이미지와 나란히(우측) 배치될 때 이미지 셀
+  /// 크기에 따라 표 폭이 흔들리지 않도록 절대값으로 고정해야 하기 때문이다.
+  /// 지정하지 않으면 기존과 동일하게 페이지 폭 대비 퍼센트([widthPct],
+  /// 5000=100%)로 렌더링한다(단독 배치 시 사용).
+  static String _measurementPointTable(
+    MeasurementTabResult tab, {
+    int widthPct = 2600,
+    int? widthDxa,
+  }) {
     final buf = StringBuffer();
+    final useDxa = widthDxa != null;
+    final widthType = useDxa ? 'dxa' : 'pct';
+    final totalWidth = useDxa ? widthDxa : widthPct;
+    final colWidth = (totalWidth / 2).round();
+    final tblLayout = useDxa ? '<w:tblLayout w:type="fixed"/>' : '';
+    final grid = useDxa
+        ? '<w:tblGrid><w:gridCol w:w="$colWidth"/><w:gridCol w:w="$colWidth"/></w:tblGrid>'
+        : '';
     buf.write(
-      '<w:tbl><w:tblPr><w:tblW w:w="2600" w:type="pct"/><w:tblBorders>'
+      '<w:tbl><w:tblPr><w:tblW w:w="$totalWidth" w:type="$widthType"/>$tblLayout<w:tblBorders>'
       '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
       '<w:bottom w:val="single" w:sz="4" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:color="CCCCCC"/>'
       '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
-      '</w:tblBorders></w:tblPr>',
+      '</w:tblBorders></w:tblPr>$grid',
     );
     buf.write(
-      '<w:tr>${_tcell("측정번호", header: true, widthPct: 1300)}${_tcell("측정값", header: true, widthPct: 1300)}</w:tr>',
+      '<w:tr>${_tcell("측정번호", header: true, widthPct: colWidth, widthType: widthType)}'
+      '${_tcell("측정값", header: true, widthPct: colWidth, widthType: widthType)}</w:tr>',
     );
     for (var i = 0; i < tab.values.length; i++) {
       final v = tab.values[i];
       final outOfSpec = v != null && (v < tab.specMin || v > tab.specMax);
       buf.write(
-        '<w:tr>${_tcell("${i + 1}", widthPct: 1300)}'
-        '${_tcell(v != null ? "${v.toStringAsFixed(3)}${tab.unit}" : "-", widthPct: 1300, color: outOfSpec ? "DC3545" : "000000")}</w:tr>',
+        '<w:tr>${_tcell("${i + 1}", widthPct: colWidth, widthType: widthType)}'
+        '${_tcell(v != null ? "${v.toStringAsFixed(3)}${tab.unit}" : "-", widthPct: colWidth, widthType: widthType, color: outOfSpec ? "DC3545" : "000000")}</w:tr>',
       );
     }
     final resultText = tab.isComplete ? (tab.isPass ? 'PASS' : 'FAIL') : '-';
@@ -623,9 +635,76 @@ class DocxBuilder {
         ? (tab.isPass ? '28A745' : 'DC3545')
         : '888888';
     buf.write(
-      '<w:tr>${_tcell("결과", header: true, widthPct: 1300)}${_tcell(resultText, widthPct: 1300, color: resultColor)}</w:tr>',
+      '<w:tr>${_tcell("결과", header: true, widthPct: colWidth, widthType: widthType)}'
+      '${_tcell(resultText, widthPct: colWidth, widthType: widthType, color: resultColor)}</w:tr>',
     );
-    buf.write('</w:tbl><w:p/>');
+    buf.write('</w:tbl>');
+    return buf.toString();
+  }
+
+  // A4 페이지 usable width: pgSz 11906 - pgMar(좌1134+우1134) = 9638 twips.
+  static const int _usablePageWidthDxa = 9638;
+
+  /// 측정포인트 다이어그램 이미지(좌측)와 "측정번호/측정값" 표(우측)를 하나의
+  /// 통합 블록(2열 표)으로 구성한다. 이미지가 없으면 표만 단독으로 출력한다.
+  ///
+  /// 절대 폭(dxa) + tblLayout fixed 를 사용하는 이유: 퍼센트(pct) 폭 표에
+  /// 큰 이미지를 넣으면 Word/LibreOffice가 이미지 크기에 맞춰 셀(열) 폭을
+  /// 자동으로 다시 계산해버려 우측 표가 아래로 밀려나거나 전체 폭으로
+  /// 재배치되는 문제가 있었다. 절대 폭 고정 레이아웃을 쓰면 이미지 크기와
+  /// 무관하게 좌/우 셀 폭이 항상 고정되어 나란히 배치가 유지된다.
+  ///
+  /// 주의: w:tbl은 w:p의 자식으로 올 수 없으므로, 이미지/표를 각각의
+  /// w:tc(셀) 안에 직접 배치하고 문단은 이미지 삽입 시에만 그 문단 내부에서
+  /// 사용한다(문단이 표를 감싸지 않도록 유지).
+  static String _measurementPointBlock(
+    MeasurementTabResult tab,
+    _ImageRef? diagramImage,
+  ) {
+    if (diagramImage == null) {
+      // 참고 이미지가 없는 경우: 표만 기존과 동일한 폭으로 단독 출력.
+      return '${_measurementPointTable(tab)}<w:p/>';
+    }
+    // 좌측(이미지) 42%, 우측(표) 58%로 배분.
+    final leftWidth = (_usablePageWidthDxa * 0.42).round();
+    final rightWidth = _usablePageWidthDxa - leftWidth;
+    // 이미지는 좌측 셀의 기본 셀 여백(좌우 각 108twips)을 감안해, 셀
+    // 내부 여유공간(약 leftWidth-216twips)보다 작은 정사각형으로 축소해
+    // 셀 폭을 초과해 표가 밀려나는 일이 없도록 한다.
+    final imgPx = ((leftWidth - 220) / 1440 * 96).floor().clamp(120, 260);
+    final buf = StringBuffer();
+    buf.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="$_usablePageWidthDxa" w:type="dxa"/>'
+      '<w:tblLayout w:type="fixed"/><w:tblBorders>'
+      '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+      '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr>'
+      '<w:tblGrid><w:gridCol w:w="$leftWidth"/><w:gridCol w:w="$rightWidth"/></w:tblGrid><w:tr>',
+    );
+    // 좌측: 측정포인트 다이어그램 이미지 (절대 폭 고정)
+    buf.write(
+      '<w:tc><w:tcPr><w:tcW w:w="$leftWidth" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>',
+    );
+    buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+    buf.write(_drawingXml(diagramImage, imgPx, imgPx));
+    buf.write('</w:p>');
+    buf.write(
+      '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("[${tab.tabName}] 측정포인트 참고 사진 (원본 문서)", size: 16, color: "666666")}</w:p>',
+    );
+    buf.write('</w:tc>');
+    // 우측: 측정번호/측정값 표 (절대 폭 고정), 셀 안에 표를 직접 중첩
+    // (w:p로 감싸지 않음 — OOXML 스키마상 표는 문단의 자식이 될 수 없음).
+    buf.write(
+      '<w:tc><w:tcPr><w:tcW w:w="$rightWidth" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>',
+    );
+    buf.write(
+      _measurementPointTable(tab, widthDxa: rightWidth - 200),
+    );
+    // 주의(OOXML 스키마): w:tc(셀)의 콘텐츠는 반드시 w:p(문단)로 끝나야
+    // 한다 — 중첩된 w:tbl 뒤에 문단이 없으면 Word가 파일을 열지 못하거나
+    // "복구" 경고를 낼 수 있으므로, 표 바로 뒤에 빈 문단을 추가한다.
+    buf.write('<w:p/>');
+    buf.write('</w:tc>');
+    buf.write('</w:tr></w:tbl><w:p/>');
     return buf.toString();
   }
 

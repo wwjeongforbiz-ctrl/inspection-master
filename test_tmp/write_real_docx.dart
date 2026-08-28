@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/services/docx_builder.dart';
 import 'package:flutter_app/data/seed_data.dart';
@@ -114,7 +116,25 @@ void main() {
       }
     }
 
-    final bytes = DocxBuilder.build(session, equipModel: 'RTP-12LPRR');
+    // 측정포인트 다이어그램 참고 이미지(Heater Block/Clamp Ring 등)도 실제로
+    // 채워서 이미지+표 통합 블록 레이아웃을 확인할 수 있도록 한다.
+    final referenceImages = <String, List<int>>{};
+    for (final item in session.items) {
+      for (final tab in item.measurementTabs) {
+        final url = tab.referenceImageUrl;
+        if (url != null) {
+          referenceImages[url] = base64Decode(tinyPngB64);
+        }
+      }
+    }
+
+    final bytes = DocxBuilder.build(
+      session,
+      equipModel: 'RTP-12LPRR',
+      referenceImages: referenceImages.map(
+        (k, v) => MapEntry(k, Uint8List.fromList(v)),
+      ),
+    );
     File('/home/user/preview.docx').writeAsBytesSync(bytes);
     print('Wrote /home/user/preview.docx, size=${bytes.length}');
   });
