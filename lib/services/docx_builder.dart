@@ -340,10 +340,14 @@ class DocxBuilder {
   }
 
   static String _footerParagraph(String model) {
-    return '<w:p><w:pPr><w:spacing w:before="300"/><w:pBdr><w:top w:val="single" w:sz="4" w:color="CCCCCC"/></w:pBdr></w:pPr>'
-        '${_run("Rev. B01 (2022.10)   |   ", size: 16, color: "888888")}'
-        '${_run("AP SYSTEMS Corporation", bold: true, size: 16, color: "1B365D")}'
-        '${_run("   |   $model", size: 16, color: "888888")}'
+    // 요청: 바닥글의 세 항목(Rev. / AP SYSTEMS Corporation / 모델명)이
+    // 좌측 정렬되어 있고 본문 글자보다 작아 눈에 잘 띄지 않던 문제를 해결.
+    // jc=center로 가운데 정렬하고, 크기를 16(8pt) → 20(10pt)으로 키워
+    // 본문 표 텍스트(size 20)와 동일한 크기로 통일한다.
+    return '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="300"/><w:pBdr><w:top w:val="single" w:sz="4" w:color="CCCCCC"/></w:pBdr></w:pPr>'
+        '${_run("Rev. B01 (2022.10)   |   ", size: 20, color: "888888")}'
+        '${_run("AP SYSTEMS Corporation", bold: true, size: 20, color: "1B365D")}'
+        '${_run("   |   $model", size: 20, color: "888888")}'
         '</w:p>';
   }
 
@@ -624,7 +628,11 @@ class DocxBuilder {
         buf.write(
           '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
           '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
-          '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
+          '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr>'
+          // 요청: 사진/미촬영 박스 행이 페이지 경계에 걸치면 Word가 행을
+          // 강제로 압축/분할해 박스가 애매한 크기로 잘려 보이는 문제가 있었다.
+          // cantSplit을 지정해 행 전체가 다음 페이지로 통째로 넘어가도록 한다.
+          '<w:tr><w:trPr><w:cantSplit/></w:trPr>',
         );
         for (final p in rowItems) {
           buf.write(
@@ -649,7 +657,7 @@ class DocxBuilder {
               '<w:top w:val="dashed" w:sz="4" w:color="BBBBBB"/><w:left w:val="dashed" w:sz="4" w:color="BBBBBB"/>'
               '<w:bottom w:val="dashed" w:sz="4" w:color="BBBBBB"/><w:right w:val="dashed" w:sz="4" w:color="BBBBBB"/>'
               '</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="$squareDxa"/></w:tblGrid>'
-              '<w:tr><w:trPr><w:trHeight w:val="$squareDxa"/></w:trPr>'
+              '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="$squareDxa"/></w:trPr>'
               '<w:tc><w:tcPr><w:tcW w:w="$squareDxa" w:type="dxa"/><w:vAlign w:val="center"/><w:shd w:val="clear" w:fill="F7F7F7"/></w:tcPr>'
               '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("미촬영", size: 18, color: "999999")}</w:p>'
               '</w:tc></w:tr></w:tbl><w:p/>',
