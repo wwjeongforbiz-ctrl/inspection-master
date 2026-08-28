@@ -562,12 +562,16 @@ class DocxBuilder {
           buf.write(
             '<w:tc><w:tcPr><w:tcW w:w="${(5000 / perRow).round()}" w:type="pct"/></w:tcPr>',
           );
-          buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
           if (p.value != null) {
+            buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
             final imgRef = _registerImage(images, p.value!);
             buf.write(_drawingXml(imgRef, 150, 150));
+            buf.write('</w:p>');
           } else {
             // 빈 사진 슬롯 플레이스홀더: 점선 테두리 박스 + "미촬영" 문구.
+            // 주의: w:tbl(표)은 w:p(문단)의 자식으로 올 수 없으므로(OOXML 스키마
+            // 위반 → Word에서 "콘텐츠를 읽을 수 없습니다" 오류 발생), 문단을
+            // 열지 않고 표를 독립적으로 셀(w:tc) 안에 직접 배치한다.
             buf.write(
               '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>'
               '<w:top w:val="dashed" w:sz="4" w:color="BBBBBB"/><w:left w:val="dashed" w:sz="4" w:color="BBBBBB"/>'
@@ -575,10 +579,9 @@ class DocxBuilder {
               '</w:tblBorders></w:tblPr><w:tr><w:trPr><w:trHeight w:val="1800"/></w:trPr>'
               '<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/><w:vAlign w:val="center"/><w:shd w:val="clear" w:fill="F7F7F7"/></w:tcPr>'
               '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("미촬영", size: 18, color: "999999")}</w:p>'
-              '</w:tc></w:tr></w:tbl>',
+              '</w:tc></w:tr></w:tbl><w:p/>',
             );
           }
-          buf.write('</w:p>');
           buf.write(
             '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run(p.key, size: 16, color: "666666")}</w:p>',
           );
