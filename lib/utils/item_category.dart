@@ -61,6 +61,32 @@ String? partSectionTitleForTemplateId(String id) {
   return null;
 }
 
+/// 체크리스트 화면 섹션 헤더용 그룹 구분 키.
+/// 원본 문서 기반(rtp_*) 항목은 PART 단위(6개 그룹)로, 그 외 간이 데모
+/// 템플릿(lr_*, mp_*, common_* 등)은 기존 4-카테고리(외관/H·W/S·W/Process)로
+/// 그룹핑한다. (요청 c: 원본 문서의 PART 명칭을 체크리스트 화면에도 반영)
+String sectionGroupKeyForTemplateId(String id) {
+  return partLabelForTemplateId(id) ?? itemCategoryLabel(itemCategoryForTemplateId(id));
+}
+
+/// 섹션 헤더에 표시할 주 제목 (예: "PART I", 데모 템플릿은 "외관검사" 등)
+String sectionTitleForTemplateId(String id) {
+  return partLabelForTemplateId(id) ?? itemCategoryLabel(itemCategoryForTemplateId(id));
+}
+
+/// PART 레이블을 제외한 설명 부분만 반환한다.
+/// 체크리스트 화면의 섹션 헤더에서 "PART I" 아래 부제목으로 사용된다.
+/// (원본이 아닌 간이 데모 템플릿은 null 반환 → 기존 4-카테고리 라벨로 대체됨)
+String? partDescriptionForTemplateId(String id) {
+  if (id.startsWith('rtp_1_')) return '외관 검사';
+  if (id.startsWith('rtp_2_')) return 'H/W';
+  if (id.startsWith('rtp_3_')) return 'S/W';
+  if (id.startsWith('rtp_4_')) return 'PROCESS TEST';
+  if (id.startsWith('rtp_5_')) return 'WIRE CONNECTION CHECK';
+  if (id.startsWith('rtp_6_')) return 'ELEC SETTING / JUMPER CONNECTOR CHECK';
+  return null;
+}
+
 /// 항목 templateId(id) 접두어를 기준으로 대분류를 추론한다.
 /// 실제 문서 기반(rtp_*) 항목: PART I~IIIIII 구분을 그대로 반영.
 /// 간이 데모 템플릿(lr_*, mp_*, common_*)은 항목 성격에 따라 근사 매핑.

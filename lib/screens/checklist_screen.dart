@@ -21,12 +21,15 @@ class ChecklistScreen extends StatefulWidget {
   State<ChecklistScreen> createState() => _ChecklistScreenState();
 }
 
-/// 목록 렌더링용 엔트리: 카테고리 구분 헤더 또는 실제 항목 인덱스
+/// 목록 렌더링용 엔트리: 섹션 구분 헤더 또는 실제 항목 인덱스.
+/// [headerTemplateId]는 헤더가 대표하는 첫 항목의 templateId로, 이를 통해
+/// PART 라벨/부제목/색상을 결정한다 (원본 문서 기반 항목은 PART I~VI,
+/// 그 외 간이 데모 템플릿은 기존 4-카테고리로 표시).
 class _ListEntry {
-  final ItemCategory? category; // null이면 헤더가 아니라 항목
+  final String? headerTemplateId; // null이면 헤더가 아니라 항목
   final int? itemIndex;
-  const _ListEntry.header(this.category) : itemIndex = null;
-  const _ListEntry.item(this.itemIndex) : category = null;
+  const _ListEntry.header(this.headerTemplateId) : itemIndex = null;
+  const _ListEntry.item(this.itemIndex) : headerTemplateId = null;
 }
 
 class _ChecklistScreenState extends State<ChecklistScreen> {
@@ -156,15 +159,18 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     );
   }
 
-  /// 항목 목록을 순서(order) 그대로 두되, 대분류가 바뀌는 지점에 구분 헤더를 삽입한다.
+  /// 항목 목록을 순서(order) 그대로 두되, 섹션(PART 또는 카테고리)이 바뀌는
+  /// 지점에 구분 헤더를 삽입한다. (요청 c: 원본 문서 기반 항목은 PART 단위로
+  /// 그룹핑하여 원본 문서의 목차 구조와 일치시킨다)
   List<_ListEntry> _groupedEntries(InspectionSession session) {
     final entries = <_ListEntry>[];
-    ItemCategory? lastCategory;
+    String? lastGroupKey;
     for (var i = 0; i < session.items.length; i++) {
-      final cat = itemCategoryForTemplateId(session.items[i].templateId);
-      if (cat != lastCategory) {
-        entries.add(_ListEntry.header(cat));
-        lastCategory = cat;
+      final templateId = session.items[i].templateId;
+      final groupKey = sectionGroupKeyForTemplateId(templateId);
+      if (groupKey != lastGroupKey) {
+        entries.add(_ListEntry.header(templateId));
+        lastGroupKey = groupKey;
       }
       entries.add(_ListEntry.item(i));
     }
@@ -218,9 +224,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             itemCount: entries.length,
             itemBuilder: (context, i) {
               final entry = entries[i];
-              if (entry.category != null) {
+              if (entry.headerTemplateId != null) {
                 return _categoryHeader(
-                  entry.category!,
+                  entry.headerTemplateId!,
                   topPad: i == 0 ? 0 : 16,
                 );
               }
@@ -256,18 +262,26 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     );
   }
 
-  /// 카테고리 구분 헤더. [dark]가 true면 태블릿 다크 사이드바 배경에 맞춰
-  /// 색상을 밝게 보정해 대비를 확보한다.
+  /// 섹션 구분 헤더. [templateId]가 가리키는 항목이 원본 문서 기반(rtp_*)이면
+  /// "PART I" 등 원본 PART 라벨을 주 타이틀로, 카테고리 설명을 부제목으로
+  /// 함께 표시한다 (요청 c). 간이 데모 템플릿은 기존처럼 4-카테고리 라벨만
+  /// 표시한다. [dark]가 true면 태블릿 다크 사이드바 배경에 맞춰 색상을
+  /// 밝게 보정해 대비를 확보한다.
   Widget _categoryHeader(
-    ItemCategory category, {
+    String templateId, {
     double topPad = 14,
     bool dark = false,
   }) {
+    final category = itemCategoryForTemplateId(templateId);
     final baseColor = itemCategoryColor(category);
     final color = dark ? Color.lerp(baseColor, Colors.white, 0.42)! : baseColor;
+    final partLabel = partLabelForTemplateId(templateId);
+    final partDesc = partDescriptionForTemplateId(templateId);
+    final title = partLabel ?? itemCategoryLabel(category);
     return Padding(
       padding: EdgeInsets.fromLTRB(2, topPad, 2, 9),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 7,
@@ -276,7 +290,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           ),
           const SizedBox(width: 7),
           Text(
-            itemCategoryLabel(category),
+            title,
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.w800,
@@ -284,6 +298,23 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               letterSpacing: 0.6,
             ),
           ),
+          if (partLabel != null && partDesc != null) ...[
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                partDesc,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: dark
+                      ? AppColors.darkTextSecondary
+                      : color.withValues(alpha: 0.75),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 11,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(width: 8),
           Expanded(
             child: Divider(
@@ -332,9 +363,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                     itemCount: entries.length,
                     itemBuilder: (context, i) {
                       final entry = entries[i];
-                      if (entry.category != null) {
+                      if (entry.headerTemplateId != null) {
                         return _categoryHeader(
-                          entry.category!,
+                          entry.headerTemplateId!,
                           topPad: i == 0 ? 0 : 16,
                           dark: true,
                         );

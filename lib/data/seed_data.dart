@@ -370,6 +370,8 @@ class SeedData {
     double? min,
     double? max,
     String unit = '',
+    List<double?>? cellMin,
+    List<double?>? cellMax,
   }) => TableRowTemplate(
     label: label,
     specText: spec,
@@ -377,6 +379,8 @@ class SeedData {
     specMin: min,
     specMax: max,
     unit: unit,
+    cellSpecMin: cellMin,
+    cellSpecMax: cellMax,
   );
 
   static TableRowTemplate _textRow(String label, [String spec = '']) =>
@@ -1233,16 +1237,67 @@ class SeedData {
             min: 50,
             unit: 'mTorr/min',
           ),
-          _numRow('Gas Box', spec: '≤CH Leak Rate', unit: ''),
-          _numRow('N2 (50SLM) N/O', spec: '≤CH Leak Rate', unit: ''),
-          _numRow('N2 (50SLM)', spec: '≤CH Leak Rate', unit: ''),
-          _numRow('N2 (30SLM)', spec: '≤CH Leak Rate', unit: ''),
-          _numRow('O2 (50SLM)', spec: '≤CH Leak Rate', unit: ''),
-          _numRow('O2 (3SLM)', spec: '≤CH Leak Rate', unit: ''),
-          _numRow('N2 (30SLM)', spec: '≤CH Leak Rate', unit: ''),
-          _numRow('H2 (30SLM)', spec: '≤CH Leak Rate', unit: ''),
-          _numRow('H2 (5.5SLM)', spec: '≤CH Leak Rate', unit: ''),
-          _numRow('N2 (50SLM)', spec: '≤CH Leak Rate', unit: ''),
+          // 원본 문서 스펙 "≤CH Leak Rate"는 같은 표의 'Chamber (Vac)' 행에서
+          // 측정한 값(스펙 상한 2mTorr/min) 이하여야 한다는 상대 기준이며,
+          // 현재 데이터 모델은 행 간 참조를 지원하지 않아 절대값으로 표현할 수
+          // 없다. 실사용 시 판정이 항상 미판정(공백)으로 남는 문제를 막기 위해
+          // 'Chamber (Vac)' 스펙 상한(2mTorr/min)을 대체 기준으로 적용한다.
+          // 표시 문구(specText)는 원본 그대로 "≤CH Leak Rate"를 유지한다.
+          _numRow('Gas Box', spec: '≤CH Leak Rate', max: 2, unit: 'mTorr/min'),
+          _numRow(
+            'N2 (50SLM) N/O',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'N2 (50SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'N2 (30SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'O2 (50SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'O2 (3SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'N2 (30SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'H2 (30SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'H2 (5.5SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'N2 (50SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
         ],
       ),
       _tableItem(
@@ -1733,22 +1788,86 @@ class SeedData {
             'PM1/PM2/PM3 × Pyro No.1~5 Reflection 측정값(3개 열: 0.968 / 0.681 / 0.225 순).\n'
             'Spec : Emissivity 0.681 Wafer 9000±200 / High Emissivity(ex1) Wafer ≤6200',
         columns: const ['0.968', '0.681', '0.225'],
+        // 원본 문서(2.17 Reflection check) 확인 결과 컬럼별 스펙이 다름:
+        // - '0.968' 열: 원본에 스펙 명시 없음 (참고 기록값)
+        // - '0.681' 열: "Emissivity 0.681 Wafer: 9000±200" → 8800~9200
+        // - '0.225' 열: "High Emissivity(ex1) Wafer: ≤6200" → 상한 6200만 존재
         rows: [
-          _numRow('PM1 Pyro No.1'),
-          _numRow('PM1 Pyro No.2'),
-          _numRow('PM1 Pyro No.3'),
-          _numRow('PM1 Pyro No.4'),
-          _numRow('PM1 Pyro No.5'),
-          _numRow('PM2 Pyro No.1'),
-          _numRow('PM2 Pyro No.2'),
-          _numRow('PM2 Pyro No.3'),
-          _numRow('PM2 Pyro No.4'),
-          _numRow('PM2 Pyro No.5'),
-          _numRow('PM3 Pyro No.1'),
-          _numRow('PM3 Pyro No.2'),
-          _numRow('PM3 Pyro No.3'),
-          _numRow('PM3 Pyro No.4'),
-          _numRow('PM3 Pyro No.5'),
+          _numRow(
+            'PM1 Pyro No.1',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM1 Pyro No.2',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM1 Pyro No.3',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM1 Pyro No.4',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM1 Pyro No.5',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM2 Pyro No.1',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM2 Pyro No.2',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM2 Pyro No.3',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM2 Pyro No.4',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM2 Pyro No.5',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM3 Pyro No.1',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM3 Pyro No.2',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM3 Pyro No.3',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM3 Pyro No.4',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
+          _numRow(
+            'PM3 Pyro No.5',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+          ),
         ],
       ),
       _tableItem(
