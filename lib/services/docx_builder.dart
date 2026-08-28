@@ -278,19 +278,23 @@ class DocxBuilder {
       '<w:insideH w:val="single" w:sz="4" w:color="999999"/><w:insideV w:val="single" w:sz="4" w:color="999999"/>'
       '</w:tblBorders></w:tblPr>',
     );
-    // 요청 #1: 페이지 카운트("N / M") 셀 폭이 너무 좁아 줄바꿈되던 문제를
-    // 해결하기 위해 600 → 800으로 넓히고, 나머지 3개 열 폭을 합계 5000(=100%)에
-    // 맞춰 재조정한다.
+    // 페이지 카운트("N / M") 셀 폭이 너무 좁아 값이 줄바꿈/잘림되던 문제를
+    // 해결하기 위해 800 → 1000으로 더 넓혔다. 또한 1행(4칸)과 2행(3칸)의
+    // 셀 개수가 서로 달라 세로 구분선이 행마다 어긋나 보이던 문제를 해결
+    // 하기 위해, 두 행이 동일한 4열 그리드(1600+1400+1000+1000=5000)를
+    // 공유하도록 통일했다. 2행은 정보가 3개뿐이므로 마지막 칸을 gridSpan=2로
+    // 병합해 3~4열(1000+1000=2000)을 하나로 합쳐서 사용, 1행과 세로선이
+    // 정확히 일치하도록 맞춘다.
     buf.write(
       '<w:tr>${_tcell("INSPECTION CHECK SHEET", header: true, widthPct: 1600, color: "1B365D")}'
-      '${_tcell("Site : ${s.customerName}", header: true, widthPct: 1450)}'
-      '${_tcell("Group : ${s.groupName}", header: true, widthPct: 1150)}'
-      '${_pageFieldCell(widthPct: 800)}</w:tr>',
+      '${_tcell("Site : ${s.customerName}", header: true, widthPct: 1400)}'
+      '${_tcell("Group : ${s.groupName}", header: true, widthPct: 1000)}'
+      '${_pageFieldCell(widthPct: 1000)}</w:tr>',
     );
     buf.write(
-      '<w:tr>${_tcell("Equipment Model : $model", widthPct: 1700)}'
-      '${_tcell("Serial No : ${s.equipSerial}", widthPct: 1500)}'
-      '${_tcell("Test Engineer : ${s.inspectorName}", widthPct: 1800)}</w:tr>',
+      '<w:tr>${_tcell("Equipment Model : $model", widthPct: 1600)}'
+      '${_tcell("Serial No : ${s.equipSerial}", widthPct: 1400)}'
+      '${_tcell("Test Engineer : ${s.inspectorName}", widthPct: 2000, gridSpan: 2)}</w:tr>',
     );
     buf.write('</w:tbl><w:p/>');
     return buf.toString();
