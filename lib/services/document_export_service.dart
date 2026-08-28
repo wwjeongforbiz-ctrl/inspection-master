@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -16,6 +17,33 @@ import 'reference_image_loader.dart';
 import 'web_download.dart';
 
 class DocumentExportService {
+  // 요청: PDF 생성 시 매번 Google Fonts 서버(fonts.gstatic.com)에서 약 6MB의
+  // 한글 폰트(NotoSansKR)를 네트워크로 다운로드하던 것이 문제였다. 사용자의
+  // 네트워크 환경(회사 방화벽, 느린 연결 등)에서 이 요청이 지연/차단되면
+  // 아무 타임아웃 없이 무한정 대기하게 되어 PDF 출력 버튼을 누른 브라우저
+  // 탭이 완전히 멈춘 것처럼 보이는(RESULT_CODE_HUNG) 현상이 발생했다.
+  // 폰트를 앱 assets에 내장하고 rootBundle로 로드하도록 바꿔 네트워크
+  // 의존성을 완전히 제거한다(오프라인에서도 항상 즉시 생성됨).
+  static pw.Font? _cachedFontRegular;
+  static pw.Font? _cachedFontBold;
+
+  static Future<pw.Font> _loadLocalFont(String assetPath) async {
+    final data = await rootBundle.load(assetPath);
+    return pw.Font.ttf(data);
+  }
+
+  static Future<pw.Font> _fontRegular() async {
+    return _cachedFontRegular ??= await _loadLocalFont(
+      'assets/fonts/NotoSansKR-Regular.ttf',
+    );
+  }
+
+  static Future<pw.Font> _fontBold() async {
+    return _cachedFontBold ??= await _loadLocalFont(
+      'assets/fonts/NotoSansKR-Bold.ttf',
+    );
+  }
+
   static String _fileBaseName(InspectionSession s) {
     final date = DateFormat(
       'yyyyMMdd_HHmm',
@@ -29,8 +57,8 @@ class DocumentExportService {
     String? equipModel,
   }) async {
     final doc = pw.Document();
-    final fontData = await PdfGoogleFonts.notoSansKRRegular();
-    final fontBold = await PdfGoogleFonts.notoSansKRBold();
+    final fontData = await _fontRegular();
+    final fontBold = await _fontBold();
 
     final okColor = PdfColor.fromHex('#28A745');
     final ngColor = PdfColor.fromHex('#DC3545');
@@ -567,7 +595,13 @@ class DocumentExportService {
                       ),
               ),
               child: pw.Row(
-                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                // 요청: 이 Row가 경계 없는(unbounded height) 상위 문맥
+                // (문서 본문 Column) 안에서 렌더링될 때, stretch는 무한
+                // minHeight를 하위 Align/_cell까지 전파시켜 "BoxConstraints
+                // forces an infinite height" 예외(및 release 모드에서는
+                // 브라우저가 응답 없음 상태로 멈추는 현상, PDF 출력 hang)를
+                // 유발했다. 셀 경계선은 stretch 없이도 각 셀 높이만큼은
+                // 정상적으로 그려지므로 기본(start) 정렬로 되돌린다.
                 children: [
                   for (var i = 0; i < cells.length; i++)
                     cellBox(
