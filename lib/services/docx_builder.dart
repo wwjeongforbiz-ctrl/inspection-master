@@ -771,6 +771,54 @@ class DocxBuilder {
   /// 주의: w:tbl은 w:p의 자식으로 올 수 없으므로, 이미지/표를 각각의
   /// w:tc(셀) 안에 직접 배치하고 문단은 이미지 삽입 시에만 그 문단 내부에서
   /// 사용한다(문단이 표를 감싸지 않도록 유지).
+  /// JPEG/PNG 바이트에서 원본 픽셀 가로/세로를 읽는다(외부 이미지 디코딩
+  /// 라이브러리 없이 헤더만 파싱). 실패 시 null.
+  static (int, int)? _imageDimensions(Uint8List bytes) {
+    if (bytes.length > 24 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47) {
+      // PNG: IHDR 청크(8바이트 시그니처+4바이트 길이+4바이트 "IHDR" 뒤)
+      // 16~19바이트=width, 20~23바이트=height (big-endian).
+      final w = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+      final h = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+      return (w > 0 && h > 0) ? (w, h) : null;
+    }
+    if (bytes.length > 4 && bytes[0] == 0xFF && bytes[1] == 0xD8) {
+      // JPEG: SOFx(Start Of Frame) 마커를 찾을 때까지 세그먼트를 순회한다.
+      var offset = 2;
+      while (offset + 9 < bytes.length) {
+        if (bytes[offset] != 0xFF) {
+          offset++;
+          continue;
+        }
+        final marker = bytes[offset + 1];
+        if (marker == 0xD8 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+          offset += 2;
+          continue;
+        }
+        if (marker == 0xD9) break; // EOI
+        if (offset + 4 > bytes.length) break;
+        final blockLen = (bytes[offset + 2] << 8) | bytes[offset + 3];
+        final isSOF = marker >= 0xC0 &&
+            marker <= 0xCF &&
+            marker != 0xC4 &&
+            marker != 0xC8 &&
+            marker != 0xCC;
+        if (isSOF) {
+          if (offset + 8 >= bytes.length) return null;
+          final h = (bytes[offset + 5] << 8) | bytes[offset + 6];
+          final w = (bytes[offset + 7] << 8) | bytes[offset + 8];
+          return (w > 0 && h > 0) ? (w, h) : null;
+        }
+        offset += 2 + blockLen;
+      }
+      return null;
+    }
+    return null;
+  }
+
   static String _measurementPointBlock(
     MeasurementTabResult tab,
     _ImageRef? diagramImage,
@@ -779,39 +827,70 @@ class DocxBuilder {
       // 참고 이미지가 없는 경우: 표만 기존과 동일한 폭으로 단독 출력.
       return '${_measurementPointTable(tab)}<w:p/>';
     }
-    // 좌측(이미지) 42%, 우측(표) 58%로 배분.
-    final leftWidth = (_usablePageWidthDxa * 0.42).round();
-    final rightWidth = _usablePageWidthDxa - leftWidth;
-    // 이미지는 좌측 셀의 기본 셀 여백(좌우 각 108twips)을 감안해, 셀
-    // 내부 여유공간(약 leftWidth-216twips)보다 작은 정사각형으로 축소해
-    // 셀 폭을 초과해 표가 밀려나는 일이 없도록 한다.
-    final imgPx = ((leftWidth - 220) / 1440 * 96).floor().clamp(120, 260);
+    // 요청: PDF와 동일하게 이미지 70% : 표 30% 비율로 배분하고, 측정포인트
+    // 개수(행 수)에서 계산한 높이를 이미지·표 양쪽에 동일하게 고정해 두
+    // 문서 간 시각적 위화감이 없도록 한다.
+    const gapDxa = 200; // 두 블록 사이 여백 (10pt = 200twips)
+    final leftWidth = ((_usablePageWidthDxa - gapDxa) * 0.70).round();
+    final rightWidth = _usablePageWidthDxa - gapDxa - leftWidth;
+
+    // PDF의 blockHeight 계산과 동일한 규칙(행 수 * 22pt, 90~320pt로 clamp).
+    // 1pt = 20twips 이므로 그대로 twips로 환산 가능하다.
+    final rowCount = tab.values.length + 2;
+    final blockHeightPt = (rowCount * 22).clamp(90, 320);
+    final blockHeightDxa = blockHeightPt * 20;
+
+    // 이미지 원본 비율을 유지한 채(왜곡 없이) 좌측 박스에 최대한 크게
+    // 맞춰 넣는다 — PDF의 BoxFit.contain과 동일한 효과를 헤더 파싱으로
+    // 직접 계산한다(외부 디코딩 라이브러리 없이 archive만 사용하는
+    // 이 빌더의 설계를 유지하기 위함).
+    final dims = _imageDimensions(diagramImage.bytes);
+    final boxWidthPx = leftWidth / 1440 * 96;
+    final boxHeightPx = blockHeightPt / 72 * 96;
+    int drawW;
+    int drawH;
+    if (dims != null) {
+      final scale = (boxWidthPx / dims.$1 < boxHeightPx / dims.$2)
+          ? boxWidthPx / dims.$1
+          : boxHeightPx / dims.$2;
+      drawW = (dims.$1 * scale).round().clamp(20, boxWidthPx.round());
+      drawH = (dims.$2 * scale).round().clamp(20, boxHeightPx.round());
+    } else {
+      drawW = boxWidthPx.round();
+      drawH = boxHeightPx.round();
+    }
+
     final buf = StringBuffer();
     buf.write(
       '<w:tbl><w:tblPr><w:tblW w:w="$_usablePageWidthDxa" w:type="dxa"/>'
       '<w:tblLayout w:type="fixed"/><w:tblBorders>'
       '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
       '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr>'
-      '<w:tblGrid><w:gridCol w:w="$leftWidth"/><w:gridCol w:w="$rightWidth"/></w:tblGrid><w:tr>',
+      '<w:tblGrid><w:gridCol w:w="$leftWidth"/><w:gridCol w:w="$gapDxa"/><w:gridCol w:w="$rightWidth"/></w:tblGrid>'
+      '<w:tr><w:trPr><w:trHeight w:val="$blockHeightDxa"/></w:trPr>',
     );
-    // 좌측: 측정포인트 다이어그램 이미지 (절대 폭 고정)
+    // 좌측: 측정포인트 다이어그램 이미지 (절대 폭 고정, 원본 비율 유지)
     buf.write(
       '<w:tc><w:tcPr><w:tcW w:w="$leftWidth" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>',
     );
     buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
-    buf.write(_drawingXml(diagramImage, imgPx, imgPx));
+    buf.write(_drawingXml(diagramImage, drawW, drawH));
     buf.write('</w:p>');
     buf.write(
       '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("[${tab.tabName}] 측정포인트 참고 사진 (원본 문서)", size: 16, color: "666666")}</w:p>',
     );
     buf.write('</w:tc>');
+    // 여백 셀 (좌우 블록 사이 간격)
+    buf.write(
+      '<w:tc><w:tcPr><w:tcW w:w="$gapDxa" w:type="dxa"/></w:tcPr><w:p/></w:tc>',
+    );
     // 우측: 측정번호/측정값 표 (절대 폭 고정), 셀 안에 표를 직접 중첩
     // (w:p로 감싸지 않음 — OOXML 스키마상 표는 문단의 자식이 될 수 없음).
     buf.write(
       '<w:tc><w:tcPr><w:tcW w:w="$rightWidth" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>',
     );
     buf.write(
-      _measurementPointTable(tab, widthDxa: rightWidth - 200),
+      _measurementPointTable(tab, widthDxa: rightWidth - 100),
     );
     // 주의(OOXML 스키마): w:tc(셀)의 콘텐츠는 반드시 w:p(문단)로 끝나야
     // 한다 — 중첩된 w:tbl 뒤에 문단이 없으면 Word가 파일을 열지 못하거나

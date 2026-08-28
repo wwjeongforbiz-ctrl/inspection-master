@@ -492,9 +492,11 @@ class DocumentExportService {
               final leftWidth = (fullWidth - gap) * 0.70;
               final rightWidth = (fullWidth - gap) * 0.30;
               // 측정번호 행 개수 + 헤더행 + 결과행 기준으로 표의 자연스러운
-              // 높이를 추정해, 이미지 쪽도 동일한 높이로 고정한다.
+              // 높이를 추정해, 이미지 쪽도 동일한 높이로 고정한다. 최대
+              // 측정포인트 개수(Clamp Ring 12점 = 14행)까지도 표가 잘리지
+              // 않도록 상한을 22pt/행 * 14행 = 308pt 이상으로 넉넉히 잡는다.
               final rowCount = tab.values.length + 2;
-              final blockHeight = (rowCount * 20.0).clamp(90.0, 260.0).toDouble();
+              final blockHeight = (rowCount * 22.0).clamp(90.0, 320.0).toDouble();
               widgets.add(
                 pw.Row(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
