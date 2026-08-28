@@ -766,7 +766,12 @@ class DocxBuilder {
         bytes[1] == 0x50 &&
         bytes[2] == 0x4E &&
         bytes[3] == 0x47;
-    final fileName = isPng ? 'image$id.png' : 'image$id.jpg';
+    // 주의: [Content_Types].xml에는 확장자 "jpeg"만 Default로 등록되어 있음
+    // (OOXML은 Content Types를 파일 확장자로 정확히 매칭한다). 여기서
+    // "jpg" 확장자를 쓰면 Word가 해당 확장자의 ContentType을 찾지 못해
+    // 이미지 파트를 읽지 못하고 "일부 콘텐츠를 읽을 수 없습니다" /
+    // "손상된 파일" 오류를 일으킨다. 반드시 "jpeg"로 통일한다.
+    final fileName = isPng ? 'image$id.png' : 'image$id.jpeg';
     final ref = _ImageRef(relId: relId, fileName: fileName, bytes: bytes);
     images.add(ref);
     return ref;
