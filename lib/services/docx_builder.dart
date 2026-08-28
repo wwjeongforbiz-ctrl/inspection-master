@@ -27,12 +27,20 @@ class DocxBuilder {
         : session.groupName;
     final bodyXml = StringBuffer();
 
+    // 요청: 표지(커버) 페이지에는 머리글/바닥글이 없고, 그 이후 모든 페이지
+    // (Summary, 각 항목 페이지 등)에는 동일한 머리글(_pageHeaderTable)과
+    // 바닥글(_footerParagraph)이 반복되어야 한다. 기존에는 본문(body) 안에
+    // 텍스트로 딱 한 번만 삽입해두고 페이지마다 반복되길 "기대"했지만,
+    // 실제로는 본문 콘텐츠일 뿐이라 다른 페이지에는 나타나지 않는 문제가
+    // 있었다. 이제 진짜 OOXML w:hdr/w:ftr 파트(word/header2.xml,
+    // word/footer2.xml)로 만들어 sectPr에 등록하면 Word/LibreOffice가
+    // "본문이 있는 모든 페이지"에 자동으로 반복 렌더링해준다. 표지 페이지는
+    // w:titlePg + type="first" 빈 머리글/바닥글(header1.xml/footer1.xml)로
+    // 구분해 머리글 없이 유지한다.
     bodyXml.write(_coverPage(session, model));
     bodyXml.write(_pageBreak());
-    bodyXml.write(_pageHeaderTable(session, model));
     bodyXml.write(_summarySection(session));
     bodyXml.write(_pageBreak());
-    bodyXml.write(_pageHeaderTable(session, model));
 
     String? lastPartLabel;
     for (var i = 0; i < session.items.length; i++) {
@@ -45,8 +53,7 @@ class DocxBuilder {
       bodyXml.write(_itemSection(item, images, referenceImages));
     }
 
-    bodyXml.write(_footerParagraph(model));
-    bodyXml.write(_sectPr());
+    bodyXml.write(_sectPr(withHeaderFooter: true));
 
     final documentXml =
         '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -59,6 +66,24 @@ class DocxBuilder {
     $bodyXml
   </w:body>
 </w:document>''';
+
+    // 요청: 커버 페이지에는 머리글/바닥글이 없고, 그 이후 모든 페이지에는
+    // "INSPECTION CHECK SHEET / Site / Group / N-M 페이지" 머리글 표와
+    // "Rev. B01 | AP SYSTEMS Corporation | 모델명" 바닥글이 반복되어야
+    // 한다. w:titlePg + headerReference/footerReference(type="first" /
+    // type="default")로 실제 Word 머리글·바닥글 파트를 등록하면 Word/
+    // LibreOffice가 본문이 있는 모든 페이지에 자동으로 반복 렌더링한다.
+    const headerFirstRelId = 'rIdHeaderFirst';
+    const headerDefaultRelId = 'rIdHeaderDefault';
+    const footerFirstRelId = 'rIdFooterFirst';
+    const footerDefaultRelId = 'rIdFooterDefault';
+    final headerFirstXml = _hdrFtrWrap('w:hdr', '<w:p/>');
+    final headerDefaultXml = _hdrFtrWrap(
+      'w:hdr',
+      _pageHeaderTable(session, model),
+    );
+    final footerFirstXml = _hdrFtrWrap('w:ftr', '<w:p/>');
+    final footerDefaultXml = _hdrFtrWrap('w:ftr', _footerParagraph(model));
 
     final archive = Archive();
 
@@ -77,6 +102,10 @@ class DocxBuilder {
   <Default Extension="jpeg" ContentType="image/jpeg"/>
   <Default Extension="png" ContentType="image/png"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>
+  <Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
+  <Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
   <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
   <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
 </Types>''',
@@ -121,6 +150,12 @@ class DocxBuilder {
     relsBuffer.write(
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
     );
+    relsBuffer.write(
+      '<Relationship Id="$headerFirstRelId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>'
+      '<Relationship Id="$headerDefaultRelId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/>'
+      '<Relationship Id="$footerFirstRelId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>'
+      '<Relationship Id="$footerDefaultRelId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/>',
+    );
     for (final img in images) {
       relsBuffer.write(
         '<Relationship Id="${img.relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${img.fileName}"/>',
@@ -130,6 +165,10 @@ class DocxBuilder {
     addText('word/_rels/document.xml.rels', relsBuffer.toString());
 
     addText('word/document.xml', documentXml);
+    addText('word/header1.xml', headerFirstXml);
+    addText('word/header2.xml', headerDefaultXml);
+    addText('word/footer1.xml', footerFirstXml);
+    addText('word/footer2.xml', footerDefaultXml);
 
     // media files
     for (final img in images) {
@@ -354,8 +393,28 @@ class DocxBuilder {
     return buf.toString();
   }
 
-  static String _sectPr() {
-    return '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>';
+  /// [withHeaderFooter]가 true이면 w:titlePg(첫 페이지=커버는 별도 빈
+  /// 머리글/바닥글 사용) + headerReference/footerReference(first/default)를
+  /// 포함해, 커버 페이지는 머리글/바닥글 없이, 이후 모든 페이지는 동일한
+  /// 머리글/바닥글이 반복되도록 지정한다.
+  static String _sectPr({bool withHeaderFooter = false}) {
+    final refs = withHeaderFooter
+        ? '<w:headerReference w:type="first" r:id="rIdHeaderFirst"/>'
+            '<w:headerReference w:type="default" r:id="rIdHeaderDefault"/>'
+            '<w:footerReference w:type="first" r:id="rIdFooterFirst"/>'
+            '<w:footerReference w:type="default" r:id="rIdFooterDefault"/>'
+        : '';
+    final titlePg = withHeaderFooter ? '<w:titlePg/>' : '';
+    return '<w:sectPr>$refs<w:pgSz w:w="11906" w:h="16838"/>'
+        '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="500" w:footer="500"/>'
+        '$titlePg</w:sectPr>';
+  }
+
+  /// w:hdr 또는 w:ftr 파트 XML을 감싸는 공통 wrapper.
+  static String _hdrFtrWrap(String rootTag, String innerXml) {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<$rootTag xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '$innerXml</$rootTag>';
   }
 
   static String _itemSection(
