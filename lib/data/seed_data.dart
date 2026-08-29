@@ -851,10 +851,24 @@ class SeedData {
   static List<TableRowTemplate> _elecSettingJumperRows() {
     return [
       _textRow('-1Q1 GPS MCCB: 설정값', 'lo:630 lr:1 lsd:7'),
-      _okRow('-1KA1 POWER VACCINE: 다이얼 설정 확인', '사진 참조'),
+      TableRowTemplate(
+        label: '-1KA1 POWER VACCINE: 다이얼 설정 확인',
+        specText: '사진 참조',
+        referenceImageUrls: const [
+          'assets/reference/elec_power_vaccine_dial.jpg',
+        ],
+      ),
       _textRow('-2Q1 UPS MCCB: 설정값(PM1만 결과 존재)', 'lr:63'),
-      _okRow('-2KA1 PNOZ s4: 다이얼 설정 확인', '사진 참조'),
-      _okRow('-2KA3 PNOZ s3: 다이얼 설정 확인', '사진 참조'),
+      TableRowTemplate(
+        label: '-2KA1 PNOZ s4: 다이얼 설정 확인',
+        specText: '사진 참조',
+        referenceImageUrls: const ['assets/reference/elec_pnoz_s4_dial.jpg'],
+      ),
+      TableRowTemplate(
+        label: '-2KA3 PNOZ s3: 다이얼 설정 확인',
+        specText: '사진 참조',
+        referenceImageUrls: const ['assets/reference/elec_pnoz_s3_dial.jpg'],
+      ),
       _textRow('-1A3 SMOKE SENSOR: 경계(ALERT) 연기설정값/지연시간', '0.08% / 10초'),
       _textRow('-1A3 SMOKE SENSOR: 행동(ACTION) 연기설정값/지연시간', '0.3% / 10초'),
       _textRow('-1A3 SMOKE SENSOR: 화재1(FIRE1) 연기설정값/지연시간', '0.5% / 20초'),
@@ -900,8 +914,20 @@ class SeedData {
         'ATM 상태일 때의 값과 동일하게 setting',
       ),
       _textRow('-TA1 WATER LEAK AMP: 설정값', 'DIP S/W 1번 4번 ON'),
-      _okRow('-12A2 CHAMBER PUMP: TEST시 JUMPER CONNECTOR 사용 확인', '사진 참조'),
-      _okRow('-4A11 QBM81-3: TEST시 JUMPER CONNECTOR 사용 확인', '사진 참조'),
+      TableRowTemplate(
+        label: '-12A2 CHAMBER PUMP: TEST시 JUMPER CONNECTOR 사용 확인',
+        specText: '사진 참조',
+        referenceImageUrls: const [
+          'assets/reference/elec_chamber_pump_jumper.jpg',
+        ],
+      ),
+      TableRowTemplate(
+        label: '-4A11 QBM81-3: TEST시 JUMPER CONNECTOR 사용 확인',
+        specText: '사진 참조',
+        referenceImageUrls: const [
+          'assets/reference/elec_qbm81_3_jumper.jpg',
+        ],
+      ),
     ];
   }
 
