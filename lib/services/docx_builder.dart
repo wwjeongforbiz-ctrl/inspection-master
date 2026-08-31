@@ -343,6 +343,16 @@ class DocxBuilder {
       '<w:insideH w:val="single" w:sz="4" w:color="999999"/><w:insideV w:val="single" w:sz="4" w:color="999999"/>'
       '</w:tblBorders></w:tblPr>',
     );
+    // 요청(Round5 #4) 버그 수정: gridSpan을 사용한 2행 마지막 칸 병합 시
+    // <w:tblGrid>가 명시되어 있지 않으면 Word/LibreOffice가 실제 열 경계를
+    // 추정해야 하는데, 이 과정에서 표 좌우 테두리 바깥으로 삐져나온 얇은
+    // 회색 선(1행/2행 경계에서 좌우 양쪽)이 생기는 렌더링 결함이 발생했다.
+    // <w:tblGrid>로 4개 열 폭(1600+1400+1000+1000=5000)을 명시적으로
+    // 선언해 그리드를 고정하면 이 결함이 해결된다.
+    buf.write(
+      '<w:tblGrid><w:gridCol w:w="1600"/><w:gridCol w:w="1400"/>'
+      '<w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>',
+    );
     // 페이지 카운트("N / M") 셀 폭이 너무 좁아 값이 줄바꿈/잘림되던 문제를
     // 해결하기 위해 800 → 1000으로 더 넓혔다. 또한 1행(4칸)과 2행(3칸)의
     // 셀 개수가 서로 달라 세로 구분선이 행마다 어긋나 보이던 문제를 해결
@@ -845,10 +855,17 @@ class DocxBuilder {
     final leftWidth = ((_usablePageWidthDxa - gapDxa) * 0.70).round();
     final rightWidth = _usablePageWidthDxa - gapDxa - leftWidth;
 
-    // PDF의 blockHeight 계산과 동일한 규칙(행 수 * 22pt, 90~320pt로 clamp).
-    // 1pt = 20twips 이므로 그대로 twips로 환산 가능하다.
+    // 주의(중요 버그 수정, Round5 #6a): 기존에는 행당 22pt로 계산했으나,
+    // 실제 표 셀(패딩+텍스트+테두리 포함) 렌더링 높이는 약 24~25pt/행이다.
+    // Word의 <w:trHeight>는 hRule을 명시하지 않으면 "atLeast"(최소값)로
+    // 동작하므로 표 자체가 잘리는 PDF와 같은 데이터 손실은 없지만, 좌측
+    // 이미지는 이 값으로 계산한 고정 크기(drawW/drawH)로 삽입되기 때문에
+    // 표 행이 실제로 더 크게 늘어나면(예: 12점 측정 = 14행) 이미지 쪽만
+    // 짧게 보이는 좌우 높이 불일치가 발생했다. PDF의 blockHeight 수정
+    // (25pt/행, 상한 900pt)과 동일하게 맞춰 좌/우 높이 추정치가 실제 표
+    // 높이에 최대한 가깝도록 한다.
     final rowCount = tab.values.length + 2;
-    final blockHeightPt = (rowCount * 22).clamp(90, 320);
+    final blockHeightPt = (rowCount * 25).clamp(90, 900);
     final blockHeightDxa = blockHeightPt * 20;
 
     // 이미지 원본 비율을 유지한 채(왜곡 없이) 좌측 박스에 최대한 크게

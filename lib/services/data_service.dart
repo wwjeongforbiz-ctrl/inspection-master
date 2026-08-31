@@ -121,6 +121,7 @@ class DataService extends ChangeNotifier {
         .toList();
     sessions.sort((a, b) => b.startedAt.compareTo(a.startedAt));
     _cleanupStaleReferenceImages();
+    _cleanupStaleEsdItems();
     notifyListeners();
   }
 
@@ -144,6 +145,28 @@ class DataService extends ChangeNotifier {
         }
       }
       if (changed) {
+        _sessionsBox.put(session.id, session.toJson());
+      }
+    }
+  }
+
+  /// 요청(Round5 #1): "ESD Label 부착 확인 (OK / NG)" 공통 항목(common_esd)은
+  /// 현재 RTP-LPRR 검사 흐름(createSession)에서 더 이상 참조되지 않지만,
+  /// 과거 버전에서 이미 생성되어 저장된 기존 세션(예: 데모 검사 세션)에는
+  /// 여전히 해당 항목이 items 목록에 남아 있어 체크리스트 화면/PDF·Word
+  /// Summary 표에 계속 노출되는 문제가 있었다. seedVersion 변경 시에도
+  /// 세션 데이터는 보존 정책상 지우지 않으므로, 여기서 알려진 stale
+  /// templateId(common_esd)를 가진 항목만 골라 기존 세션들에서 제거하는
+  /// 1회성 정리를 수행한다.
+  static const Set<String> _kStaleCommonItemTemplateIds = {'common_esd'};
+
+  void _cleanupStaleEsdItems() {
+    for (final session in sessions) {
+      final before = session.items.length;
+      session.items.removeWhere(
+        (item) => _kStaleCommonItemTemplateIds.contains(item.templateId),
+      );
+      if (session.items.length != before) {
         _sessionsBox.put(session.id, session.toJson());
       }
     }

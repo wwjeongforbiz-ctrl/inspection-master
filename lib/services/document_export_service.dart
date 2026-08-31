@@ -495,11 +495,21 @@ class DocumentExportService {
               final leftWidth = (fullWidth - gap) * 0.70;
               final rightWidth = (fullWidth - gap) * 0.30;
               // 측정번호 행 개수 + 헤더행 + 결과행 기준으로 표의 자연스러운
-              // 높이를 추정해, 이미지 쪽도 동일한 높이로 고정한다. 최대
-              // 측정포인트 개수(Clamp Ring 12점 = 14행)까지도 표가 잘리지
-              // 않도록 상한을 22pt/행 * 14행 = 308pt 이상으로 넉넉히 잡는다.
+              // 높이를 추정해, 이미지 쪽도 동일한 높이로 고정한다.
+              // 주의(중요 버그 수정): pw.Container(height: 고정값)는 내부
+              // pw.Table의 실제 필요 높이가 더 크더라도 그대로 강제 고정
+              // 되어 내용이 잘려나간다(Word의 trHeight="atLeast"와 달리
+              // 최소값이 아니라 절대값으로 동작). 기존 22pt/행 * 상한
+              // 320pt 계산은 실측(각 행 약 23.8pt)보다 작아, 12점 측정
+              // (Clamp Ring 등, rowCount=14)일 때 마지막 측정값(12번)과
+              // 결과(PASS/FAIL) 행이 표에서 통째로 잘려 보이지 않는 문제가
+              // 있었다. 행당 높이를 25pt로 넉넉히 잡고 상한 클램프를
+              // 제거(사실상 무제한)해 어떤 포인트 개수에서도 절대 잘리지
+              // 않도록 한다.
               final rowCount = tab.values.length + 2;
-              final blockHeight = (rowCount * 22.0).clamp(90.0, 320.0).toDouble();
+              final blockHeight = (rowCount * 25.0)
+                  .clamp(90.0, 900.0)
+                  .toDouble();
               widgets.add(
                 pw.Row(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
