@@ -121,6 +121,7 @@ class DataService extends ChangeNotifier {
         .toList();
     sessions.sort((a, b) => b.startedAt.compareTo(a.startedAt));
     _cleanupStaleReferenceImages();
+    _resyncItemTextFromTemplates();
     _cleanupStaleEsdItems();
     notifyListeners();
   }
@@ -142,6 +143,51 @@ class DataService extends ChangeNotifier {
             row.referenceImageUrls = const [];
             changed = true;
           }
+        }
+      }
+      if (changed) {
+        _sessionsBox.put(session.id, session.toJson());
+      }
+    }
+  }
+
+  /// 요청(Round5 재확인): 세션 생성(createSession) 시점에 템플릿의
+  /// title/shortTitle/description이 세션 항목에 "스냅샷"으로 복사되어
+  /// 저장되기 때문에, 이후 seed_data.dart에서 템플릿 문구를 고쳐도(예: Clamp
+  /// Ring 제목을 "1.9 Clamp Ring 가공 측정 입력 (12점 측정)" →
+  /// "Clamp Ring 가공 측정 확인 (OK/NG)"로 변경) 이미 생성되어 저장된 기존
+  /// 세션(특히 관리자 데모 세션 생성 기능으로 만든 세션)에는 예전 문구가
+  /// 그대로 남아있어 사용자가 "수정이 반영되지 않았다"고 느끼는 문제가
+  /// 있었다. 앱 로드 시점에 항상 최신 템플릿(templateSets + commonItems)의
+  /// title/shortTitle/description을 templateId 기준으로 다시 찾아 기존
+  /// 세션 항목에 덮어써서, 세션이 보존되더라도 표시 문구는 항상 최신 상태를
+  /// 따르도록 한다.
+  void _resyncItemTextFromTemplates() {
+    final byId = <String, InspectionItemTemplate>{};
+    for (final set in templateSets) {
+      for (final t in set.items) {
+        byId[t.id] = t;
+      }
+    }
+    for (final t in commonItems) {
+      byId[t.id] = t;
+    }
+    for (final session in sessions) {
+      var changed = false;
+      for (final item in session.items) {
+        final t = byId[item.templateId];
+        if (t == null) continue;
+        if (item.title != t.title) {
+          item.title = t.title;
+          changed = true;
+        }
+        if (item.shortTitle != t.shortTitle) {
+          item.shortTitle = t.shortTitle;
+          changed = true;
+        }
+        if (item.description != t.description) {
+          item.description = t.description;
+          changed = true;
         }
       }
       if (changed) {

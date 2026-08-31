@@ -379,18 +379,24 @@ class DocxBuilder {
     // 요청(Round5 #2): PDF 바닥글은 Rev. / AP SYSTEMS / 모델명 3개 항목을
     // Row(spaceBetween)로 좌측-중앙-우측 끝에 각각 배치한다. Word도 동일한
     // 레이아웃을 내도록, 테두리 없는 3칸 표(각 칸 좌/중/우 정렬)로 재구성한다.
-    return '<w:p><w:pPr><w:spacing w:before="120" w:after="0"/><w:pBdr><w:top w:val="single" w:sz="4" w:color="CCCCCC"/></w:pBdr></w:pPr></w:p>'
-        '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
-        '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+    //
+    // 주의(재발 수정, Round5 #2 추가): 구분선을 표 앞의 별도 빈 문단(w:p)에
+    // 넣었더니, 그 빈 문단 자체가 폰트 크기 기준 최소 줄높이(line height)를
+    // 가져 구분선과 실제 텍스트 사이에 시각적인 공백이 생겼다(빈 줄이 하나
+    // 끼어든 것처럼 보임). 별도 문단을 없애고, 구분선을 표(tblBorders)의
+    // top border로 직접 지정해 텍스트 바로 위에 선이 붙도록 수정한다.
+    return '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+        '<w:top w:val="single" w:sz="4" w:color="CCCCCC" w:space="4"/>'
+        '<w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
         '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr>'
         '<w:tblGrid><w:gridCol w:w="1667"/><w:gridCol w:w="1666"/><w:gridCol w:w="1667"/></w:tblGrid>'
         '<w:tr>'
-        '<w:tc><w:tcPr><w:tcW w:w="1667" w:type="pct"/></w:tcPr>'
-        '<w:p><w:pPr><w:jc w:val="left"/></w:pPr>${_run("Rev. B01 (2022.10)", size: 20, color: "888888")}</w:p></w:tc>'
-        '<w:tc><w:tcPr><w:tcW w:w="1666" w:type="pct"/></w:tcPr>'
-        '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("AP SYSTEMS Corporation", bold: true, size: 20, color: "1B365D")}</w:p></w:tc>'
-        '<w:tc><w:tcPr><w:tcW w:w="1667" w:type="pct"/></w:tcPr>'
-        '<w:p><w:pPr><w:jc w:val="right"/></w:pPr>${_run(model, size: 20, color: "888888")}</w:p></w:tc>'
+        '<w:tc><w:tcPr><w:tcW w:w="1667" w:type="pct"/><w:tcMar><w:top w:w="40" w:type="dxa"/></w:tcMar></w:tcPr>'
+        '<w:p><w:pPr><w:spacing w:before="40" w:after="0"/><w:jc w:val="left"/></w:pPr>${_run("Rev. B01 (2022.10)", size: 20, color: "888888")}</w:p></w:tc>'
+        '<w:tc><w:tcPr><w:tcW w:w="1666" w:type="pct"/><w:tcMar><w:top w:w="40" w:type="dxa"/></w:tcMar></w:tcPr>'
+        '<w:p><w:pPr><w:spacing w:before="40" w:after="0"/><w:jc w:val="center"/></w:pPr>${_run("AP SYSTEMS Corporation", bold: true, size: 20, color: "1B365D")}</w:p></w:tc>'
+        '<w:tc><w:tcPr><w:tcW w:w="1667" w:type="pct"/><w:tcMar><w:top w:w="40" w:type="dxa"/></w:tcMar></w:tcPr>'
+        '<w:p><w:pPr><w:spacing w:before="40" w:after="0"/><w:jc w:val="right"/></w:pPr>${_run(model, size: 20, color: "888888")}</w:p></w:tc>'
         '</w:tr></w:tbl>';
   }
 
@@ -736,6 +742,7 @@ class DocxBuilder {
     MeasurementTabResult tab, {
     int widthPct = 2600,
     int? widthDxa,
+    int? rowHeightDxa,
   }) {
     final buf = StringBuffer();
     final useDxa = widthDxa != null;
@@ -746,6 +753,16 @@ class DocxBuilder {
     final grid = useDxa
         ? '<w:tblGrid><w:gridCol w:w="$colWidth"/><w:gridCol w:w="$colWidth"/></w:tblGrid>'
         : '';
+    // 주의(재발 수정, Round5 #6a): 각 행에 명시적 높이를 주지 않으면 Word가
+    // 자체 폰트 메트릭 기준 auto-height로 렌더링해, 왼쪽 이미지(고정 크기로
+    // 계산해 삽입됨)와 우측 표의 실제 렌더링 높이가 서로 어긋나는 문제가
+    // 있었다(이미지가 표보다 커 보이거나 작아 보임). rowHeightDxa가 주어지면
+    // 모든 행(헤더+데이터+결과)에 동일한 <w:trHeight w:hRule="atLeast">를
+    // 지정해 표의 총 높이가 이미지 높이 계산에 쓰인 목표 높이와 최대한
+    // 일치하도록 강제한다.
+    final trPr = rowHeightDxa != null
+        ? '<w:trPr><w:trHeight w:val="$rowHeightDxa" w:hRule="atLeast"/></w:trPr>'
+        : '';
     buf.write(
       '<w:tbl><w:tblPr><w:tblW w:w="$totalWidth" w:type="$widthType"/>$tblLayout<w:tblBorders>'
       '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
@@ -754,14 +771,14 @@ class DocxBuilder {
       '</w:tblBorders></w:tblPr>$grid',
     );
     buf.write(
-      '<w:tr>${_tcell("측정번호", header: true, widthPct: colWidth, widthType: widthType)}'
+      '<w:tr>$trPr${_tcell("측정번호", header: true, widthPct: colWidth, widthType: widthType)}'
       '${_tcell("측정값", header: true, widthPct: colWidth, widthType: widthType)}</w:tr>',
     );
     for (var i = 0; i < tab.values.length; i++) {
       final v = tab.values[i];
       final outOfSpec = v != null && (v < tab.specMin || v > tab.specMax);
       buf.write(
-        '<w:tr>${_tcell("${i + 1}", widthPct: colWidth, widthType: widthType)}'
+        '<w:tr>$trPr${_tcell("${i + 1}", widthPct: colWidth, widthType: widthType)}'
         '${_tcell(v != null ? "${v.toStringAsFixed(3)}${tab.unit}" : "-", widthPct: colWidth, widthType: widthType, color: outOfSpec ? "DC3545" : "000000")}</w:tr>',
       );
     }
@@ -770,7 +787,7 @@ class DocxBuilder {
         ? (tab.isPass ? '28A745' : 'DC3545')
         : '888888';
     buf.write(
-      '<w:tr>${_tcell("결과", header: true, widthPct: colWidth, widthType: widthType)}'
+      '<w:tr>$trPr${_tcell("결과", header: true, widthPct: colWidth, widthType: widthType)}'
       '${_tcell(resultText, widthPct: colWidth, widthType: widthType, color: resultColor)}</w:tr>',
     );
     buf.write('</w:tbl>');
@@ -917,8 +934,17 @@ class DocxBuilder {
     buf.write(
       '<w:tc><w:tcPr><w:tcW w:w="$rightWidth" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>',
     );
+    // 주의(재발 수정, Round5 #6a): 우측 표의 각 행에도 좌측 이미지와 동일한
+    // 목표 높이(blockHeightDxa)를 rowCount로 나눈 값을 강제로 지정해, 표의
+    // 실제 렌더링 높이 총합이 이미지 높이 계산 기준과 최대한 일치하도록
+    // 한다(이미지만 크게/작게 보이는 좌우 불일치 방지).
+    final rowHeightDxa = (blockHeightDxa / rowCount).round();
     buf.write(
-      _measurementPointTable(tab, widthDxa: rightWidth - 100),
+      _measurementPointTable(
+        tab,
+        widthDxa: rightWidth - 100,
+        rowHeightDxa: rowHeightDxa,
+      ),
     );
     // 주의(OOXML 스키마): w:tc(셀)의 콘텐츠는 반드시 w:p(문단)로 끝나야
     // 한다 — 중첩된 w:tbl 뒤에 문단이 없으면 Word가 파일을 열지 못하거나

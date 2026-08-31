@@ -343,10 +343,16 @@ class MeasurementTabResult {
 /// 검사 항목 하나에 대한 결과 (세션 내)
 class InspectionItemResult {
   final String templateId;
-  final String title;
-  final String shortTitle;
+  // 주의(재발 수정, Round5): title/shortTitle/description은 세션 생성 시
+  // 템플릿에서 스냅샷으로 복사되는데, 과거에는 final이라 이후 seed_data.dart
+  // 에서 템플릿 문구(예: Clamp Ring 제목)를 고쳐도 이미 만들어진 기존 세션
+  // (예: 데모 세션)에는 반영되지 않는 문제가 있었다. DataService의
+  // _resyncItemTextFromTemplates()가 로드 시점에 최신 템플릿 문구로 다시
+  // 채워 넣을 수 있도록 final을 제거했다.
+  String title;
+  String shortTitle;
   final String typeStr; // InspectionItemType 문자열 그대로 저장
-  final String description;
+  String description;
   final List<String> ngReasonOptions; // 템플릿에서 가져온 NG 사유 선택지
   JudgeResult overallResult; // simpleOkNg 에 사용
   List<String> ngCauses; // 다중 선택 사유 (체크박스)
