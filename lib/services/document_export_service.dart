@@ -237,9 +237,12 @@ class DocumentExportService {
       for (final item in session.items) {
         final cat = itemCategoryForTemplateId(item.templateId);
         final partLabel = partLabelForTemplateId(item.templateId);
-        final categoryCell = partLabel != null
-            ? '$partLabel\n${itemCategoryLabel(cat)}'
-            : itemCategoryLabel(cat);
+        final isBarePart =
+            item.templateId.startsWith('rtp_5_') ||
+            item.templateId.startsWith('rtp_6_');
+        final categoryCell = partLabel == null
+            ? itemCategoryLabel(cat)
+            : (isBarePart ? partLabel : '$partLabel\n${itemCategoryLabel(cat)}');
         final resultText = !item.completed
             ? '미완료'
             : (item.hasNg ? 'NG' : 'OK');
@@ -1018,6 +1021,7 @@ class DocumentExportService {
             if (partTitle != null && partTitle != lastPartLabel) {
               itemWidgets.add(
                 pw.Container(
+                  width: double.infinity,
                   margin: pw.EdgeInsets.only(
                     top: lastPartLabel == null ? 0 : 16,
                     bottom: 6,

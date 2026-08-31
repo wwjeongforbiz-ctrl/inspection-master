@@ -366,15 +366,22 @@ class DocxBuilder {
   }
 
   static String _footerParagraph(String model) {
-    // 요청: 바닥글의 세 항목(Rev. / AP SYSTEMS Corporation / 모델명)이
-    // 좌측 정렬되어 있고 본문 글자보다 작아 눈에 잘 띄지 않던 문제를 해결.
-    // jc=center로 가운데 정렬하고, 크기를 16(8pt) → 20(10pt)으로 키워
-    // 본문 표 텍스트(size 20)와 동일한 크기로 통일한다.
-    return '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="300"/><w:pBdr><w:top w:val="single" w:sz="4" w:color="CCCCCC"/></w:pBdr></w:pPr>'
-        '${_run("Rev. B01 (2022.10)   |   ", size: 20, color: "888888")}'
-        '${_run("AP SYSTEMS Corporation", bold: true, size: 20, color: "1B365D")}'
-        '${_run("   |   $model", size: 20, color: "888888")}'
-        '</w:p>';
+    // 요청(Round5 #2): PDF 바닥글은 Rev. / AP SYSTEMS / 모델명 3개 항목을
+    // Row(spaceBetween)로 좌측-중앙-우측 끝에 각각 배치한다. Word도 동일한
+    // 레이아웃을 내도록, 테두리 없는 3칸 표(각 칸 좌/중/우 정렬)로 재구성한다.
+    return '<w:p><w:pPr><w:spacing w:before="120" w:after="0"/><w:pBdr><w:top w:val="single" w:sz="4" w:color="CCCCCC"/></w:pBdr></w:pPr></w:p>'
+        '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+        '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+        '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr>'
+        '<w:tblGrid><w:gridCol w:w="1667"/><w:gridCol w:w="1666"/><w:gridCol w:w="1667"/></w:tblGrid>'
+        '<w:tr>'
+        '<w:tc><w:tcPr><w:tcW w:w="1667" w:type="pct"/></w:tcPr>'
+        '<w:p><w:pPr><w:jc w:val="left"/></w:pPr>${_run("Rev. B01 (2022.10)", size: 20, color: "888888")}</w:p></w:tc>'
+        '<w:tc><w:tcPr><w:tcW w:w="1666" w:type="pct"/></w:tcPr>'
+        '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("AP SYSTEMS Corporation", bold: true, size: 20, color: "1B365D")}</w:p></w:tc>'
+        '<w:tc><w:tcPr><w:tcW w:w="1667" w:type="pct"/></w:tcPr>'
+        '<w:p><w:pPr><w:jc w:val="right"/></w:pPr>${_run(model, size: 20, color: "888888")}</w:p></w:tc>'
+        '</w:tr></w:tbl>';
   }
 
   // ============================= Summary Page =============================
@@ -406,11 +413,15 @@ class DocxBuilder {
           ? '888888'
           : (item.hasNg ? 'DC3545' : '28A745');
       final partLabel = partLabelForTemplateId(item.templateId);
+      final isBarePart =
+          item.templateId.startsWith('rtp_5_') ||
+          item.templateId.startsWith('rtp_6_');
       // 참고: _tcell()의 <w:t> 런 하나에는 개행이 반영되지 않으므로(줄바꿈에는
       // <w:br/>가 필요) 공백으로 구분해 "PART I 외관검사" 형태 한 줄로 표시한다.
-      final categoryCell = partLabel != null
-          ? '$partLabel ${itemCategoryLabel(cat)}'
-          : itemCategoryLabel(cat);
+      // PART5/6(전기 점검)은 카테고리 접미사 없이 PART 라벨만 표시한다.
+      final categoryCell = partLabel == null
+          ? itemCategoryLabel(cat)
+          : (isBarePart ? partLabel : '$partLabel ${itemCategoryLabel(cat)}');
       buf.write(
         '<w:tr>${_tcell(categoryCell, widthPct: 800)}'
         '${_tcell(item.title, widthPct: 2300)}'
