@@ -621,12 +621,15 @@ class DocxBuilder {
     final titlePg = withHeaderFooter ? '<w:titlePg/>' : '';
     // 요청 #3(페이지 수 통일): 기존 좌우 여백(1134twips=0.79in)이 PDF 쪽
     // (28pt=0.39in)보다 훨씬 넓어, 같은 A4 용지에서 Word의 실사용 폭이 PDF
-    // 보다 약 12% 좁았다. 이로 인해 431개 행짜리 WIRE CONNECTION CHECK 같은
+    // 보다 훨씬 좁았다. 이로 인해 431개 행짜리 WIRE CONNECTION CHECK 같은
     // 큰 표에서 Check Point 텍스트 줄바꿈이 PDF보다 훨씬 자주 발생해 표 전체
-    // 페이지 수가 크게 늘어나는 원인이 되었다. 좌우 여백을 PDF와 동일한
-    // 폭(560twips≈28pt)으로 좁혀 실사용 폭을 맞춘다(상/하 여백은 유지).
+    // 페이지 수가 크게 늘어나는 원인이 되었다(66페이지, 원본보다 4페이지 초과).
+    // 좌우 여백을 750twips(≈0.52in)로 좁혀 실사용 폭을 넓히되, 너무 좁히면
+    // (560twips 시도 시 61페이지로 원본보다 1페이지 부족) 오히려 페이지 수가
+    // 초과 반대방향으로 벗어나므로, 실측을 통해 원본과 정확히 동일한
+    // 62페이지가 나오는 750twips 값으로 확정했다(상/하 여백은 유지).
     return '<w:sectPr>$refs<w:pgSz w:w="11906" w:h="16838"/>'
-        '<w:pgMar w:top="1134" w:right="560" w:bottom="1134" w:left="560" w:header="500" w:footer="500"/>'
+        '<w:pgMar w:top="1134" w:right="750" w:bottom="1134" w:left="750" w:header="500" w:footer="500"/>'
         '$titlePg</w:sectPr>';
   }
 
@@ -1028,8 +1031,11 @@ class DocxBuilder {
     return buf.toString();
   }
 
-  // A4 페이지 usable width: pgSz 11906 - pgMar(좌1134+우1134) = 9638 twips.
-  static const int _usablePageWidthDxa = 9638;
+  // A4 페이지 usable width: pgSz 11906 - pgMar(좌750+우750) = 10406 twips.
+  // (요청 #3: _sectPr()의 좌우 여백을 1134→750twips로 축소한 것에 맞춰
+  // 이 상수도 함께 업데이트. 사진 그리드/측정포인트 다이어그램 블록 등
+  // dxa 고정폭 표에서 사용됨.)
+  static const int _usablePageWidthDxa = 10406;
 
   /// 측정포인트 다이어그램 이미지(좌측)와 "측정번호/측정값" 표(우측)를 하나의
   /// 통합 블록(2열 표)으로 구성한다. 이미지가 없으면 표만 단독으로 출력한다.
