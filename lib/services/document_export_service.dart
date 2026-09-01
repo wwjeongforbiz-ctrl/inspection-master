@@ -16,6 +16,33 @@ import 'docx_builder.dart';
 import 'reference_image_loader.dart';
 import 'web_download.dart';
 
+/// He Leak Check 등 photoSlots가 "PM1 Pre, PM1 Post, PM2 Pre, PM2 Post,
+/// PM3 Pre, PM3 Post" 6칸 패턴일 때 Chamber(행)별 Pre/Post 사진 쌍으로
+/// 재구성한 결과. item_detail_screen.dart의 _photoSlotGrid()와 동일한
+/// 매칭 규칙을 PDF/Word 출력에도 동일하게 적용하기 위한 헬퍼(요청 #10).
+class _PhotoSlotGridRow {
+  final String label;
+  final String? pre;
+  final String? post;
+  _PhotoSlotGridRow(this.label, this.pre, this.post);
+}
+
+List<_PhotoSlotGridRow>? _photoSlotGridRows(List<PhotoSlotResult> slots) {
+  if (slots.length != 6) return null;
+  final rows = <_PhotoSlotGridRow>[];
+  for (var i = 0; i < slots.length; i += 2) {
+    final preSlot = slots[i];
+    final postSlot = slots[i + 1];
+    final preParts = preSlot.label.trim().split(RegExp(r'\s+'));
+    final postParts = postSlot.label.trim().split(RegExp(r'\s+'));
+    if (preParts.length != 2 || postParts.length != 2) return null;
+    if (preParts[0] != postParts[0]) return null;
+    if (preParts[1] != 'Pre' || postParts[1] != 'Post') return null;
+    rows.add(_PhotoSlotGridRow(preParts[0], preSlot.base64Data, postSlot.base64Data));
+  }
+  return rows;
+}
+
 class DocumentExportService {
   // 요청: PDF 생성 시 매번 Google Fonts 서버(fonts.gstatic.com)에서 약 6MB의
   // 한글 폰트(NotoSansKR)를 네트워크로 다운로드하던 것이 문제였다. 사용자의
@@ -952,7 +979,97 @@ class DocumentExportService {
       for (var i = 0; i < item.ngPhotos.length; i++) {
         photos.add(MapEntry('NG 사진 ${i + 1}', item.ngPhotos[i]));
       }
-      if (photos.isNotEmpty) {
+      pw.Widget photoBox(String? base64Data, {double size = 80}) {
+        final imageWidget = base64Data != null
+            ? pw.Image(
+                pw.MemoryImage(base64Decode(base64Data)),
+                fit: pw.BoxFit.cover,
+              )
+            : pw.Center(
+                child: pw.Text(
+                  '미촬영',
+                  style: pw.TextStyle(
+                    font: fontData,
+                    fontSize: 7,
+                    color: PdfColors.grey500,
+                  ),
+                ),
+              );
+        return pw.Container(
+          height: size,
+          width: double.infinity,
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(
+              color: PdfColors.grey400,
+              style: base64Data != null
+                  ? pw.BorderStyle.solid
+                  : pw.BorderStyle.dashed,
+            ),
+            color: base64Data != null ? null : PdfColors.grey100,
+          ),
+          child: imageWidget,
+        );
+      }
+
+      // 요청 #10: He Leak Check 등 photoSlots가 "PM1 Pre, PM1 Post, PM2 Pre,
+      // PM2 Post, PM3 Pre, PM3 Post" 6칸 패턴이면, 화면(item_detail_screen.dart)
+      // 및 원본 문서(Chamber 행 × Pre/Post 열 표)와 동일하게 표 형태로 렌더링한다.
+      // 매칭되지 않으면 기존 고정 3열 그리드 방식(#6)을 그대로 사용한다.
+      final photoGrid = _photoSlotGridRows(item.photoSlots);
+      if (photoGrid != null) {
+        widgets.add(pw.SizedBox(height: 6));
+        pw.Widget gridCell(String text, {bool header = false}) => pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          alignment: pw.Alignment.center,
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
+            color: header ? PdfColors.grey200 : null,
+          ),
+          child: pw.Text(
+            text,
+            textAlign: pw.TextAlign.center,
+            style: pw.TextStyle(
+              font: header ? fontBold : fontData,
+              fontSize: 9,
+              color: header ? primaryColor : PdfColors.black,
+            ),
+          ),
+        );
+        final rows = <pw.TableRow>[
+          pw.TableRow(
+            children: [
+              gridCell('Chamber', header: true),
+              gridCell('Pre', header: true),
+              gridCell('Post', header: true),
+            ],
+          ),
+          for (final row in photoGrid)
+            pw.TableRow(
+              children: [
+                gridCell(row.label),
+                pw.Padding(
+                  padding: const pw.EdgeInsets.all(3),
+                  child: photoBox(row.pre, size: 90),
+                ),
+                pw.Padding(
+                  padding: const pw.EdgeInsets.all(3),
+                  child: photoBox(row.post, size: 90),
+                ),
+              ],
+            ),
+        ];
+        widgets.add(
+          pw.Table(
+            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+            columnWidths: const {
+              0: pw.FlexColumnWidth(0.8),
+              1: pw.FlexColumnWidth(2),
+              2: pw.FlexColumnWidth(2),
+            },
+            children: rows,
+          ),
+        );
+      } else if (photos.isNotEmpty) {
         widgets.add(pw.SizedBox(height: 6));
         // 요청 #6: Word 출력(perRow=3 고정 배열)과 시각적으로 동일하게 맞추기
         // 위해, PDF도 pw.Wrap의 가용폭 기준 자동배치(사진 개수에 따라
@@ -960,40 +1077,12 @@ class DocumentExportService {
         // 원본 문서(1.1 Sticker 등) 역시 항상 3장씩 두 줄로 배치되어 있다.
         const perRow = 3;
         pw.Widget photoCell(MapEntry<String, String?> p) {
-          final imageWidget = p.value != null
-              ? pw.Image(
-                  pw.MemoryImage(base64Decode(p.value!)),
-                  fit: pw.BoxFit.cover,
-                )
-              : pw.Center(
-                  child: pw.Text(
-                    '미촬영',
-                    style: pw.TextStyle(
-                      font: fontData,
-                      fontSize: 7,
-                      color: PdfColors.grey500,
-                    ),
-                  ),
-                );
           return pw.Expanded(
             child: pw.Padding(
               padding: const pw.EdgeInsets.only(right: 6, bottom: 6),
               child: pw.Column(
                 children: [
-                  pw.Container(
-                    height: 80,
-                    width: double.infinity,
-                    decoration: pw.BoxDecoration(
-                      border: pw.Border.all(
-                        color: PdfColors.grey400,
-                        style: p.value != null
-                            ? pw.BorderStyle.solid
-                            : pw.BorderStyle.dashed,
-                      ),
-                      color: p.value != null ? null : PdfColors.grey100,
-                    ),
-                    child: imageWidget,
-                  ),
+                  photoBox(p.value),
                   pw.SizedBox(height: 2),
                   pw.Text(
                     p.key,
