@@ -253,7 +253,7 @@ class DocumentExportService {
           pw.TableRow(
             children: [
               _cell(categoryCell, fontData),
-              _cell(item.title, fontData),
+              _cell(item.title, fontData, align: pw.TextAlign.left),
               _cell(resultText, fontData, color: color),
               _cell(
                 item.completed ? dateFmt.format(reportDate) : '-',
@@ -322,6 +322,26 @@ class DocumentExportService {
           ),
         ),
       );
+
+      // 요청(신규 #7): 검수 제목 아래 소설명(description)을 작게 표시한다.
+      // 원본 문서는 각 검사 항목 제목 바로 아래에 검사 방법/설명 문구가
+      // 작은 글씨로 들어가 있으나, 기존 코드에는 이를 렌더링하는 부분이
+      // 전혀 없었다.
+      if (item.description.isNotEmpty) {
+        widgets.add(
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 6),
+            child: pw.Text(
+              item.description,
+              style: pw.TextStyle(
+                font: fontData,
+                fontSize: 8.5,
+                color: PdfColors.grey700,
+              ),
+            ),
+          ),
+        );
+      }
 
       switch (type) {
         case InspectionItemType.simpleOkNg:
@@ -1082,18 +1102,26 @@ class DocumentExportService {
     pw.Font font, {
     bool isHeader = false,
     PdfColor? color,
+    pw.TextAlign align = pw.TextAlign.center,
   }) {
     // 요청 #1: 상하좌우(수평+수직) 완전 중앙정렬. pw.Table 기반 셀은
     // defaultVerticalAlignment로 처리되지만, dataTable의 커스텀
     // Row/Expanded 기반 셀(cellBox)에는 표 차원의 수직정렬이 없으므로
     // 이 헬퍼 자체에서 Align(center)으로 보정한다.
+    // 요청(신규 #4): Summary "Check Point" 열은 텍스트가 길어 가운데
+    // 정렬이 어색하므로 align 파라미터로 좌측정렬을 선택할 수 있게 한다.
+    final alignment = align == pw.TextAlign.left
+        ? pw.Alignment.centerLeft
+        : (align == pw.TextAlign.right
+              ? pw.Alignment.centerRight
+              : pw.Alignment.center);
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       child: pw.Align(
-        alignment: pw.Alignment.center,
+        alignment: alignment,
         child: pw.Text(
           text,
-          textAlign: pw.TextAlign.center,
+          textAlign: align,
           style: pw.TextStyle(
             font: font,
             fontSize: isHeader ? 10 : 9.5,

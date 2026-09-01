@@ -257,6 +257,7 @@ class DocxBuilder {
     String widthType = 'pct',
     String color = '000000',
     int? gridSpan,
+    String align = 'center',
   }) {
     final shading = header ? '<w:shd w:val="clear" w:fill="E9EEF6"/>' : '';
     final span = gridSpan != null ? '<w:gridSpan w:val="$gridSpan"/>' : '';
@@ -265,8 +266,10 @@ class DocxBuilder {
     // widthType: 'pct'(퍼센트, 기본) 또는 'dxa'(절대 twips) 지정 가능 —
     // 이미지와 나란히 배치되는 표처럼 폭이 콘텐츠에 흔들리지 않고 고정되어야
     // 하는 경우 'dxa'를 사용한다.
+    // 요청(신규 #4): 일부 열(예: Summary "Check Point")은 텍스트가 길어
+    // 가운데 정렬이 어색하므로 align 파라미터로 좌측정렬을 선택할 수 있다.
     return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="$widthType"/>$span$shading<w:vAlign w:val="center"/></w:tcPr>'
-        '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run(text, bold: header, size: 20, color: color)}</w:p></w:tc>';
+        '<w:p><w:pPr><w:jc w:val="$align"/></w:pPr>${_run(text, bold: header, size: 20, color: color)}</w:p></w:tc>';
   }
 
   // ============================= Cover Page =============================
@@ -440,7 +443,7 @@ class DocxBuilder {
           : (isBarePart ? partLabel : '$partLabel ${itemCategoryLabel(cat)}');
       buf.write(
         '<w:tr>${_tcell(categoryCell, widthPct: 800)}'
-        '${_tcell(item.title, widthPct: 2300)}'
+        '${_tcell(item.title, widthPct: 2300, align: "left")}'
         '${_tcell(resultText, widthPct: 700, color: color)}'
         '${_tcell(item.completed ? dateFmt.format(reportDate) : "-", widthPct: 700)}'
         '${_tcell(item.completed ? s.inspectorName : "-", widthPct: 500)}</w:tr>',
@@ -506,6 +509,23 @@ class DocxBuilder {
     );
     buf.write(_run('[$statusText]', bold: true, size: 22, color: statusColor));
     buf.write('</w:p>');
+
+    // 요청(신규 #7): 검수 제목 아래 소설명(description)을 작게 표시한다.
+    // 원본 문서는 항목 제목 바로 아래에 검사 방법/설명 문구가 작은 글씨로
+    // 들어가 있으나, 기존 코드에는 이를 렌더링하는 부분이 전혀 없었다.
+    // description에 개행(\n)이 포함될 수 있으므로(예: 1.3 Cover, 2.13
+    // Pyrometer Setting) 줄 단위로 나눠 <w:br/>로 이어붙인다.
+    if (item.description.isNotEmpty) {
+      final lines = item.description.split('\n');
+      final runs = <String>[];
+      for (var i = 0; i < lines.length; i++) {
+        if (i > 0) runs.add('<w:r><w:br/></w:r>');
+        runs.add(_run(lines[i], size: 17, color: '666666'));
+      }
+      buf.write(
+        '<w:p><w:pPr><w:spacing w:after="120"/></w:pPr>${runs.join()}</w:p>',
+      );
+    }
 
     final type = itemTypeFromStr(item.typeStr);
     switch (type) {
