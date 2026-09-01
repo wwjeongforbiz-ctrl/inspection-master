@@ -366,6 +366,7 @@ class InspectionItemResult {
   String specColumnHeader; // dataTable "Spec" 열 제목 커스터마이징 (예: "Pyro. No")
   bool hideSpecColumn; // true면 Spec 열 자체를 표시하지 않음
   String checkPointColumnHeader; // dataTable 첫 열(Check Point) 제목 커스터마이징
+  String footnote; // dataTable 표 하단에 표시되는 참고 문구
   bool completed;
 
   InspectionItemResult({
@@ -387,6 +388,7 @@ class InspectionItemResult {
     this.specColumnHeader = 'Spec',
     this.hideSpecColumn = false,
     this.checkPointColumnHeader = 'Check Point',
+    this.footnote = '',
     this.completed = false,
   });
 
@@ -409,6 +411,7 @@ class InspectionItemResult {
     'specColumnHeader': specColumnHeader,
     'hideSpecColumn': hideSpecColumn,
     'checkPointColumnHeader': checkPointColumnHeader,
+    'footnote': footnote,
     'completed': completed,
   };
 
@@ -468,6 +471,7 @@ class InspectionItemResult {
     hideSpecColumn: j['hideSpecColumn'] as bool? ?? false,
     checkPointColumnHeader:
         j['checkPointColumnHeader'] as String? ?? 'Check Point',
+    footnote: j['footnote'] as String? ?? '',
     completed: j['completed'] as bool? ?? false,
   );
 

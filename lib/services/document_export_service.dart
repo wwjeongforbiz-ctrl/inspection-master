@@ -620,9 +620,16 @@ class DocumentExportService {
         case InspectionItemType.dataTable:
           final cols = item.tableColumns;
           final showSpec = !item.hideSpecColumn;
+          // 행 중 하나라도 makerLabel/modelLabel(참고정보)이 설정되어 있으면
+          // "Maker"/"Model" 열을 추가로 표시한다(예: 2.10 APC S/N Check).
+          final showMakerModel = item.tableRows.any(
+            (r) => r.makerLabel != null || r.modelLabel != null,
+          );
           const baseFlex = 2.4;
           const specFlex = 1.6;
           const colFlex = 1.2;
+          const makerFlex = 1.3;
+          const modelFlex = 1.8;
 
           // pw.Table은 colspan을 지원하지 않고 컬럼 폭이 위치 인덱스 기준으로
           // 테이블 전체에 공유되므로, PM1/PM2/PM3 컬럼 병합(merged) 셀을
@@ -727,6 +734,10 @@ class DocumentExportService {
           final tableRowsWidgets = <pw.Widget>[
             dataRow([
               MapEntry(baseFlex, _cell(item.checkPointColumnHeader, fontBold, isHeader: true)),
+              if (showMakerModel) ...[
+                MapEntry(makerFlex, _cell('Maker', fontBold, isHeader: true)),
+                MapEntry(modelFlex, _cell('Model', fontBold, isHeader: true)),
+              ],
               if (showSpec)
                 MapEntry(specFlex, _cell(item.specColumnHeader, fontBold, isHeader: true)),
               ...cols.map(
@@ -738,6 +749,10 @@ class DocumentExportService {
             final r = item.tableRows[ri];
             final rowCells = <MapEntry<double, pw.Widget>>[
               MapEntry(baseFlex, _cell(r.label, fontData)),
+              if (showMakerModel) ...[
+                MapEntry(makerFlex, _cell(r.makerLabel ?? '-', fontData)),
+                MapEntry(modelFlex, _cell(r.modelLabel ?? '-', fontData)),
+              ],
               if (showSpec)
                 MapEntry(
                   specFlex,
@@ -751,7 +766,25 @@ class DocumentExportService {
                   ),
                 ),
             ];
-            if (r.merged) {
+            if (r.merged && r.makerPnSn) {
+              // MFC S/N Check 등: merged(cells.length==1)이지만 Maker/P·N/S·N을
+              // 컬럼 헤더(Maker/P/N/S/N) 그대로 3개 별도 셀로 표시한다
+              // (병합된 1칸에 "M:.. P:.. S:.." 텍스트로 합쳐 넣지 않음).
+              final cell = r.cells.isNotEmpty ? r.cells[0] : TableCellResult();
+              final values = [
+                cell.makerValue.isEmpty ? '-' : cell.makerValue,
+                cell.pnValue.isEmpty ? '-' : cell.pnValue,
+                cell.snValue.isEmpty ? '-' : cell.snValue,
+              ];
+              for (var vi = 0; vi < cols.length; vi++) {
+                rowCells.add(
+                  MapEntry(
+                    colFlex,
+                    _cell(vi < values.length ? values[vi] : '-', fontData),
+                  ),
+                );
+              }
+            } else if (r.merged) {
               final content = dataCellContent(r, 0);
               rowCells.add(
                 MapEntry(
@@ -785,6 +818,21 @@ class DocumentExportService {
               child: pw.Column(children: tableRowsWidgets),
             ),
           );
+          if (item.footnote.isNotEmpty) {
+            widgets.add(
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(top: 4),
+                child: pw.Text(
+                  item.footnote,
+                  style: pw.TextStyle(
+                    font: fontData,
+                    fontSize: 8.5,
+                    color: PdfColors.grey700,
+                  ),
+                ),
+              ),
+            );
+          }
           // 행별 고정 참고 사진 (SPEC이 숫자가 아니라 "사진 참조"인 경우 등,
           // 화면(item_detail_screen.dart)에 항상 표시되는 참고 사진을 문서에도 동일하게 삽입)
           for (final r in item.tableRows) {

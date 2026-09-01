@@ -202,6 +202,7 @@ class InspectionItemTemplate {
   final String specColumnHeader; // dataTable "Spec" 열 제목 커스터마이징 (예: "Pyro. No")
   final bool hideSpecColumn; // true면 Spec 열 자체를 표시하지 않음 (원본에 Spec 열이 없는 표: MFC/APC S/N Check)
   final String checkPointColumnHeader; // dataTable 첫 열(Check Point) 제목 커스터마이징 (예: "MFC")
+  final String footnote; // dataTable 표 하단에 표시되는 참고 문구 (예: "RTS전용 설비: 615W...")
 
   InspectionItemTemplate({
     required this.id,
@@ -220,6 +221,7 @@ class InspectionItemTemplate {
     this.specColumnHeader = 'Spec',
     this.hideSpecColumn = false,
     this.checkPointColumnHeader = 'Check Point',
+    this.footnote = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -239,6 +241,7 @@ class InspectionItemTemplate {
     'specColumnHeader': specColumnHeader,
     'hideSpecColumn': hideSpecColumn,
     'checkPointColumnHeader': checkPointColumnHeader,
+    'footnote': footnote,
   };
 
   factory InspectionItemTemplate.fromJson(
@@ -291,6 +294,7 @@ class InspectionItemTemplate {
     hideSpecColumn: j['hideSpecColumn'] as bool? ?? false,
     checkPointColumnHeader:
         j['checkPointColumnHeader'] as String? ?? 'Check Point',
+    footnote: j['footnote'] as String? ?? '',
   );
 }
 

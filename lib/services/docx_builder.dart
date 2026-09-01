@@ -595,6 +595,9 @@ class DocxBuilder {
             hideSpec: item.hideSpecColumn,
           ),
         );
+        if (item.footnote.isNotEmpty) {
+          buf.write(_para(item.footnote, size: 17, color: '666666'));
+        }
         // 행별 고정 참고 사진 (SPEC이 숫자가 아니라 "사진 참조"인 경우 등,
         // 화면(item_detail_screen.dart)에 항상 표시되는 참고 사진을 문서에도 동일하게 삽입)
         for (final r in item.tableRows) {
@@ -1010,11 +1013,18 @@ class DocxBuilder {
     bool hideSpec = false,
   }) {
     final buf = StringBuffer();
+    // 행 중 하나라도 makerLabel/modelLabel(참고정보)이 설정되어 있으면
+    // "Maker"/"Model" 열을 추가로 표시한다(예: 2.10 APC S/N Check).
+    final showMakerModel = rows.any(
+      (r) => r.makerLabel != null || r.modelLabel != null,
+    );
     final labelPct = 2000;
+    final makerModelPct = showMakerModel ? 650 : 0;
     final specPct = hideSpec ? 0 : 1200;
     final colPct = cols.isEmpty
         ? 1000
-        : ((5000 - labelPct - specPct) / cols.length).round();
+        : ((5000 - labelPct - makerModelPct * 2 - specPct) / cols.length)
+              .round();
     buf.write(
       '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
       '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
@@ -1024,6 +1034,10 @@ class DocxBuilder {
     );
     buf.write('<w:tr>');
     buf.write(_tcell(checkPointHeader, header: true, widthPct: labelPct));
+    if (showMakerModel) {
+      buf.write(_tcell('Maker', header: true, widthPct: makerModelPct));
+      buf.write(_tcell('Model', header: true, widthPct: makerModelPct));
+    }
     if (!hideSpec) {
       buf.write(_tcell(specHeader, header: true, widthPct: specPct));
     }
@@ -1034,6 +1048,10 @@ class DocxBuilder {
     for (final r in rows) {
       buf.write('<w:tr>');
       buf.write(_tcell(r.label, widthPct: labelPct));
+      if (showMakerModel) {
+        buf.write(_tcell(r.makerLabel ?? '-', widthPct: makerModelPct));
+        buf.write(_tcell(r.modelLabel ?? '-', widthPct: makerModelPct));
+      }
       if (!hideSpec) {
         final specText = r.specText.isNotEmpty
             ? r.specText
@@ -1074,10 +1092,25 @@ class DocxBuilder {
         return MapEntry(text, color);
       }
 
-      // PM1/PM2/PM3 등 공통 항목은 컬럼 폭이 각 셀에 직접 지정되므로
-      // (PDF의 pw.Table과 달리 공유 컬럼폭 제약이 없음) gridSpan 없이
-      // 단순히 병합된 폭(colPct * cols.length)의 셀 1개만 출력하면 된다.
-      if (r.merged) {
+      // MFC S/N Check 등: merged(cells.length==1)이지만 Maker/P·N/S·N을
+      // 컬럼 헤더(Maker/P/N/S/N) 그대로 3개 별도 셀로 표시한다
+      // (병합된 1칸에 "M:.. P:.. S:.." 텍스트로 합쳐 넣지 않음).
+      if (r.merged && r.makerPnSn) {
+        final cell = r.cells.isNotEmpty ? r.cells[0] : TableCellResult();
+        final values = [
+          cell.makerValue.isEmpty ? '-' : cell.makerValue,
+          cell.pnValue.isEmpty ? '-' : cell.pnValue,
+          cell.snValue.isEmpty ? '-' : cell.snValue,
+        ];
+        for (var vi = 0; vi < cols.length; vi++) {
+          buf.write(
+            _tcell(vi < values.length ? values[vi] : '-', widthPct: colPct),
+          );
+        }
+      } else if (r.merged) {
+        // PM1/PM2/PM3 등 공통 항목은 컬럼 폭이 각 셀에 직접 지정되므로
+        // (PDF의 pw.Table과 달리 공유 컬럼폭 제약이 없음) gridSpan 없이
+        // 단순히 병합된 폭(colPct * cols.length)의 셀 1개만 출력하면 된다.
         final content = cellContent(0);
         buf.write(
           _tcell(

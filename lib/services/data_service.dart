@@ -189,6 +189,10 @@ class DataService extends ChangeNotifier {
           item.description = t.description;
           changed = true;
         }
+        if (item.footnote != t.footnote) {
+          item.footnote = t.footnote;
+          changed = true;
+        }
       }
       if (changed) {
         _sessionsBox.put(session.id, session.toJson());
@@ -363,6 +367,7 @@ class DataService extends ChangeNotifier {
             specColumnHeader: t.specColumnHeader,
             hideSpecColumn: t.hideSpecColumn,
             checkPointColumnHeader: t.checkPointColumnHeader,
+            footnote: t.footnote,
             tableRows: t.tableRows
                 .map(
                   (r) => TableRowResult(

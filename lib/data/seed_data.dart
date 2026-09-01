@@ -456,6 +456,7 @@ class SeedData {
     String specColumnHeader = 'Spec',
     bool hideSpecColumn = false,
     String checkPointColumnHeader = 'Check Point',
+    String footnote = '',
   }) => InspectionItemTemplate(
     id: id,
     order: order,
@@ -470,6 +471,7 @@ class SeedData {
     tableRows: rows,
     photoSlotLabels: photos,
     ngReasons: const ['이상 있음', '기타'],
+    footnote: footnote,
   );
 
   // ---------------- PART IIIII WIRE CONNECTION CHECK (압축 재현) ----------------
@@ -1899,18 +1901,17 @@ class SeedData {
       _tableItem(
         id: 'rtp_2_18_lamp_pyro_zone',
         order: 33,
-        title: '2.18 Lamp Check - Pyrometer/Zone 매핑',
+        title: '2.18 Lamp Check',
         shortTitle: 'Lamp-Pyro Zone',
-        description: 'Pyro_1 ~ Pyro_7 Zone 매핑 확인 (OK/NG)',
-        columns: const ['결과'],
+        description: '설명) Manual Power 12%인가. Pyrometer별 담당 Zone의 Lamp 점등(OK/NG) 확인.',
+        specColumnHeader: 'Zone',
+        // 원본: Pyro_1/2/3/5/7 (4,6 없음) + 각 Pyrometer가 담당하는 Zone 번호.
         rows: [
-          _okRow('Pyro_1'),
-          _okRow('Pyro_2'),
-          _okRow('Pyro_3'),
-          _okRow('Pyro_4'),
-          _okRow('Pyro_5'),
-          _okRow('Pyro_6'),
-          _okRow('Pyro_7'),
+          _okRow('Pyro_1', 'Zn1,Zn2,Zn3'),
+          _okRow('Pyro_2', 'Zn4,Zn5,Zn6'),
+          _okRow('Pyro_3', 'Zn7,Zn8'),
+          _okRow('Pyro_5', 'Zn9,Zn10,Zn11'),
+          _okRow('Pyro_7', 'Zn12,Zn13,Zn14,Zn15,Zn16,Zn17'),
         ],
       ),
       _tableItem(
@@ -1918,12 +1919,13 @@ class SeedData {
         order: 34,
         title: '2.18 Lamp Check - Watt/수량/Lot',
         shortTitle: 'Lamp Watt/Lot',
-        description: '※ RTS전용 설비 : 615W, 수량 290ea / ISSG전용 설비 : 730W, 수량 290ea',
+        hideSpecColumn: true,
+        footnote: '※ RTS전용 설비 : 615W, 수량 290ea / ISSG전용 설비 : 730W, 수량 290ea',
         rows: [
-          _textRow('Watt Check [W]', '730'),
-          _textRow('Generation Check [G]', '7G'),
-          _textRow('수량 확인', '290'),
-          _textRow('Lot Number/개수 확인', '사진(Lot List) 참조'),
+          _textRow('Watt Check [W]'),
+          _textRow('Generation Check [G]'),
+          _textRow('수량 확인'),
+          _textRow('Lot Number/개수 확인'),
         ],
       ),
       _tableItem(
