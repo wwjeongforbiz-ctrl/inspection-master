@@ -1356,14 +1356,19 @@ class SeedData {
           'PM3 50%',
           'PM3 100%',
         ],
+        // 원본 확인 결과 9행: N2(30SLM)과 N2(50SLM)이 각각 2회씩 등장한다
+        // (서로 다른 실제 MFC 채널의 유량 검사이며 값 자체는 동일 Set값
+        // 기준 ±1% 스펙). 개수를 원본과 동일하게 유지한다(#11).
         rows: [
           _gasFlowRow('N2 (50SLM) N/O', 50),
           _gasFlowRow('N2 (50SLM)', 50),
           _gasFlowRow('N2 (30SLM)', 30),
           _gasFlowRow('O2 (50SLM)', 50),
           _gasFlowRow('O2 (3SLM)', 3),
+          _gasFlowRow('N2 (30SLM)', 30),
           _gasFlowRow('H2 (30SLM)', 30),
           _gasFlowRow('H2 (1SLM)', 1),
+          _gasFlowRow('N2 (50SLM)', 50),
         ],
       ),
       _tableItem(
