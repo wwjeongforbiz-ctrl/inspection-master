@@ -123,17 +123,21 @@ class DocxBuilder {
     // 한다. w:titlePg + headerReference/footerReference(type="first" /
     // type="default")로 실제 Word 머리글·바닥글 파트를 등록하면 Word/
     // LibreOffice가 본문이 있는 모든 페이지에 자동으로 반복 렌더링한다.
+    // 요청 #1/#2: PDF 쪽과 마찬가지로 표지 페이지도 본문과 동일한 3행
+    // 머리글(_pageHeaderTable)과 바닥글(_footerParagraph)을 반복해야 하므로,
+    // "first"(표지용) 파트도 "default"(본문용) 파트와 동일한 내용으로 채운다.
+    // (w:titlePg 자체는 유지하되 first/default 콘텐츠를 통일해 표지-본문
+    // 구조를 완전히 일치시킨다.)
     const headerFirstRelId = 'rIdHeaderFirst';
     const headerDefaultRelId = 'rIdHeaderDefault';
     const footerFirstRelId = 'rIdFooterFirst';
     const footerDefaultRelId = 'rIdFooterDefault';
-    final headerFirstXml = _hdrFtrWrap('w:hdr', '<w:p/>');
-    final headerDefaultXml = _hdrFtrWrap(
-      'w:hdr',
-      _pageHeaderTable(session, model),
-    );
-    final footerFirstXml = _hdrFtrWrap('w:ftr', '<w:p/>');
-    final footerDefaultXml = _hdrFtrWrap('w:ftr', _footerParagraph(model));
+    final headerTableXml = _pageHeaderTable(session, model);
+    final headerFirstXml = _hdrFtrWrap('w:hdr', headerTableXml);
+    final headerDefaultXml = _hdrFtrWrap('w:hdr', headerTableXml);
+    final footerTableXml = _footerParagraph(model);
+    final footerFirstXml = _hdrFtrWrap('w:ftr', footerTableXml);
+    final footerDefaultXml = _hdrFtrWrap('w:ftr', footerTableXml);
 
     final archive = Archive();
 
@@ -252,9 +256,11 @@ class DocxBuilder {
     bool bold = false,
     int size = 21,
     String color = '000000',
+    bool underline = false,
   }) {
     final b = bold ? '<w:b/>' : '';
-    return '<w:r><w:rPr>$b<w:sz w:val="$size"/><w:color w:val="$color"/><w:rFonts w:ascii="Malgun Gothic" w:eastAsia="Malgun Gothic" w:hAnsi="Malgun Gothic"/></w:rPr><w:t xml:space="preserve">${_esc(text)}</w:t></w:r>';
+    final u = underline ? '<w:u w:val="single"/>' : '';
+    return '<w:r><w:rPr>$b$u<w:sz w:val="$size"/><w:color w:val="$color"/><w:rFonts w:ascii="Malgun Gothic" w:eastAsia="Malgun Gothic" w:hAnsi="Malgun Gothic"/></w:rPr><w:t xml:space="preserve">${_esc(text)}</w:t></w:r>';
   }
 
   /// 원본 문서의 PART 구분 섹션 헤더 (예: "PART I  외관 검사"). 진한 남색
@@ -305,45 +311,67 @@ class DocxBuilder {
   }
 
   // ============================= Cover Page =============================
-  static String _coverRow(String label, String value) {
-    return '<w:tr>${_tcell(label, header: true, widthPct: 1600)}${_tcell(value, widthPct: 3400)}</w:tr>';
+  // 요청 #1/#2: 원본 문서(orig_page-01.png)를 픽셀 단위로 분석한 결과,
+  // 표지 하단에는 6행 정보표(Equipment Model/Serial No/Equipment Number/
+  // Customer Site/Test Engineer/Fab-In)가 사용된다. PDF 쪽(document_export_
+  // service.dart의 coverRow())과 동일한 라벨/값 구성으로 통일한다.
+  // 주의: Word의 w:tblBorders(외곽 top/left/bottom/right) + insideH(행
+  // 사이 구분선)는 PDF의 pw.Border(right/bottom만 그리는 방식)와 달리
+  // 이미 자체적으로 "표 바깥 테두리는 한 번만, 행 사이 구분선은 별도로"
+  // 정확히 그려준다. 따라서 PDF 쪽 coverRow()의 isLast 파라미터(중복
+  // 테두리 방지용)에 대응하는 로직이 Word에는 불필요하며, 오히려 마지막
+  // 행에 tcBorders bottom:none을 주면 표 전체를 닫는 외곽 하단 테두리까지
+  // 함께 사라지는 버그가 발생하므로 isLast 파라미터는 받지 않는다.
+  static String _coverRow(
+    String label,
+    String value, {
+    String valueColor = '000000',
+    bool valueBold = false,
+  }) {
+    return '<w:tr>'
+        '<w:tc><w:tcPr><w:tcW w:w="1600" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>'
+        '<w:p><w:pPr><w:jc w:val="left"/></w:pPr>${_run(label, bold: true, size: 22, color: "1B365D")}</w:p></w:tc>'
+        '<w:tc><w:tcPr><w:tcW w:w="3400" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>'
+        '<w:p><w:pPr><w:jc w:val="left"/></w:pPr>${_run(value, bold: valueBold, size: 22, color: valueColor)}</w:p></w:tc>'
+        '</w:tr>';
   }
 
   static String _coverPage(InspectionSession s, String model) {
-    final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
-    final reportDate = s.completedAt ?? s.startedAt;
     final buf = StringBuffer();
-    buf.write('<w:p><w:pPr><w:spacing w:before="1200"/></w:pPr></w:p>');
+    buf.write('<w:p><w:pPr><w:spacing w:before="400"/></w:pPr></w:p>');
     buf.write(
-      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr>${_run("INSPECTION CHECK SHEET", bold: true, size: 52, color: "1B365D")}</w:p>',
+      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="80"/></w:pPr>${_run("KORONA\u2122 RTP-12LR", bold: true, size: 52, color: "000000")}</w:p>',
     );
     buf.write(
-      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="600"/></w:pPr>${_run("설비 검수 결과 보고서", size: 22, color: "555555")}</w:p>',
+      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="160"/></w:pPr>${_run("INSPECTION CHECK SHEET", bold: true, size: 48, color: "000000", underline: true)}</w:p>',
     );
     buf.write(
-      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
-      '<w:top w:val="single" w:sz="8" w:color="1B365D"/><w:left w:val="single" w:sz="8" w:color="1B365D"/>'
-      '<w:bottom w:val="single" w:sz="8" w:color="1B365D"/><w:right w:val="single" w:sz="8" w:color="1B365D"/>'
-      '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="600"/></w:pPr>${_run("(ISSG 공정용)", size: 28, color: "000000")}</w:p>',
+    );
+    buf.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblInd w:w="800" w:type="dxa"/><w:tblBorders>'
+      '<w:top w:val="single" w:sz="6" w:color="000000"/><w:left w:val="single" w:sz="6" w:color="000000"/>'
+      '<w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/>'
+      '<w:insideH w:val="single" w:sz="4" w:color="999999"/><w:insideV w:val="single" w:sz="4" w:color="999999"/>'
       '</w:tblBorders></w:tblPr>',
     );
     buf.write(_coverRow('Equipment Model', model));
-    buf.write(_coverRow('Serial No.', s.equipSerial));
-    buf.write(_coverRow('Equip. Group', s.groupName));
-    buf.write(_coverRow('Customer', s.customerName));
-    buf.write(_coverRow('Site', s.siteName.isEmpty ? '-' : s.siteName));
-    buf.write(_coverRow('Test Engineer', s.inspectorName));
-    buf.write(_coverRow('Inspection Date', dateFmt.format(reportDate)));
     buf.write(
-      _coverRow('Status', s.isCompleted ? '검사 완료' : '검사 진행중 (중간 출력)'),
+      _coverRow(
+        'Serial No',
+        'Equip. No와 동일',
+        valueColor: '1F497D',
+        valueBold: true,
+      ),
     );
+    buf.write(_coverRow('Equipment Number', s.equipSerial));
+    buf.write(_coverRow('Customer Site', s.customerName));
+    buf.write(_coverRow('Test Engineer', s.inspectorName));
+    buf.write(_coverRow('Fab-In', ''));
     buf.write('</w:tbl>');
     buf.write('<w:p><w:pPr><w:spacing w:before="1600"/></w:pPr></w:p>');
     buf.write(
-      '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("AP SYSTEMS Corporation", bold: true, size: 26, color: "1B365D")}</w:p>',
-    );
-    buf.write(
-      '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("Rev. B01 (2022.10)", size: 18, color: "888888")}</w:p>',
+      '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("AP SYSTEMS Corporation", size: 28, color: "000000")}</w:p>',
     );
     return buf.toString();
   }
@@ -369,42 +397,75 @@ class DocxBuilder {
   }
 
   // ============================= Repeating page header/footer table =============================
+  // 요청 #2: 원본 문서(orig_page-01/02.png)를 픽셀 단위로 분석한 결과,
+  // 표지/본문 페이지 모두 동일한 3행 머리글 표가 사용된다. 6칸 그리드의
+  // 폭 비율(94:123:87:136:111:135, 총 686px 기준)을 5000(pct) 기준으로
+  // 환산해 tblGrid에 고정하고, 1행 제목 칸은 앞 4칸을 gridSpan=4로 병합해
+  // PDF 쪽(originHeaderBlock)과 동일한 시각적 구조를 만든다.
+  static const _hdrGridCols = [685, 897, 634, 991, 809, 984]; // sum = 5000
+  static const _hdrGrey = '606060';
+
+  static String _hdrCell({
+    required int widthPct,
+    required String text,
+    int? gridSpan,
+    bool grey = false,
+    bool bold = false,
+    String color = '000000',
+    String align = 'center',
+  }) {
+    final shading = grey ? '<w:shd w:val="clear" w:fill="$_hdrGrey"/>' : '';
+    final span = gridSpan != null ? '<w:gridSpan w:val="$gridSpan"/>' : '';
+    final textColor = grey ? 'FFFFFF' : color;
+    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="pct"/>$span$shading<w:vAlign w:val="center"/></w:tcPr>'
+        '<w:p><w:pPr><w:jc w:val="$align"/></w:pPr>${_run(text, bold: bold || grey, size: 18, color: textColor)}</w:p></w:tc>';
+  }
+
   static String _pageHeaderTable(InspectionSession s, String model) {
+    final c = _hdrGridCols;
     final buf = StringBuffer();
     buf.write(
       '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
-      '<w:top w:val="single" w:sz="4" w:color="999999"/><w:left w:val="single" w:sz="4" w:color="999999"/>'
-      '<w:bottom w:val="single" w:sz="4" w:color="999999"/><w:right w:val="single" w:sz="4" w:color="999999"/>'
-      '<w:insideH w:val="single" w:sz="4" w:color="999999"/><w:insideV w:val="single" w:sz="4" w:color="999999"/>'
+      '<w:top w:val="single" w:sz="4" w:color="000000"/><w:left w:val="single" w:sz="4" w:color="000000"/>'
+      '<w:bottom w:val="single" w:sz="4" w:color="000000"/><w:right w:val="single" w:sz="4" w:color="000000"/>'
+      '<w:insideH w:val="single" w:sz="4" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:color="000000"/>'
       '</w:tblBorders></w:tblPr>',
     );
-    // 요청(Round5 #4) 버그 수정: gridSpan을 사용한 2행 마지막 칸 병합 시
-    // <w:tblGrid>가 명시되어 있지 않으면 Word/LibreOffice가 실제 열 경계를
-    // 추정해야 하는데, 이 과정에서 표 좌우 테두리 바깥으로 삐져나온 얇은
-    // 회색 선(1행/2행 경계에서 좌우 양쪽)이 생기는 렌더링 결함이 발생했다.
-    // <w:tblGrid>로 4개 열 폭(1600+1400+1000+1000=5000)을 명시적으로
-    // 선언해 그리드를 고정하면 이 결함이 해결된다.
     buf.write(
-      '<w:tblGrid><w:gridCol w:w="1600"/><w:gridCol w:w="1400"/>'
-      '<w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>',
+      '<w:tblGrid><w:gridCol w:w="${c[0]}"/><w:gridCol w:w="${c[1]}"/>'
+      '<w:gridCol w:w="${c[2]}"/><w:gridCol w:w="${c[3]}"/>'
+      '<w:gridCol w:w="${c[4]}"/><w:gridCol w:w="${c[5]}"/></w:tblGrid>',
     );
-    // 페이지 카운트("N / M") 셀 폭이 너무 좁아 값이 줄바꿈/잘림되던 문제를
-    // 해결하기 위해 800 → 1000으로 더 넓혔다. 또한 1행(4칸)과 2행(3칸)의
-    // 셀 개수가 서로 달라 세로 구분선이 행마다 어긋나 보이던 문제를 해결
-    // 하기 위해, 두 행이 동일한 4열 그리드(1600+1400+1000+1000=5000)를
-    // 공유하도록 통일했다. 2행은 정보가 3개뿐이므로 마지막 칸을 gridSpan=2로
-    // 병합해 3~4열(1000+1000=2000)을 하나로 합쳐서 사용, 1행과 세로선이
-    // 정확히 일치하도록 맞춘다.
+    // Row1: 제목(4칸 병합) | "Page" | "N / M" (PAGE/NUMPAGES 필드 코드는
+    // 표지에서도 Word가 실제 렌더링 시점에 정확한 페이지 번호를 계산한다).
     buf.write(
-      '<w:tr>${_tcell("INSPECTION CHECK SHEET", header: true, widthPct: 1600, color: "1B365D")}'
-      '${_tcell("Site : ${s.customerName}", header: true, widthPct: 1400)}'
-      '${_tcell("Group : ${s.groupName}", header: true, widthPct: 1000)}'
-      '${_pageFieldCell(widthPct: 1000)}</w:tr>',
+      '<w:tr>'
+      '${_hdrCell(widthPct: c[0] + c[1] + c[2] + c[3], gridSpan: 4, text: "INSPECTION CHECK SHEET")}'
+      '${_hdrCell(widthPct: c[4], text: "Page", grey: true)}'
+      '${_pageFieldCell(widthPct: c[5])}'
+      '</w:tr>',
     );
+    // Row2: SITE | 고객사 | Equip. No. | 시리얼번호(파란 굵게) | Serial Number | "Equip. No.와 동일"
     buf.write(
-      '<w:tr>${_tcell("Equipment Model : $model", widthPct: 1600)}'
-      '${_tcell("Serial No : ${s.equipSerial}", widthPct: 1400)}'
-      '${_tcell("Test Engineer : ${s.inspectorName}", widthPct: 2000, gridSpan: 2)}</w:tr>',
+      '<w:tr>'
+      '${_hdrCell(widthPct: c[0], text: "SITE", grey: true)}'
+      '${_hdrCell(widthPct: c[1], text: s.customerName)}'
+      '${_hdrCell(widthPct: c[2], text: "Equip. No.", grey: true)}'
+      '${_hdrCell(widthPct: c[3], text: s.equipSerial, bold: true, color: "1F497D")}'
+      '${_hdrCell(widthPct: c[4], text: "Serial Number", grey: true)}'
+      '${_hdrCell(widthPct: c[5], text: "Equip. No.와 동일", bold: true)}'
+      '</w:tr>',
+    );
+    // Row3: Fab-In | (공백) | H/W Setup | (공백) | Process Setup | (공백)
+    buf.write(
+      '<w:tr>'
+      '${_hdrCell(widthPct: c[0], text: "Fab-In", grey: true)}'
+      '${_hdrCell(widthPct: c[1], text: "")}'
+      '${_hdrCell(widthPct: c[2], text: "H/W Setup", grey: true)}'
+      '${_hdrCell(widthPct: c[3], text: "")}'
+      '${_hdrCell(widthPct: c[4], text: "Process Setup", grey: true)}'
+      '${_hdrCell(widthPct: c[5], text: "")}'
+      '</w:tr>',
     );
     buf.write('</w:tbl><w:p/>');
     return buf.toString();
