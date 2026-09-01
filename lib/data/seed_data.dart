@@ -1815,84 +1815,107 @@ class SeedData {
         description:
             'PM1/PM2/PM3 × Pyro No.1~5 Reflection 측정값(3개 열: 0.968 / 0.681 / 0.225 순).\n'
             'Spec : Emissivity 0.681 Wafer 9000±200 / High Emissivity(ex1) Wafer ≤6200',
-        columns: const ['0.968', '0.681', '0.225'],
+        // 원본: Check Point(PM1/PM2/PM3, 세로 병합) / Pyro. No(1~5) 2열이
+        // 분리되어 있고, 값 3열은 "Reflection(0.968 / 0.681 / 0.225)"로
+        // 표시된다. specColumnHeader로 Pyro No 열을 별도 표시.
+        specColumnHeader: 'Pyro. No',
+        columns: const [
+          'Reflection 0.968',
+          'Reflection 0.681',
+          'Reflection 0.225',
+        ],
         // 원본 문서(2.17 Reflection check) 확인 결과 컬럼별 스펙이 다름:
         // - '0.968' 열: 원본에 스펙 명시 없음 (참고 기록값)
         // - '0.681' 열: "Emissivity 0.681 Wafer: 9000±200" → 8800~9200
         // - '0.225' 열: "High Emissivity(ex1) Wafer: ≤6200" → 상한 6200만 존재
         rows: [
           _numRow(
-            'PM1 Pyro No.1',
+            'PM1',
+            spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM1 Pyro No.2',
+            'PM1',
+            spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM1 Pyro No.3',
+            'PM1',
+            spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM1 Pyro No.4',
+            'PM1',
+            spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM1 Pyro No.5',
+            'PM1',
+            spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM2 Pyro No.1',
+            'PM2',
+            spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM2 Pyro No.2',
+            'PM2',
+            spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM2 Pyro No.3',
+            'PM2',
+            spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM2 Pyro No.4',
+            'PM2',
+            spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM2 Pyro No.5',
+            'PM2',
+            spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM3 Pyro No.1',
+            'PM3',
+            spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM3 Pyro No.2',
+            'PM3',
+            spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM3 Pyro No.3',
+            'PM3',
+            spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM3 Pyro No.4',
+            'PM3',
+            spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),
           _numRow(
-            'PM3 Pyro No.5',
+            'PM3',
+            spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
           ),

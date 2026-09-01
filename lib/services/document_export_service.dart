@@ -747,8 +747,13 @@ class DocumentExportService {
           ];
           for (var ri = 0; ri < item.tableRows.length; ri++) {
             final r = item.tableRows[ri];
+            // 원본에서 PM1/PM2/PM3 등 그룹 라벨이 여러 행에 걸쳐 세로로 병합
+            // 표시되는 표(예: 2.14 Pyrometer S/N Check)를 재현하기 위해,
+            // 바로 앞 행과 라벨이 같으면 반복 표시하지 않고 빈 칸으로 둔다
+            // (실제 rowspan 없이도 동일한 시각 효과를 낸다).
+            final showLabel = ri == 0 || item.tableRows[ri - 1].label != r.label;
             final rowCells = <MapEntry<double, pw.Widget>>[
-              MapEntry(baseFlex, _cell(r.label, fontData)),
+              MapEntry(baseFlex, _cell(showLabel ? r.label : '', fontData)),
               if (showMakerModel) ...[
                 MapEntry(makerFlex, _cell(r.makerLabel ?? '-', fontData)),
                 MapEntry(modelFlex, _cell(r.modelLabel ?? '-', fontData)),

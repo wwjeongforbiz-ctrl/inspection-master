@@ -1045,9 +1045,15 @@ class DocxBuilder {
       buf.write(_tcell(c, header: true, widthPct: colPct));
     }
     buf.write('</w:tr>');
-    for (final r in rows) {
+    for (var ri = 0; ri < rows.length; ri++) {
+      final r = rows[ri];
+      // 원본에서 PM1/PM2/PM3 등 그룹 라벨이 여러 행에 걸쳐 세로로 병합
+      // 표시되는 표(예: 2.14 Pyrometer S/N Check)를 재현하기 위해, 바로 앞
+      // 행과 라벨이 같으면 반복 표시하지 않고 빈 칸으로 둔다(실제 rowspan
+      // 없이도 동일한 시각 효과를 낸다).
+      final showLabel = ri == 0 || rows[ri - 1].label != r.label;
       buf.write('<w:tr>');
-      buf.write(_tcell(r.label, widthPct: labelPct));
+      buf.write(_tcell(showLabel ? r.label : '', widthPct: labelPct));
       if (showMakerModel) {
         buf.write(_tcell(r.makerLabel ?? '-', widthPct: makerModelPct));
         buf.write(_tcell(r.modelLabel ?? '-', widthPct: makerModelPct));
