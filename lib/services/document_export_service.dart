@@ -954,31 +954,35 @@ class DocumentExportService {
       }
       if (photos.isNotEmpty) {
         widgets.add(pw.SizedBox(height: 6));
-        widgets.add(
-          pw.Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: photos.map((p) {
-              final imageWidget = p.value != null
-                  ? pw.Image(
-                      pw.MemoryImage(base64Decode(p.value!)),
-                      fit: pw.BoxFit.cover,
-                    )
-                  : pw.Center(
-                      child: pw.Text(
-                        '미촬영',
-                        style: pw.TextStyle(
-                          font: fontData,
-                          fontSize: 7,
-                          color: PdfColors.grey500,
-                        ),
-                      ),
-                    );
-              return pw.Column(
+        // 요청 #6: Word 출력(perRow=3 고정 배열)과 시각적으로 동일하게 맞추기
+        // 위해, PDF도 pw.Wrap의 가용폭 기준 자동배치(사진 개수에 따라
+        // 4개/줄, 5개/줄 등으로 흔들림) 대신 고정 3열 Row 구조로 렌더링한다.
+        // 원본 문서(1.1 Sticker 등) 역시 항상 3장씩 두 줄로 배치되어 있다.
+        const perRow = 3;
+        pw.Widget photoCell(MapEntry<String, String?> p) {
+          final imageWidget = p.value != null
+              ? pw.Image(
+                  pw.MemoryImage(base64Decode(p.value!)),
+                  fit: pw.BoxFit.cover,
+                )
+              : pw.Center(
+                  child: pw.Text(
+                    '미촬영',
+                    style: pw.TextStyle(
+                      font: fontData,
+                      fontSize: 7,
+                      color: PdfColors.grey500,
+                    ),
+                  ),
+                );
+          return pw.Expanded(
+            child: pw.Padding(
+              padding: const pw.EdgeInsets.only(right: 6, bottom: 6),
+              child: pw.Column(
                 children: [
                   pw.Container(
-                    width: 80,
                     height: 80,
+                    width: double.infinity,
                     decoration: pw.BoxDecoration(
                       border: pw.Border.all(
                         color: PdfColors.grey400,
@@ -991,23 +995,36 @@ class DocumentExportService {
                     child: imageWidget,
                   ),
                   pw.SizedBox(height: 2),
-                  pw.SizedBox(
-                    width: 80,
-                    child: pw.Text(
-                      p.key,
-                      textAlign: pw.TextAlign.center,
-                      style: pw.TextStyle(
-                        font: fontData,
-                        fontSize: 7,
-                        color: PdfColors.grey700,
-                      ),
+                  pw.Text(
+                    p.key,
+                    textAlign: pw.TextAlign.center,
+                    style: pw.TextStyle(
+                      font: fontData,
+                      fontSize: 7,
+                      color: PdfColors.grey700,
                     ),
                   ),
                 ],
-              );
-            }).toList(),
-          ),
-        );
+              ),
+            ),
+          );
+        }
+
+        for (var i = 0; i < photos.length; i += perRow) {
+          final rowItems = photos.sublist(
+            i,
+            (i + perRow > photos.length) ? photos.length : i + perRow,
+          );
+          final rowChildren = <pw.Widget>[
+            for (final p in rowItems) photoCell(p),
+          ];
+          // 마지막 줄이 perRow보다 적을 때도 각 칸의 폭이 이전 줄과 동일하게
+          // 유지되도록 빈 Expanded로 나머지 칸을 채운다.
+          for (var j = rowItems.length; j < perRow; j++) {
+            rowChildren.add(pw.Expanded(child: pw.SizedBox()));
+          }
+          widgets.add(pw.Row(children: rowChildren));
+        }
       }
 
       return widgets;

@@ -967,7 +967,6 @@ class SeedData {
           'PM Front',
           'MPD Front',
           'MPD Side',
-          '명판',
         ],
       ),
       _tableItem(
