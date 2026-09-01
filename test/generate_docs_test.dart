@@ -49,6 +49,13 @@ void main() {
 
     await DemoSeed.fillFullDemo(session);
     session.completedAt = DateTime.now();
+    // 요청 #3: Acceptance of the Test 페이지 검증을 위한 샘플 서명값
+    session.engineerManufacture = '정상우';
+    session.engineerElectric = '배민영';
+    session.engineerSw = '이혜린';
+    session.engineerProcess = '정상우';
+    session.manufactureConfirmer = '오양택';
+    session.fsConfirmer = '장대기';
     await data.updateSession(session);
 
     print('Session items: ${session.items.length}');

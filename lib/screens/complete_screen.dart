@@ -19,12 +19,58 @@ class _CompleteScreenState extends State<CompleteScreen> {
   bool _exportingPdf = false;
   bool _exportingWord = false;
 
+  late final TextEditingController _engineerManufactureCtrl;
+  late final TextEditingController _engineerElectricCtrl;
+  late final TextEditingController _engineerSwCtrl;
+  late final TextEditingController _engineerProcessCtrl;
+  late final TextEditingController _manufactureConfirmerCtrl;
+  late final TextEditingController _fsConfirmerCtrl;
+  bool _signaturesInit = false;
+
+  @override
+  void dispose() {
+    _engineerManufactureCtrl.dispose();
+    _engineerElectricCtrl.dispose();
+    _engineerSwCtrl.dispose();
+    _engineerProcessCtrl.dispose();
+    _manufactureConfirmerCtrl.dispose();
+    _fsConfirmerCtrl.dispose();
+    super.dispose();
+  }
+
+  void _saveSignatures(DataService data, dynamic session) {
+    session.engineerManufacture = _engineerManufactureCtrl.text;
+    session.engineerElectric = _engineerElectricCtrl.text;
+    session.engineerSw = _engineerSwCtrl.text;
+    session.engineerProcess = _engineerProcessCtrl.text;
+    session.manufactureConfirmer = _manufactureConfirmerCtrl.text;
+    session.fsConfirmer = _fsConfirmerCtrl.text;
+    data.updateSession(session);
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
     final session = data.sessionById(widget.sessionId);
     if (session == null) {
       return const Scaffold(body: Center(child: Text('세션을 찾을 수 없습니다.')));
+    }
+    if (!_signaturesInit) {
+      _engineerManufactureCtrl = TextEditingController(
+        text: session.engineerManufacture,
+      );
+      _engineerElectricCtrl = TextEditingController(
+        text: session.engineerElectric,
+      );
+      _engineerSwCtrl = TextEditingController(text: session.engineerSw);
+      _engineerProcessCtrl = TextEditingController(
+        text: session.engineerProcess,
+      );
+      _manufactureConfirmerCtrl = TextEditingController(
+        text: session.manufactureConfirmer,
+      );
+      _fsConfirmerCtrl = TextEditingController(text: session.fsConfirmer);
+      _signaturesInit = true;
     }
     final equipModel = data.unitById(session.equipUnitId)?.customerModel;
 
@@ -149,6 +195,66 @@ class _CompleteScreenState extends State<CompleteScreen> {
                   ),
                 ),
               ],
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Acceptance of the Test 서명',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '문서 마지막 페이지에 표기될 서명자 이름을 입력하세요.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _signatureField(
+                        'Engineer(Manufacture)',
+                        _engineerManufactureCtrl,
+                        data,
+                        session,
+                      ),
+                      _signatureField(
+                        'Engineer(Electric)',
+                        _engineerElectricCtrl,
+                        data,
+                        session,
+                      ),
+                      _signatureField(
+                        'Engineer(S/W)',
+                        _engineerSwCtrl,
+                        data,
+                        session,
+                      ),
+                      _signatureField(
+                        'Engineer(Process)',
+                        _engineerProcessCtrl,
+                        data,
+                        session,
+                      ),
+                      _signatureField(
+                        '제조 Confirmer',
+                        _manufactureConfirmerCtrl,
+                        data,
+                        session,
+                      ),
+                      _signatureField(
+                        'FS Confirmer',
+                        _fsConfirmerCtrl,
+                        data,
+                        session,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
@@ -232,6 +338,30 @@ class _CompleteScreenState extends State<CompleteScreen> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _signatureField(
+    String label,
+    TextEditingController controller,
+    DataService data,
+    dynamic session,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: TextField(
+        controller: controller,
+        onChanged: (_) => _saveSignatures(data, session),
+        decoration: InputDecoration(
+          labelText: label,
+          isDense: true,
+          border: const OutlineInputBorder(),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 10,
           ),
         ),
       ),

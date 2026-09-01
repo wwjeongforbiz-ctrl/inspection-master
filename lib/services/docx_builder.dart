@@ -103,6 +103,13 @@ class DocxBuilder {
       bodyXml.write(_itemSection(item, images, referenceImages));
     }
 
+    // 요청 #3: 원본 문서(orig_lastpage-62.png) 마지막 페이지 "Acceptance of
+    // the Test" 서명 확인 페이지를 본문 마지막에 추가한다. PDF 쪽
+    // (document_export_service.dart의 acceptanceField 등)과 동일한 구성
+    // (회색 배경 타이틀 + 소개 문단 + Date + 6개 서명 필드)으로 재현한다.
+    bodyXml.write(_pageBreak());
+    bodyXml.write(_acceptanceSection(session));
+
     bodyXml.write(_sectPr(withHeaderFooter: true));
 
     final documentXml =
@@ -546,6 +553,60 @@ class DocxBuilder {
     return buf.toString();
   }
 
+  // ============================= Acceptance of the Test =============================
+  // 요청 #3: 원본 문서 마지막 페이지 재현. 중앙 정렬 회색 배경 타이틀 +
+  // 소개 문단(PJT no = equipSerial) + Date + 6개 서명 필드(라벨 : _값_).
+  static String _acceptanceField(String label, String value) {
+    final displayValue = value.trim().isEmpty
+        ? '_______________'
+        : '_${value.trim()}_';
+    return '<w:p><w:pPr><w:spacing w:before="260" w:after="0"/><w:ind w:left="400"/></w:pPr>'
+        '${_run(label, bold: true, size: 22)}'
+        '<w:r><w:tab/></w:r>${_run(':', bold: true, size: 22)}'
+        '<w:r><w:tab/></w:r>${_run(displayValue, size: 22)}</w:p>';
+  }
+
+  static String _acceptanceSection(InspectionSession s) {
+    final dateFmt = DateFormat('yyyy-MM-dd');
+    final reportDate = s.completedAt ?? s.startedAt;
+    final buf = StringBuffer();
+    buf.write('<w:p><w:pPr><w:spacing w:before="400"/></w:pPr></w:p>');
+    buf.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+      '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+      '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr>'
+      '<w:tr><w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/><w:shd w:val="clear" w:fill="D9D9D9"/></w:tcPr>'
+      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr>'
+      '${_run("Acceptance of the Test", size: 40)}</w:p>'
+      '</w:tc></w:tr></w:tbl>',
+    );
+    buf.write('<w:p><w:pPr><w:spacing w:before="500"/></w:pPr></w:p>');
+    buf.write(
+      '<w:p><w:pPr><w:ind w:left="400"/><w:spacing w:after="0"/></w:pPr>'
+      '${_run("We confirm that the hardware of the PJT no ", bold: true, size: 22)}'
+      '${_run("_${s.equipSerial}_", bold: true, size: 22, color: "1F497D")}'
+      '</w:p>',
+    );
+    buf.write(
+      '<w:p><w:pPr><w:ind w:left="400"/><w:spacing w:after="0"/></w:pPr>'
+      '${_run("(KORONA RTP-12LR) system has passed all tests specified in this document.", bold: true, size: 22)}'
+      '</w:p>',
+    );
+    buf.write(
+      '<w:p><w:pPr><w:ind w:left="400"/></w:pPr>'
+      '${_run("For installation and set-up details, refer to the remarks on this document.", bold: true, size: 22)}'
+      '</w:p>',
+    );
+    buf.write(_acceptanceField('Date', dateFmt.format(reportDate)));
+    buf.write(_acceptanceField('Engineer(Manufacture)', s.engineerManufacture));
+    buf.write(_acceptanceField('Engineer(Electric)', s.engineerElectric));
+    buf.write(_acceptanceField('Engineer(S/W)', s.engineerSw));
+    buf.write(_acceptanceField('Engineer(Process)', s.engineerProcess));
+    buf.write(_acceptanceField('제조 Confirmer', s.manufactureConfirmer));
+    buf.write(_acceptanceField('FS Confirmer', s.fsConfirmer));
+    return buf.toString();
+  }
+
   /// [withHeaderFooter]가 true이면 w:titlePg(첫 페이지=커버는 별도 빈
   /// 머리글/바닥글 사용) + headerReference/footerReference(first/default)를
   /// 포함해, 커버 페이지는 머리글/바닥글 없이, 이후 모든 페이지는 동일한
@@ -558,8 +619,14 @@ class DocxBuilder {
             '<w:footerReference w:type="default" r:id="rIdFooterDefault"/>'
         : '';
     final titlePg = withHeaderFooter ? '<w:titlePg/>' : '';
+    // 요청 #3(페이지 수 통일): 기존 좌우 여백(1134twips=0.79in)이 PDF 쪽
+    // (28pt=0.39in)보다 훨씬 넓어, 같은 A4 용지에서 Word의 실사용 폭이 PDF
+    // 보다 약 12% 좁았다. 이로 인해 431개 행짜리 WIRE CONNECTION CHECK 같은
+    // 큰 표에서 Check Point 텍스트 줄바꿈이 PDF보다 훨씬 자주 발생해 표 전체
+    // 페이지 수가 크게 늘어나는 원인이 되었다. 좌우 여백을 PDF와 동일한
+    // 폭(560twips≈28pt)으로 좁혀 실사용 폭을 맞춘다(상/하 여백은 유지).
     return '<w:sectPr>$refs<w:pgSz w:w="11906" w:h="16838"/>'
-        '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="500" w:footer="500"/>'
+        '<w:pgMar w:top="1134" w:right="560" w:bottom="1134" w:left="560" w:header="500" w:footer="500"/>'
         '$titlePg</w:sectPr>';
   }
 

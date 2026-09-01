@@ -530,6 +530,16 @@ class InspectionSession {
   List<InspectionItemResult> items;
   String partLabel; // 예: "검사 항목 (PART 1)"
 
+  // 요청 #3: 원본 문서(orig_page-62.png) 마지막 페이지 "Acceptance of the
+  // Test" 서명란에 대응하는 필드. 6명의 서명자를 각각 별도 필드로 관리해
+  // 완료 화면에서 입력받고, PDF/Word 마지막 페이지에 그대로 반영한다.
+  String engineerManufacture;
+  String engineerElectric;
+  String engineerSw;
+  String engineerProcess;
+  String manufactureConfirmer;
+  String fsConfirmer;
+
   InspectionSession({
     required this.id,
     required this.customerId,
@@ -546,6 +556,12 @@ class InspectionSession {
     this.completedAt,
     required this.items,
     this.partLabel = '검사 항목',
+    this.engineerManufacture = '',
+    this.engineerElectric = '',
+    this.engineerSw = '',
+    this.engineerProcess = '',
+    this.manufactureConfirmer = '',
+    this.fsConfirmer = '',
   });
 
   int get totalCount => items.length;
@@ -571,6 +587,12 @@ class InspectionSession {
     'completedAt': completedAt?.toIso8601String(),
     'items': items.map((e) => e.toJson()).toList(),
     'partLabel': partLabel,
+    'engineerManufacture': engineerManufacture,
+    'engineerElectric': engineerElectric,
+    'engineerSw': engineerSw,
+    'engineerProcess': engineerProcess,
+    'manufactureConfirmer': manufactureConfirmer,
+    'fsConfirmer': fsConfirmer,
   };
 
   factory InspectionSession.fromJson(Map<dynamic, dynamic> j) =>
@@ -598,5 +620,11 @@ class InspectionSession {
             )
             .toList(),
         partLabel: j['partLabel'] as String? ?? '검사 항목',
+        engineerManufacture: j['engineerManufacture'] as String? ?? '',
+        engineerElectric: j['engineerElectric'] as String? ?? '',
+        engineerSw: j['engineerSw'] as String? ?? '',
+        engineerProcess: j['engineerProcess'] as String? ?? '',
+        manufactureConfirmer: j['manufactureConfirmer'] as String? ?? '',
+        fsConfirmer: j['fsConfirmer'] as String? ?? '',
       );
 }
