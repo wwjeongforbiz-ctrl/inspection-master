@@ -1574,7 +1574,7 @@ class SeedData {
           _okRow('Motor Gain Check 9', '100'),
           _okRow('Maglev Phase Angle set Check', 'Angle 300'),
         ],
-        photos: ['Motor Gain Check', 'Phase Angle Setup'],
+        photos: ['Maglev Motor Gain Check', 'Maglev Phase Angle Set Check'],
       ),
       _tableItem(
         id: 'rtp_2_11c_maglev_hall_optimize',
@@ -1597,7 +1597,7 @@ class SeedData {
           _okRow('Hall Optimize 12', '16'),
           _okRow('Hall Optimize 13', '1'),
         ],
-        photos: ['Hall Optimize Option'],
+        photos: ['Maglev Hall Optimize Option'],
       ),
       _tableItem(
         id: 'rtp_2_11d_maglev_xyz_sensor',
@@ -1652,7 +1652,7 @@ class SeedData {
           _okRow('Rotor RPM', '240RPM'),
           _numRow('Rotor 240RPM 도달시간', spec: '12sec', max: 12, unit: 'sec'),
         ],
-        photos: ['X,Y,Z Sensor 상태'],
+        photos: ['Maglev X,Y,Z Sensor Check'],
       ),
       _tableItem(
         id: 'rtp_2_11e_maglev_param_setting',
@@ -1671,7 +1671,7 @@ class SeedData {
             'Sv00800,06000,00010,04999,04999,04999,05001;',
           ),
         ],
-        photos: ['Parking Para', '전류제한시간증가'],
+        photos: ['부상 Parking Para', '전류제한시간증가'],
       ),
       _tableItem(
         id: 'rtp_2_12_baseplate',
