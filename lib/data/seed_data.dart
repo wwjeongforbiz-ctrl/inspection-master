@@ -1694,11 +1694,20 @@ class SeedData {
         title: '2.13 Pyrometer Setting Check (OK / NG)',
         shortTitle: 'Pyrometer Setting',
         description: '아래 참고 사진(원본)과 동일하게 설정되어 있는지 확인 후 OK/NG 판정',
+        footnote:
+            '※ 각 Pyrometer Cavity factor table을 복사하여 Excel sheet에 순서대로 붙여넣기. '
+            'Excel sheet 첫 칸이 <Re-Calibration → OK>로 전환되면 Cavity factor table 정상.\n'
+            '※ 12MP RTN 설비의 경우, 700℃ 이하에서 가장 높은 값 설정 (예: 654℃) / '
+            '12LR RTS 설비의 경우, 전체에서 가장 높은 값으로 설정 (예: 828℃)',
         rows: [
           TableRowTemplate(
             label: 'Set up 항목',
             specText: '사진 참조',
-            referenceImageUrls: const ['assets/reference/pyro_setting_advanced.jpg'],
+            referenceImageUrls: const [
+              'assets/reference/pyro_setup_pyrometer1.jpg',
+              'assets/reference/pyro_setup_pyrometer235_57.jpg',
+              'assets/reference/pyro_setting_advanced.jpg',
+            ],
           ),
           TableRowTemplate(
             label: 'I/O Definitions',

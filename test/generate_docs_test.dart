@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/services/data_service.dart';
-import 'package:flutter_app/services/docx_builder.dart';
 import 'package:flutter_app/services/document_export_service.dart';
 import 'package:flutter_app/data/demo_seed.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -61,7 +60,7 @@ void main() {
     File('/tmp/current_pdf_output.pdf').writeAsBytesSync(pdfBytes);
     print('PDF size: ${pdfBytes.length}');
 
-    final docxBytes = await DocxBuilder.build(session);
+    final docxBytes = await DocumentExportService.buildDocxBytes(session);
     File('/tmp/current_docx_output.docx').writeAsBytesSync(docxBytes);
     print('DOCX size: ${docxBytes.length}');
   });
