@@ -130,10 +130,226 @@ class DocumentExportService {
     );
 
     // ============================= Cover Page =============================
-    pw.Widget coverRow(String label, String value) => pw.Container(
-      decoration: const pw.BoxDecoration(
+    // 요청 #1/#2: 원본 문서(orig_page-01/02.png)를 픽셀 단위로 분석한 결과,
+    // 표지/본문 페이지 모두 아래와 같은 동일한 3행 머리글 표가 반복되고
+    // 있음을 확인했다. 6칸 그리드의 픽셀 폭 비율(94:123:87:136:111:135,
+    // 총 686px)을 그대로 flex 비율로 사용하며, 1행의 제목 칸은 이 6칸
+    // 중 앞 4칸(94+123+87+136=440)을 시각적으로 병합한 폭을 갖는다.
+    // pdf 패키지의 pw.TableRow는 colSpan(칸 병합)을 지원하지 않으므로
+    // (pdf-3.12.0/lib/src/widgets/table.dart 확인), Table 대신 Row+Expanded
+    // 조합으로 각 행을 구성해 병합 효과를 낸다. 각 셀은 개별 Container에
+    // 우측/하단 테두리만 그리고, 전체를 감싸는 Container가 좌상단 테두리를
+    // 담당해 격자선이 중복 없이 딱 한 번씩만 그려지도록 한다.
+    const originGrey = PdfColor.fromInt(0xFF606060);
+    const originBlue = PdfColor.fromInt(0xFF1F497D);
+    const originBorder = PdfColor.fromInt(0xFF000000);
+
+    pw.Widget originHdrCell({
+      required int flex,
+      required String text,
+      bool grey = false,
+      pw.Font? font,
+      PdfColor? textColor,
+      double fontSize = 9,
+      bool showRight = true,
+      bool showBottom = true,
+    }) {
+      return pw.Expanded(
+        flex: flex,
+        child: pw.Container(
+          height: 20,
+          decoration: pw.BoxDecoration(
+            color: grey ? originGrey : null,
+            border: pw.Border(
+              right: showRight
+                  ? const pw.BorderSide(color: originBorder, width: 0.6)
+                  : pw.BorderSide.none,
+              bottom: showBottom
+                  ? const pw.BorderSide(color: originBorder, width: 0.6)
+                  : pw.BorderSide.none,
+            ),
+          ),
+          alignment: pw.Alignment.center,
+          padding: const pw.EdgeInsets.symmetric(horizontal: 4),
+          child: pw.Text(
+            text,
+            textAlign: pw.TextAlign.center,
+            maxLines: 1,
+            overflow: pw.TextOverflow.clip,
+            style: pw.TextStyle(
+              font: font ?? fontData,
+              fontSize: fontSize,
+              color: textColor ?? (grey ? PdfColors.white : PdfColors.black),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // 원본과 동일한 3행 머리글 블록. 표지/본문 페이지 양쪽에서 재사용된다.
+    pw.Widget originHeaderBlock(pw.Context context) {
+      final pageLabel = '${context.pageNumber} / ${context.pagesCount}';
+      return pw.Container(
+        decoration: const pw.BoxDecoration(
+          border: pw.Border(
+            top: pw.BorderSide(color: originBorder, width: 0.6),
+            left: pw.BorderSide(color: originBorder, width: 0.6),
+            right: pw.BorderSide(color: originBorder, width: 0.6),
+            bottom: pw.BorderSide(color: originBorder, width: 0.6),
+          ),
+        ),
+        child: pw.Column(
+          children: [
+            pw.Row(
+              children: [
+                originHdrCell(
+                  flex: 440,
+                  text: 'INSPECTION CHECK SHEET',
+                  fontSize: 11,
+                ),
+                originHdrCell(
+                  flex: 111,
+                  text: 'Page',
+                  grey: true,
+                  font: fontBold,
+                  fontSize: 10,
+                ),
+                originHdrCell(
+                  flex: 135,
+                  text: pageLabel,
+                  fontSize: 10,
+                  showRight: false,
+                ),
+              ],
+            ),
+            pw.Row(
+              children: [
+                originHdrCell(
+                  flex: 94,
+                  text: 'SITE',
+                  grey: true,
+                  font: fontBold,
+                ),
+                originHdrCell(flex: 123, text: session.customerName),
+                originHdrCell(
+                  flex: 87,
+                  text: 'Equip. No.',
+                  grey: true,
+                  font: fontBold,
+                ),
+                originHdrCell(
+                  flex: 136,
+                  text: session.equipSerial,
+                  font: fontBold,
+                  textColor: originBlue,
+                ),
+                originHdrCell(
+                  flex: 111,
+                  text: 'Serial Number',
+                  grey: true,
+                  font: fontBold,
+                ),
+                originHdrCell(
+                  flex: 135,
+                  text: 'Equip. No.와 동일',
+                  font: fontBold,
+                  showRight: false,
+                ),
+              ],
+            ),
+            pw.Row(
+              children: [
+                originHdrCell(
+                  flex: 94,
+                  text: 'Fab-In',
+                  grey: true,
+                  font: fontBold,
+                  showBottom: false,
+                ),
+                originHdrCell(flex: 123, text: '', showBottom: false),
+                originHdrCell(
+                  flex: 87,
+                  text: 'H/W Setup',
+                  grey: true,
+                  font: fontBold,
+                  showBottom: false,
+                ),
+                originHdrCell(flex: 136, text: '', showBottom: false),
+                originHdrCell(
+                  flex: 111,
+                  text: 'Process Setup',
+                  grey: true,
+                  font: fontBold,
+                  showBottom: false,
+                ),
+                originHdrCell(
+                  flex: 135,
+                  text: '',
+                  showRight: false,
+                  showBottom: false,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 원본과 동일한 하단 바닥글(Rev. / AP SYSTEMS Corporation / 모델명 3단
+    // 배치). 요청 #1: 기존에는 표지 페이지만 이 바닥글이 없고 자체적인
+    // "AP SYSTEMS Corporation" 서명 문구만 있었는데, 원본은 표지에도
+    // 본문과 동일한 바닥글이 페이지 맨 아래에 반복된다. 서명 문구는 그대로
+    // 유지하고, 이 바닥글을 표지 맨 아래에 추가로 배치해 통일한다.
+    // footerModel: 원본 바닥글은 페이지에 관계없이 고정된 모델명 문구를
+    // 사용하는 것으로 보이나(footer_zoom.png 확인), 안전하게 파라미터로
+    // 받아 표지/본문에서 각각 명시적으로 지정하도록 한다.
+    pw.Widget originFooterBlock({required String footerModel}) => pw.Column(
+      children: [
+        pw.Divider(color: PdfColors.grey400, thickness: 0.6),
+        pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(
+              'Rev. B01 (2022.10)',
+              style: pw.TextStyle(
+                font: fontData,
+                fontSize: 8,
+                color: PdfColors.grey600,
+              ),
+            ),
+            pw.Text(
+              'AP SYSTEMS Corporation',
+              style: pw.TextStyle(
+                font: fontBold,
+                fontSize: 8,
+                color: primaryColor,
+              ),
+            ),
+            pw.Text(
+              footerModel,
+              style: pw.TextStyle(
+                font: fontData,
+                fontSize: 8,
+                color: PdfColors.grey600,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    pw.Widget coverRow(
+      String label,
+      String value, {
+      PdfColor? valueColor,
+      bool valueBold = false,
+      bool isLast = false,
+    }) => pw.Container(
+      decoration: pw.BoxDecoration(
         border: pw.Border(
-          bottom: pw.BorderSide(color: PdfColors.grey400, width: 0.6),
+          bottom: isLast
+              ? pw.BorderSide.none
+              : const pw.BorderSide(color: PdfColors.grey400, width: 0.6),
         ),
       ),
       padding: const pw.EdgeInsets.symmetric(vertical: 10, horizontal: 4),
@@ -153,7 +369,11 @@ class DocumentExportService {
           pw.Expanded(
             child: pw.Text(
               value,
-              style: pw.TextStyle(font: fontData, fontSize: 11),
+              style: pw.TextStyle(
+                font: valueBold ? fontBold : fontData,
+                fontSize: 11,
+                color: valueColor,
+              ),
             ),
           ),
         ],
@@ -163,85 +383,92 @@ class DocumentExportService {
     doc.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(40),
+        margin: const pw.EdgeInsets.fromLTRB(28, 20, 28, 24),
         build: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.SizedBox(height: 30),
+            // 요청 #1: 표지 페이지 최상단에도 본문과 동일한 3행 머리글이
+            // 반복되어야 한다(원본 orig_page-01.png 확인).
+            originHeaderBlock(context),
+            pw.SizedBox(height: 40),
             pw.Center(
               child: pw.Column(
                 children: [
                   pw.Text(
-                    'INSPECTION CHECK SHEET',
+                    'KORONA™ RTP-12LR',
                     style: pw.TextStyle(
                       font: fontBold,
                       fontSize: 26,
-                      color: primaryColor,
+                      color: PdfColors.black,
                     ),
                   ),
-                  pw.SizedBox(height: 6),
-                  pw.Text(
-                    '설비 검수 결과 보고서',
-                    style: pw.TextStyle(
-                      font: fontData,
-                      fontSize: 13,
-                      color: PdfColors.grey700,
+                  pw.SizedBox(height: 4),
+                  pw.Container(
+                    decoration: const pw.BoxDecoration(
+                      border: pw.Border(
+                        bottom: pw.BorderSide(
+                          color: PdfColors.black,
+                          width: 1,
+                        ),
+                      ),
                     ),
+                    padding: const pw.EdgeInsets.only(bottom: 2),
+                    child: pw.Text(
+                      'INSPECTION CHECK SHEET',
+                      style: pw.TextStyle(
+                        font: fontBold,
+                        fontSize: 24,
+                        color: PdfColors.black,
+                      ),
+                    ),
+                  ),
+                  pw.SizedBox(height: 8),
+                  pw.Text(
+                    '(ISSG 공정용)',
+                    style: pw.TextStyle(font: fontData, fontSize: 14),
                   ),
                 ],
               ),
             ),
-            pw.SizedBox(height: 46),
+            pw.SizedBox(height: 60),
+            // 요청 #1: 원본과 동일한 6행 정보표(Equipment Model / Serial No /
+            // Equipment Number / Customer Site / Test Engineer / Fab-In)로
+            // 재구성. "Serial No"는 고정 문구, "Fab-In"은 항상 공백(원본도
+            // 동일)이며, 모델에 새 필드를 추가할 필요가 없다.
             pw.Container(
-              padding: const pw.EdgeInsets.all(4),
+              margin: const pw.EdgeInsets.symmetric(horizontal: 40),
               decoration: pw.BoxDecoration(
-                border: pw.Border.all(color: primaryColor, width: 1.2),
+                border: pw.Border.all(color: PdfColors.black, width: 0.8),
               ),
               child: pw.Column(
                 children: [
                   coverRow('Equipment Model', model),
-                  coverRow('Serial No.', session.equipSerial),
-                  coverRow('Equip. Group', session.groupName),
-                  coverRow('Customer', session.customerName),
                   coverRow(
-                    'Site',
-                    session.siteName.isEmpty ? '-' : session.siteName,
+                    'Serial No',
+                    'Equip. No와 동일',
+                    valueColor: originBlue,
+                    valueBold: true,
                   ),
+                  coverRow('Equipment Number', session.equipSerial),
+                  coverRow('Customer Site', session.customerName),
                   coverRow('Test Engineer', session.inspectorName),
-                  coverRow('Inspection Date', dateFmt.format(reportDate)),
-                  coverRow(
-                    'Status',
-                    session.isCompleted ? '검사 완료' : '검사 진행중 (중간 출력)',
-                  ),
+                  coverRow('Fab-In', '', isLast: true),
                 ],
               ),
             ),
             pw.Spacer(),
             pw.Center(
-              child: pw.Column(
-                children: [
-                  pw.Divider(color: primaryColor, thickness: 1),
-                  pw.SizedBox(height: 6),
-                  pw.Text(
-                    'AP SYSTEMS Corporation',
-                    style: pw.TextStyle(
-                      font: fontBold,
-                      fontSize: 13,
-                      color: primaryColor,
-                    ),
-                  ),
-                  pw.SizedBox(height: 2),
-                  pw.Text(
-                    'Rev. B01 (2022.10)',
-                    style: pw.TextStyle(
-                      font: fontData,
-                      fontSize: 9,
-                      color: PdfColors.grey600,
-                    ),
-                  ),
-                ],
+              child: pw.Text(
+                'AP SYSTEMS Corporation',
+                style: pw.TextStyle(
+                  font: fontData,
+                  fontSize: 14,
+                  color: PdfColors.black,
+                ),
               ),
             ),
+            pw.SizedBox(height: 24),
+            originFooterBlock(footerModel: 'KORONA™ RTP-12LPRR'),
           ],
         ),
       ),
@@ -1123,84 +1350,14 @@ class DocumentExportService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(28, 20, 28, 24),
+        // 요청 #2: 표지 페이지와 동일한 3행 머리글(originHeaderBlock)을
+        // 본문 페이지에도 그대로 사용해 표지-본문 헤더 구조를 통일한다.
         header: (context) => pw.Column(
-          children: [
-            pw.Table(
-              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
-              defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
-              columnWidths: const {
-                0: pw.FlexColumnWidth(2.1),
-                1: pw.FlexColumnWidth(1.8),
-                2: pw.FlexColumnWidth(1.5),
-              },
-              children: [
-                pw.TableRow(
-                  decoration: const pw.BoxDecoration(color: PdfColors.grey200),
-                  children: [
-                    _cell(
-                      'INSPECTION CHECK SHEET',
-                      fontBold,
-                      isHeader: true,
-                      color: primaryColor,
-                    ),
-                    _cell(
-                      'Site : ${session.customerName}',
-                      fontData,
-                      isHeader: true,
-                    ),
-                    _cell(
-                      'Page ${context.pageNumber} / ${context.pagesCount}',
-                      fontData,
-                      isHeader: true,
-                    ),
-                  ],
-                ),
-                pw.TableRow(
-                  children: [
-                    _cell('Equipment Model : $model', fontData),
-                    _cell('Serial No : ${session.equipSerial}', fontData),
-                    _cell('Group : ${session.groupName}', fontData),
-                  ],
-                ),
-              ],
-            ),
-            pw.SizedBox(height: 8),
-          ],
+          children: [originHeaderBlock(context), pw.SizedBox(height: 8)],
         ),
-        footer: (context) => pw.Column(
-          children: [
-            pw.Divider(color: PdfColors.grey400, thickness: 0.6),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Text(
-                  'Rev. B01 (2022.10)',
-                  style: pw.TextStyle(
-                    font: fontData,
-                    fontSize: 8,
-                    color: PdfColors.grey600,
-                  ),
-                ),
-                pw.Text(
-                  'AP SYSTEMS Corporation',
-                  style: pw.TextStyle(
-                    font: fontBold,
-                    fontSize: 8,
-                    color: primaryColor,
-                  ),
-                ),
-                pw.Text(
-                  model,
-                  style: pw.TextStyle(
-                    font: fontData,
-                    fontSize: 8,
-                    color: PdfColors.grey600,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+        // 요청 #1: 표지 페이지와 동일한 바닥글(originFooterBlock)을 본문
+        // 페이지에도 그대로 사용해 표지-본문 바닥글 구조를 통일한다.
+        footer: (context) => originFooterBlock(footerModel: model),
         build: (context) {
           final itemWidgets = <pw.Widget>[];
           String? lastPartLabel;
