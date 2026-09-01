@@ -8,6 +8,38 @@ import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
 import '../utils/item_category.dart';
 
+/// He Leak Check 등 photoSlots가 "PM1 Pre, PM1 Post, PM2 Pre, PM2 Post,
+/// PM3 Pre, PM3 Post" 6칸 패턴일 때 Chamber(행)별 Pre/Post 사진 쌍으로
+/// 재구성한 결과. PDF 쪽(document_export_service.dart의 _photoSlotGridRows())
+/// 및 화면(item_detail_screen.dart의 _photoSlotGrid())과 동일한 매칭 규칙을
+/// Word 출력에도 동일하게 적용하기 위한 헬퍼(요청 #10).
+class _DocxPhotoSlotGridRow {
+  final String label;
+  final String? pre;
+  final String? post;
+  _DocxPhotoSlotGridRow(this.label, this.pre, this.post);
+}
+
+List<_DocxPhotoSlotGridRow>? _docxPhotoSlotGridRows(
+  List<PhotoSlotResult> slots,
+) {
+  if (slots.length != 6) return null;
+  final rows = <_DocxPhotoSlotGridRow>[];
+  for (var i = 0; i < slots.length; i += 2) {
+    final preSlot = slots[i];
+    final postSlot = slots[i + 1];
+    final preParts = preSlot.label.trim().split(RegExp(r'\s+'));
+    final postParts = postSlot.label.trim().split(RegExp(r'\s+'));
+    if (preParts.length != 2 || postParts.length != 2) return null;
+    if (preParts[0] != postParts[0]) return null;
+    if (preParts[1] != 'Pre' || postParts[1] != 'Post') return null;
+    rows.add(
+      _DocxPhotoSlotGridRow(preParts[0], preSlot.base64Data, postSlot.base64Data),
+    );
+  }
+  return rows;
+}
+
 /// 순수 OOXML(.docx)을 직접 생성하는 빌더 (외부 Word 라이브러리 없이 archive 패키지만 사용)
 class DocxBuilder {
   static const int _emuPerPixel = 9525; // 96dpi 기준 1px = 9525 EMU
@@ -680,7 +712,58 @@ class DocxBuilder {
       photoList.add(MapEntry('NG 사진 ${i + 1}', item.ngPhotos[i]));
     }
 
-    if (photoList.isNotEmpty) {
+    // 요청 #10: He Leak Check 등 photoSlots가 "PM1 Pre, PM1 Post, PM2 Pre,
+    // PM2 Post, PM3 Pre, PM3 Post" 6칸 패턴이면, PDF 쪽 및 화면
+    // (item_detail_screen.dart)과 동일하게 Chamber(행) × Pre/Post(열) 표로
+    // 렌더링한다. 매칭되지 않으면 기존 고정 3열 그리드 방식(#6)을 그대로 사용한다.
+    final photoGrid = _docxPhotoSlotGridRows(item.photoSlots);
+    if (photoGrid != null) {
+      buf.write('<w:p><w:pPr><w:spacing w:before="80"/></w:pPr></w:p>');
+      final chamberColDxa = (_usablePageWidthDxa * 0.14).round();
+      final photoColDxa = ((_usablePageWidthDxa - chamberColDxa) / 2).round();
+      final squarePx = ((photoColDxa * 0.86) / 1440 * 96).floor().clamp(
+        120,
+        260,
+      );
+      String gridCell(
+        String text, {
+        bool header = false,
+        int? widthDxa,
+      }) {
+        final shading = header ? '<w:shd w:val="clear" w:fill="E9EEF6"/>' : '';
+        return '<w:tc><w:tcPr><w:tcW w:w="${widthDxa ?? chamberColDxa}" w:type="dxa"/>$shading<w:vAlign w:val="center"/></w:tcPr>'
+            '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run(text, bold: header, size: 20, color: header ? "1B365D" : "000000")}</w:p></w:tc>';
+      }
+
+      String photoCellXml(String? base64Data) {
+        final inner = base64Data != null
+            ? (() {
+                final imgRef = _registerImage(images, base64Data);
+                return '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_drawingXml(imgRef, squarePx, squarePx)}</w:p>';
+              })()
+            : '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run("미촬영", size: 18, color: "999999")}</w:p>';
+        return '<w:tc><w:tcPr><w:tcW w:w="$photoColDxa" w:type="dxa"/><w:vAlign w:val="center"/>'
+            '${base64Data == null ? '<w:shd w:val="clear" w:fill="F7F7F7"/>' : ''}</w:tcPr>$inner</w:tc>';
+      }
+
+      buf.write(
+        '<w:tbl><w:tblPr><w:tblW w:w="$_usablePageWidthDxa" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>'
+        '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
+        '<w:bottom w:val="single" w:sz="4" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:color="CCCCCC"/>'
+        '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
+        '</w:tblBorders></w:tblPr>'
+        '<w:tblGrid><w:gridCol w:w="$chamberColDxa"/><w:gridCol w:w="$photoColDxa"/><w:gridCol w:w="$photoColDxa"/></w:tblGrid>',
+      );
+      buf.write(
+        '<w:tr>${gridCell("Chamber", header: true)}${gridCell("Pre", header: true, widthDxa: photoColDxa)}${gridCell("Post", header: true, widthDxa: photoColDxa)}</w:tr>',
+      );
+      for (final row in photoGrid) {
+        buf.write(
+          '<w:tr><w:trPr><w:cantSplit/></w:trPr>${gridCell(row.label)}${photoCellXml(row.pre)}${photoCellXml(row.post)}</w:tr>',
+        );
+      }
+      buf.write('</w:tbl><w:p/>');
+    } else if (photoList.isNotEmpty) {
       buf.write('<w:p><w:pPr><w:spacing w:before="80"/></w:pPr></w:p>');
       // Table of images, 3 per row
       const perRow = 3;
