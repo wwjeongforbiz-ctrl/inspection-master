@@ -376,8 +376,18 @@ class DocxBuilder {
     buf.write(
       '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="600"/></w:pPr>${_run("(ISSG 공정용)", size: 28, color: "000000")}</w:p>',
     );
+    // 요청(신규): 표지 정보표가 PDF(coverRow, margin: horizontal 40 좌우
+    // 대칭)와 달리 Word에서는 좌측에만 tblInd(800dxa)를 주고 폭은 그대로
+    // 100%(5000 pct)로 둬서, 표 오른쪽이 우측 여백을 넘어 페이지 끝까지
+    // 길게 늘어나 보이는 문제가 있었다(특히 #3에서 좌우 여백을 750twips로
+    // 좁힌 이후 늘어난 실사용폭만큼 더 두드러짐). 좌측 들여쓰기(800dxa)와
+    // 동일한 폭만큼 우측도 비워 표가 페이지 중앙에 대칭으로 배치되도록
+    // 표 폭을 (usable width - indent*2)/usable width 비율의 pct로 줄인다.
+    final coverTablePct =
+        (((_usablePageWidthDxa - 800 * 2) / _usablePageWidthDxa) * 5000)
+            .round();
     buf.write(
-      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblInd w:w="800" w:type="dxa"/><w:tblBorders>'
+      '<w:tbl><w:tblPr><w:tblW w:w="$coverTablePct" w:type="pct"/><w:tblInd w:w="800" w:type="dxa"/><w:tblBorders>'
       '<w:top w:val="single" w:sz="6" w:color="000000"/><w:left w:val="single" w:sz="6" w:color="000000"/>'
       '<w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/>'
       '<w:insideH w:val="single" w:sz="4" w:color="999999"/><w:insideV w:val="single" w:sz="4" w:color="999999"/>'

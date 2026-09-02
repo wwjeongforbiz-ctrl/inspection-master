@@ -2333,7 +2333,7 @@ class SeedData {
       _tableItem(
         id: 'rtp_5_wire_connection_check',
         order: 60,
-        title: 'PART IIIII WIRE CONNECTION CHECK',
+        title: 'WIRE CONNECTION CHECK',
         shortTitle: 'Wire Connection Check',
         description:
             '전기(배민영) 확인 항목. 원본 문서 p.44~57, 구분(위치) 그룹별 배선/커넥터/터미널 '
@@ -2344,7 +2344,7 @@ class SeedData {
       _tableItem(
         id: 'rtp_6_elec_setting_jumper',
         order: 61,
-        title: 'PART IIIIII ELEC SETTING / JUMPER CONNECTOR CHECK',
+        title: 'ELEC SETTING / JUMPER CONNECTOR CHECK',
         shortTitle: 'ELEC Setting/Jumper',
         description:
             '전기(배민영) 확인 항목. 원본 문서 p.58~61, MPD 관련 설정값 및 Jumper Connector '
