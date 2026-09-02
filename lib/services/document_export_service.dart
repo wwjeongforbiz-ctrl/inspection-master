@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
 import '../utils/item_category.dart';
+import '../utils/spec_red_text.dart';
 import 'docx_builder.dart';
 import 'reference_image_loader.dart';
 import 'web_download.dart';
@@ -1015,14 +1016,14 @@ class DocumentExportService {
               if (showSpec)
                 MapEntry(
                   specFlex,
-                  _cell(
-                    r.specText.isNotEmpty
-                        ? r.specText
-                        : (r.specMin != null || r.specMax != null
+                  r.specText.isNotEmpty
+                      ? _specCell(r.specText, fontData)
+                      : _cell(
+                          r.specMin != null || r.specMax != null
                               ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
-                              : '-'),
-                    fontData,
-                  ),
+                              : '-',
+                          fontData,
+                        ),
                 ),
             ];
             if (r.merged && r.makerPnSn) {
@@ -1559,6 +1560,40 @@ class DocumentExportService {
             font: font,
             fontSize: isHeader ? 10 : 9.5,
             color: color ?? PdfColors.black,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 요청 #15: SPEC 텍스트 중 `{{...}}` 마커로 감싼 부분만 빨간색으로
+  /// 강조 표시(원본 PDF 페이지 24 K-Maglev Parameter Setting Check 재현).
+  /// 마커가 없는 일반 SPEC 텍스트는 _cell()과 동일한 단색 렌더링으로
+  /// 폴백되므로 기존 표에는 영향이 없다.
+  static pw.Widget _specCell(String text, pw.Font font) {
+    final segments = parseSpecRedSegments(text);
+    if (segments.length == 1 && !segments.first.red) {
+      return _cell(text, font);
+    }
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      child: pw.Align(
+        alignment: pw.Alignment.center,
+        child: pw.RichText(
+          textAlign: pw.TextAlign.center,
+          text: pw.TextSpan(
+            children: segments
+                .map(
+                  (s) => pw.TextSpan(
+                    text: s.text,
+                    style: pw.TextStyle(
+                      font: font,
+                      fontSize: 9.5,
+                      color: s.red ? PdfColors.red : PdfColors.black,
+                    ),
+                  ),
+                )
+                .toList(),
           ),
         ),
       ),

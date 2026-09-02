@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
 import '../utils/item_category.dart';
+import '../utils/spec_red_text.dart';
 
 /// He Leak Check 등 photoSlots가 "PM1 Pre, PM1 Post, PM2 Pre, PM2 Post,
 /// PM3 Pre, PM3 Post" 6칸 패턴일 때 Chamber(행)별 Pre/Post 사진 쌍으로
@@ -315,6 +316,26 @@ class DocxBuilder {
     // 가운데 정렬이 어색하므로 align 파라미터로 좌측정렬을 선택할 수 있다.
     return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="$widthType"/>$span$shading<w:vAlign w:val="center"/></w:tcPr>'
         '<w:p><w:pPr><w:jc w:val="$align"/></w:pPr>${_run(text, bold: header, size: 20, color: color)}</w:p></w:tc>';
+  }
+
+  /// 요청 #15: SPEC 텍스트 중 `{{...}}` 마커로 감싼 부분만 빨간색(FF0000)
+  /// 멀티런으로 분리해 강조 표시(원본 문서 페이지 24 K-Maglev Parameter
+  /// Setting Check 재현). 마커가 없으면 _tcell()과 동일한 결과를 낸다.
+  static String _specTcell(
+    String text, {
+    int widthPct = 2500,
+    String widthType = 'pct',
+    String align = 'center',
+  }) {
+    final segments = parseSpecRedSegments(text);
+    if (segments.length == 1 && !segments.first.red) {
+      return _tcell(text, widthPct: widthPct, widthType: widthType, align: align);
+    }
+    final runs = segments
+        .map((s) => _run(s.text, size: 20, color: s.red ? 'FF0000' : '000000'))
+        .join();
+    return '<w:tc><w:tcPr><w:tcW w:w="$widthPct" w:type="$widthType"/><w:vAlign w:val="center"/></w:tcPr>'
+        '<w:p><w:pPr><w:jc w:val="$align"/></w:pPr>$runs</w:p></w:tc>';
   }
 
   // ============================= Cover Page =============================
@@ -1276,12 +1297,14 @@ class DocxBuilder {
         buf.write(_tcell(r.modelLabel ?? '-', widthPct: makerModelPct));
       }
       if (!hideSpec) {
-        final specText = r.specText.isNotEmpty
-            ? r.specText
-            : (r.specMin != null || r.specMax != null
-                  ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
-                  : '-');
-        buf.write(_tcell(specText, widthPct: specPct));
+        if (r.specText.isNotEmpty) {
+          buf.write(_specTcell(r.specText, widthPct: specPct));
+        } else {
+          final specText = r.specMin != null || r.specMax != null
+              ? '${r.specMin ?? ""}~${r.specMax ?? ""}${r.unit}'
+              : '-';
+          buf.write(_tcell(specText, widthPct: specPct));
+        }
       }
       MapEntry<String, String> cellContent(int ci) {
         final cell = ci < r.cells.length ? r.cells[ci] : TableCellResult();

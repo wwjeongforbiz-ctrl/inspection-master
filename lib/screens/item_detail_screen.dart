@@ -15,6 +15,7 @@ import '../widgets/reference_image_thumb.dart';
 import '../services/digital_ink_service.dart';
 import '../services/chart_image_generator.dart';
 import '../data/rto_profile_data.dart';
+import '../utils/spec_red_text.dart';
 
 class ItemDetailScreen extends StatefulWidget {
   final String sessionId;
@@ -1261,6 +1262,28 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
+  /// 요청 #15: specText에 `{{...}}` 마커로 감싼 부분만 빨간색으로 강조 표시.
+  /// 마커가 없는 일반 SPEC 텍스트는 기존과 동일하게 회색 단색으로 표시된다.
+  Widget _specTextRichText(String specText) {
+    final segments = parseSpecRedSegments(specText);
+    return Text.rich(
+      TextSpan(
+        children: segments
+            .map(
+              (s) => TextSpan(
+                text: s.text,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: s.red ? Colors.red : Colors.grey.shade600,
+                  fontWeight: s.red ? FontWeight.w700 : FontWeight.normal,
+                ),
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+
   Widget _dataTableRow(TableRowResult row, List<String> cols) {
     final showMakerModel = _hasMakerModelCols;
     return Column(
@@ -1284,13 +1307,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               if (!item.hideSpecColumn)
                 SizedBox(
                   width: 90,
-                  child: Text(
-                    row.specText,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
+                  child: _specTextRichText(row.specText),
                 ),
               if (showMakerModel) ...[
                 SizedBox(
@@ -2030,7 +2047,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             (max != null && cell.numberValue! > max));
     final specHint = (min != null || max != null)
         ? 'Spec ${min ?? "-∞"} ~ ${max ?? "+∞"}'
-        : (row.specText.isEmpty ? null : 'Spec ${row.specText}');
+        : (row.specText.isEmpty
+              ? null
+              : 'Spec ${stripSpecRedMarkers(row.specText)}');
     return GestureDetector(
       onTap: () async {
         final ctrl = TextEditingController(
