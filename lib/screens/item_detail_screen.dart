@@ -1108,15 +1108,27 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         children: [
                           _dataTableHeaderRow(cols),
                           const Divider(height: 1),
-                          ...item.tableRows.asMap().entries.map(
-                            (e) => Column(
+                          ...item.tableRows.asMap().entries.map((e) {
+                            // 원본에서 PM1/PM2/PM3 등 그룹 라벨이 여러 행에
+                            // 걸쳐 세로로 병합 표시되는 표(예: 2.14 Pyrometer
+                            // S/N Check)를 재현하기 위해, 바로 앞 행과 라벨이
+                            // 같으면 반복 표시하지 않는다(docx/PDF와 동일 로직).
+                            final showLabel =
+                                e.key == 0 ||
+                                item.tableRows[e.key - 1].label !=
+                                    e.value.label;
+                            return Column(
                               children: [
-                                _dataTableRow(e.value, cols),
+                                _dataTableRow(
+                                  e.value,
+                                  cols,
+                                  showLabel: showLabel,
+                                ),
                                 if (e.key != item.tableRows.length - 1)
                                   const Divider(height: 1),
                               ],
-                            ),
-                          ),
+                            );
+                          }),
                         ],
                       ),
                     ),
@@ -1284,7 +1296,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  Widget _dataTableRow(TableRowResult row, List<String> cols) {
+  Widget _dataTableRow(
+    TableRowResult row,
+    List<String> cols, {
+    bool showLabel = true,
+  }) {
     final showMakerModel = _hasMakerModelCols;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1297,7 +1313,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               SizedBox(
                 width: 130,
                 child: Text(
-                  row.label,
+                  showLabel ? row.label : '',
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,

@@ -1723,8 +1723,10 @@ class SeedData {
             label: 'Set up 항목',
             specText: '사진 참조',
             referenceImageUrls: const [
+              'assets/reference/pyro_nickname_pm1.jpg',
               'assets/reference/pyro_setup_pyrometer1.jpg',
-              'assets/reference/pyro_setup_pyrometer235_57.jpg',
+              'assets/reference/pyro_setup_pyrometer2_3.jpg',
+              'assets/reference/pyro_setup_pyrometer5_7.jpg',
               'assets/reference/pyro_setting_advanced.jpg',
             ],
           ),
@@ -1755,7 +1757,7 @@ class SeedData {
         order: 29,
         title: '2.14 Pyrometer Serial Number Check',
         shortTitle: 'Pyrometer S/N',
-        description: 'Host & Firmware Ver : 1.20.20.54 / 1.19.8.03 (전체 PM 공통)',
+        footnote: 'Host & Firmware Ver : 1.20.20.54 / 1.19.8.03 (전체 PM 공통)',
         specColumnHeader: 'Pyro. No',
         columns: ['Serial', 'Host&Firmware Ver.'],
         rows: [
