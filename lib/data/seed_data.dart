@@ -1396,17 +1396,16 @@ class SeedData {
         order: 16,
         title: '2.6 MFC Serial Number Check',
         shortTitle: 'MFC S/N',
-        description:
-            '각 MFC의 Maker / P·N(규격) / S·N(고유 파트번호)을 확인하고 입력하세요. '
-            'CH#A=PM1, CH#B=PM2, CH#C=PM3. P·N과 Maker는 PM1 입력 후 '
-            '\'일괄적용\'으로 PM2/PM3에 복사할 수 있습니다 (S·N은 고유값이라 일괄적용 불가).',
         checkPointColumnHeader: 'MFC',
         hideSpecColumn: true,
         columns: const ['Maker', 'P/N', 'S/N'],
         rows: [
-          // L/L, TM 라인은 PM 구분 없이 설비 공통 1개 행 (원본 순서 그대로)
-          _textRow('L/L N2 (50SLM)'),
-          _textRow('TM N2 (30SLM)'),
+          // L/L, TM 라인은 PM 구분 없이 설비 공통 1개 행 (원본 순서 그대로).
+          // Maker/P·N/S·N을 각각 별도 필드로 입력해야 하므로 CH#A/B/C와
+          // 동일하게 makerPnSn 3필드 입력 행으로 생성한다(단일 행이라
+          // groupKey/pmIndex는 지정하지 않음 = 일괄적용 대상 없음).
+          _mfcSnRow('L/L N2 (50SLM)'),
+          _mfcSnRow('TM N2 (30SLM)'),
           // 원본 문서는 CH#A(PM1) 전체 9개 가스 → CH#B(PM2) 전체 9개 →
           // CH#C(PM3) 전체 9개 순서로 채널 단위 그룹핑되어 있다.
           // 각 채널 안에서 동일 가스 종류(N2 30SLM, N2 50SLM)가 2회씩
