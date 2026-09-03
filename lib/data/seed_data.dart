@@ -2351,10 +2351,6 @@ class SeedData {
         order: 60,
         title: 'WIRE CONNECTION CHECK',
         shortTitle: 'Wire Connection Check',
-        description:
-            '전기(배민영) 확인 항목. 원본 문서 p.44~57, 구분(위치) 그룹별 배선/커넥터/터미널 '
-            '체결상태 전체 항목. 화면에는 1개 항목으로 압축 표시되나, PDF/Word 출력 시 '
-            '아래 전체 Check Point가 100% 개별 행으로 모두 출력됩니다. 전 항목 결과: OK/OK/OK.',
         rows: _wireConnectionCheckRows(),
       ),
       _tableItem(
@@ -2362,10 +2358,6 @@ class SeedData {
         order: 61,
         title: 'ELEC SETTING / JUMPER CONNECTOR CHECK',
         shortTitle: 'ELEC Setting/Jumper',
-        description:
-            '전기(배민영) 확인 항목. 원본 문서 p.58~61, MPD 관련 설정값 및 Jumper Connector '
-            '점검 전체 항목. 화면에는 1개 항목으로 압축 표시되나, PDF/Word 출력 시 아래 전체 '
-            'Check Point가 100% 개별 행으로 모두 출력됩니다.',
         columns: const ['설정값/결과'],
         rows: _elecSettingJumperRows(),
         photos: const [
