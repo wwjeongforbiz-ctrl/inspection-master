@@ -56,7 +56,10 @@ class DataService extends ChangeNotifier {
     // v9: 2.5 Gas Flow Test Check Point 9행(N2 30SLM/50SLM 각 2회 등장)이
     // 코드에는 반영되어 있었으나 seedVersion이 올라가지 않아 이미 시딩된
     // 기기/브라우저에는 예전 데이터(행 누락)가 그대로 남아있던 문제 수정.
-    const seedVersion = 9;
+    // v10: 2.6 MFC Serial Number Check 행 순서를 "가스 종류별 그룹(N/O →
+    // 각 가스별 CH#A/B/C)"에서 원본 문서와 동일한 "채널별 그룹(CH#A 9개 →
+    // CH#B 9개 → CH#C 9개)"으로 변경.
+    const seedVersion = 10;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -127,6 +130,7 @@ class DataService extends ChangeNotifier {
     _resyncItemTextFromTemplates();
     _cleanupStaleEsdItems();
     _resyncGasFlowRows();
+    _resyncMfcSnRowOrder();
     notifyListeners();
   }
 
@@ -203,6 +207,71 @@ class DataService extends ChangeNotifier {
         _sessionsBox.put(session.id, session.toJson());
       }
     }
+  }
+
+  /// 과거 버전에는 "2.6 MFC Serial Number Check" 행이 가스 종류별로 그룹핑
+  /// (N2 50SLM N/O → 그 가스에 대한 CH#A/B/C, N2 50SLM → CH#A/B/C, ...)
+  /// 되어 있었으나, 원본 문서는 채널(CH#A=PM1/CH#B=PM2/CH#C=PM3) 단위로
+  /// 그룹핑되어 있다(CH#A의 가스 9개 전체 → CH#B 9개 전체 → CH#C 9개 전체).
+  /// 세션 보존 정책상 기존 세션의 행 순서는 자동으로 바뀌지 않으므로,
+  /// 여기서 라벨을 기준으로 최신 템플릿(seed_data.dart)의 순서에 맞춰
+  /// 기존 세션의 행을 재배열한다. 입력값은 라벨이 그대로 유지되므로 100%
+  /// 보존되며, 행을 추가/삭제/병합하지 않는다(개수 동일 시에만 재배열).
+  void _resyncMfcSnRowOrder() {
+    const templateId = 'rtp_2_6_mfc_sn';
+    InspectionItemTemplate? template;
+    for (final set in templateSets) {
+      for (final t in set.items) {
+        if (t.id == templateId) {
+          template = t;
+          break;
+        }
+      }
+      if (template != null) break;
+    }
+    if (template == null) return;
+    final correctOrder = [for (final r in template.tableRows) r.label];
+    if (correctOrder.isEmpty) return;
+
+    for (final session in sessions) {
+      for (final item in session.items) {
+        if (item.templateId != templateId) continue;
+        if (item.tableRows.length != correctOrder.length) continue;
+
+        final currentOrder = [for (final r in item.tableRows) r.label];
+        if (_listEquals(currentOrder, correctOrder)) continue;
+        // 라벨 집합이 다르면(예: 행 자체가 다른 버전) 안전하게 건너뛴다.
+        final currentSet = currentOrder.toSet();
+        final correctSet = correctOrder.toSet();
+        if (currentSet.length != correctSet.length ||
+            !currentSet.containsAll(correctSet)) {
+          continue;
+        }
+
+        final byLabel = <String, List<TableRowResult>>{};
+        for (final r in item.tableRows) {
+          byLabel.putIfAbsent(r.label, () => []).add(r);
+        }
+        final reordered = <TableRowResult>[];
+        for (final label in correctOrder) {
+          final queue = byLabel[label];
+          if (queue != null && queue.isNotEmpty) {
+            reordered.add(queue.removeAt(0));
+          }
+        }
+        if (reordered.length != item.tableRows.length) continue;
+        item.tableRows = reordered;
+        _sessionsBox.put(session.id, session.toJson());
+      }
+    }
+  }
+
+  bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   /// 과거 버전에서 잘못 심어졌다가 이후 제거된 고정 참고 사진(예: Wafer Lifter

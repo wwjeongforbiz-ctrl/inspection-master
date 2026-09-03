@@ -435,14 +435,35 @@ class SeedData {
     pmIndex: pmIndex,
   );
 
-  // 동일 Gas 종류에 대해 CH#A(PM1)/CH#B(PM2)/CH#C(PM3) 3개 행을 그룹으로 생성
-  // (같은 groupKey를 가진 행끼리 Maker/P·N 일괄적용 가능, S·N은 개별 입력)
-  static List<TableRowTemplate> _mfcSnGroup(String gasLabel, String groupKey) =>
-      [
-        _mfcSnRow('CH#A $gasLabel', groupKey: groupKey, pmIndex: 0),
-        _mfcSnRow('CH#B $gasLabel', groupKey: groupKey, pmIndex: 1),
-        _mfcSnRow('CH#C $gasLabel', groupKey: groupKey, pmIndex: 2),
-      ];
+  // CH#A/B/C(=PM1/2/3)를 채널 단위로 묶어, 각 채널 안에서 원본 문서 순서
+  // (N2 50SLM N/O → N2 50SLM → N2 30SLM → O2 50SLM → O2 3SLM → N2 30SLM →
+  // H2 30SLM → H2 1SLM → N2 50SLM) 그대로 9개 가스 행을 생성한다.
+  // groupKey는 채널과 무관하게 "동일 가스 종류"를 기준으로 매칭되어야
+  // Maker/P·N 일괄적용 기능이 그대로 동작한다.
+  static List<TableRowTemplate> _mfcSnChannelRows(
+    String channelLabel,
+    int pmIndex,
+  ) {
+    const gases = <List<String>>[
+      ['N2 (50SLM) N/O', 'grp_n2_50_no'],
+      ['N2 (50SLM)', 'grp_n2_50a'],
+      ['N2 (30SLM)', 'grp_n2_30a'],
+      ['O2 (50SLM)', 'grp_o2_50'],
+      ['O2 (3SLM)', 'grp_o2_3'],
+      ['N2 (30SLM)', 'grp_n2_30b'],
+      ['H2 (30SLM)', 'grp_h2_30'],
+      ['H2 (1SLM)', 'grp_h2_1'],
+      ['N2 (50SLM)', 'grp_n2_50b'],
+    ];
+    return [
+      for (final g in gases)
+        _mfcSnRow(
+          '$channelLabel ${g[0]}',
+          groupKey: g[1],
+          pmIndex: pmIndex,
+        ),
+    ];
+  }
 
   static InspectionItemTemplate _tableItem({
     required String id,
@@ -1386,18 +1407,13 @@ class SeedData {
           // L/L, TM 라인은 PM 구분 없이 설비 공통 1개 행 (원본 순서 그대로)
           _textRow('L/L N2 (50SLM)'),
           _textRow('TM N2 (30SLM)'),
-          // CH#A/B/C(=PM1/2/3) 그룹. 원본에는 동일 Gas 종류(N2 30SLM, N2 50SLM)가
-          // CH 그룹 내에 2회씩 등장한다(서로 다른 실제 MFC, S/N만 다름) —
-          // 원본 순서와 개수를 그대로 반영한다.
-          ..._mfcSnGroup('N2 (50SLM) N/O', 'grp_n2_50_no'),
-          ..._mfcSnGroup('N2 (50SLM)', 'grp_n2_50a'),
-          ..._mfcSnGroup('N2 (30SLM)', 'grp_n2_30a'),
-          ..._mfcSnGroup('O2 (50SLM)', 'grp_o2_50'),
-          ..._mfcSnGroup('O2 (3SLM)', 'grp_o2_3'),
-          ..._mfcSnGroup('N2 (30SLM)', 'grp_n2_30b'),
-          ..._mfcSnGroup('H2 (30SLM)', 'grp_h2_30'),
-          ..._mfcSnGroup('H2 (1SLM)', 'grp_h2_1'),
-          ..._mfcSnGroup('N2 (50SLM)', 'grp_n2_50b'),
+          // 원본 문서는 CH#A(PM1) 전체 9개 가스 → CH#B(PM2) 전체 9개 →
+          // CH#C(PM3) 전체 9개 순서로 채널 단위 그룹핑되어 있다.
+          // 각 채널 안에서 동일 가스 종류(N2 30SLM, N2 50SLM)가 2회씩
+          // 등장하는 것도 원본과 동일하게 유지한다(서로 다른 실제 MFC).
+          ..._mfcSnChannelRows('CH#A', 0),
+          ..._mfcSnChannelRows('CH#B', 1),
+          ..._mfcSnChannelRows('CH#C', 2),
         ],
       ),
       _tableItem(
