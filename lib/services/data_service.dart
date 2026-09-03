@@ -53,7 +53,10 @@ class DataService extends ChangeNotifier {
     // 시드 데이터 스키마/내용이 바뀔 때마다 이 버전을 올리면 기존 로컬 데이터를
     // 지우고 새 템플릿(예: 실제 문서 기반 RTP600 재구성)으로 다시 시딩한다.
     // 단, 이미 진행 중인 검사 세션(inspection_sessions)은 보존한다.
-    const seedVersion = 8;
+    // v9: 2.5 Gas Flow Test Check Point 9행(N2 30SLM/50SLM 각 2회 등장)이
+    // 코드에는 반영되어 있었으나 seedVersion이 올라가지 않아 이미 시딩된
+    // 기기/브라우저에는 예전 데이터(행 누락)가 그대로 남아있던 문제 수정.
+    const seedVersion = 9;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -123,7 +126,83 @@ class DataService extends ChangeNotifier {
     _cleanupStaleReferenceImages();
     _resyncItemTextFromTemplates();
     _cleanupStaleEsdItems();
+    _resyncGasFlowRows();
     notifyListeners();
+  }
+
+  /// 과거 seedVersion 8 이하로 시딩된 기기/브라우저에서는 "2.5 Gas Flow
+  /// Test" 항목의 Check Point가 9행이 아니라 일부 행(N2 30SLM/50SLM 두 번째
+  /// 등장분)이 누락된 7행으로 저장되어 있었다. 동일한 가스명이 여러 번
+  /// 나오는 것은 중복이 아니라 서로 다른 실제 MFC 채널을 검사하는 별도
+  /// 행이므로, 절대 하나로 합치거나 삭제하지 않고 seed_data.dart의 최신
+  /// 9행 구조를 기준으로 기존 세션에도 누락된 행을 복원한다. 이미 값이
+  /// 입력된 행은 라벨+순서로 최대한 매칭하여 입력값을 보존한다.
+  void _resyncGasFlowRows() {
+    const templateId = 'rtp_2_5_gasflow';
+    InspectionItemTemplate? template;
+    for (final set in templateSets) {
+      for (final t in set.items) {
+        if (t.id == templateId) {
+          template = t;
+          break;
+        }
+      }
+      if (template != null) break;
+    }
+    if (template == null) return;
+    final correctRows = template.tableRows;
+    if (correctRows.length <= 0) return;
+
+    for (final session in sessions) {
+      for (final item in session.items) {
+        if (item.templateId != templateId) continue;
+        if (item.tableRows.length >= correctRows.length) continue;
+
+        // 라벨별로 기존 행들을 순서대로 대기열에 넣어두고, 최신 구조의
+        // 각 행 위치에 같은 라벨의 기존 행이 남아있으면 그 값을 그대로
+        // 재사용한다(입력했던 값 보존). 남는 라벨(누락되었던 행)은 새
+        // 빈 행으로 생성한다.
+        final oldByLabel = <String, List<TableRowResult>>{};
+        for (final r in item.tableRows) {
+          oldByLabel.putIfAbsent(r.label, () => []).add(r);
+        }
+        final rebuilt = <TableRowResult>[];
+        for (final tmplRow in correctRows) {
+          final queue = oldByLabel[tmplRow.label];
+          if (queue != null && queue.isNotEmpty) {
+            rebuilt.add(queue.removeAt(0));
+          } else {
+            rebuilt.add(
+              TableRowResult(
+                label: tmplRow.label,
+                specText: tmplRow.specText,
+                cellKindStr: cellKindToStr(tmplRow.cellKind),
+                specMin: tmplRow.specMin,
+                specMax: tmplRow.specMax,
+                unit: tmplRow.unit,
+                merged: tmplRow.merged,
+                makerPnSn: tmplRow.makerPnSn,
+                makerLabel: tmplRow.makerLabel,
+                modelLabel: tmplRow.modelLabel,
+                groupKey: tmplRow.groupKey,
+                pmIndex: tmplRow.pmIndex,
+                cellSpecMin: tmplRow.cellSpecMin,
+                cellSpecMax: tmplRow.cellSpecMax,
+                cells: List.generate(
+                  tmplRow.merged ? 1 : template!.tableColumns.length,
+                  (_) => TableCellResult(),
+                ),
+                photoSlotLabels: tmplRow.photoSlotLabels,
+                referenceImageUrls: tmplRow.referenceImageUrls,
+                graphInput: tmplRow.graphInput,
+              ),
+            );
+          }
+        }
+        item.tableRows = rebuilt;
+        _sessionsBox.put(session.id, session.toJson());
+      }
+    }
   }
 
   /// 과거 버전에서 잘못 심어졌다가 이후 제거된 고정 참고 사진(예: Wafer Lifter
