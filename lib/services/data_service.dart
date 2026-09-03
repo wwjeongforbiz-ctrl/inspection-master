@@ -199,6 +199,7 @@ class DataService extends ChangeNotifier {
                 photoSlotLabels: tmplRow.photoSlotLabels,
                 referenceImageUrls: tmplRow.referenceImageUrls,
                 graphInput: tmplRow.graphInput,
+                fullWidthImage: tmplRow.fullWidthImage,
               ),
             );
           }

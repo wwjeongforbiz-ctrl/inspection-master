@@ -43,6 +43,11 @@ class TableRowTemplate {
   // 동일한 스타일의 그래프를 직접 그려서 이미지로 만들어 referenceImageUrls에
   // 저장한다(원본 사진을 그대로 첨부하는 대신, 값으로부터 재생성된 이미지).
   final bool graphInput;
+  // true면 PDF/Word 출력 시 referenceImageUrls의 이미지(1개)를 작은 격자
+  // 대신 페이지 좌우 폭을 꽉 채우는 큰 이미지로 표시한다. graphInput과
+  // 달리 "그래프 값 입력" 버튼은 표시하지 않는다(예: Mux Board Power
+  // Control Boards Information처럼 항상 표시되는 고정 참고 사진).
+  final bool fullWidthImage;
 
   TableRowTemplate({
     required this.label,
@@ -63,6 +68,7 @@ class TableRowTemplate {
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
     this.graphInput = false,
+    this.fullWidthImage = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -84,6 +90,7 @@ class TableRowTemplate {
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
     'graphInput': graphInput,
+    'fullWidthImage': fullWidthImage,
   };
 
   factory TableRowTemplate.fromJson(
@@ -115,6 +122,7 @@ class TableRowTemplate {
         (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
         const [],
     graphInput: j['graphInput'] as bool? ?? false,
+    fullWidthImage: j['fullWidthImage'] as bool? ?? false,
   );
 }
 

@@ -1992,8 +1992,18 @@ class SeedData {
         title: '2.19 Mux Board Power Set Check',
         shortTitle: 'Mux Power',
         description: 'Lamp Power 13% 인가',
-        rows: [_okRow('XRMS DROP', '≥0.970'), _okRow('XRMS Hunting', '≤0.030')],
-        photos: const ['Power Control Boards Information'],
+        rows: [
+          _okRow('XRMS DROP', '≥0.970'),
+          _okRow('XRMS Hunting', '≤0.030'),
+          TableRowTemplate(
+            label: 'Power Control Boards Information',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/mux_power_control_boards.jpg',
+            ],
+            graphInput: true,
+          ),
+        ],
       ),
       _tableItem(
         id: 'rtp_2_20_h2_detector',
