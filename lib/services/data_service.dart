@@ -131,6 +131,7 @@ class DataService extends ChangeNotifier {
     _cleanupStaleEsdItems();
     _resyncGasFlowRows();
     _resyncMfcSnRowOrder();
+    _resyncMfcSnMakerPnSnFields();
     notifyListeners();
   }
 
