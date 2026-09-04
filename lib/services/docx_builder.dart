@@ -804,7 +804,7 @@ class DocxBuilder {
           buf.write(
             _para('[${r.label}] 참고 사진 (원본 문서)', size: 18, color: '666666'),
           );
-          if (r.graphInput && refBytesList.length == 1) {
+          if ((r.graphInput || r.fullWidthImage) && refBytesList.length == 1) {
             // RTO Profile 같은 그래프 참고 사진은 작은 격자 대신 페이지
             // 좌우 폭을 꽉 채우는 큰 이미지로 표시한다.
             final imgRef = _registerImageBytes(images, refBytesList.first);

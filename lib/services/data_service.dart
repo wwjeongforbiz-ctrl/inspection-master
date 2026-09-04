@@ -537,6 +537,7 @@ class DataService extends ChangeNotifier {
                     photoSlotLabels: r.photoSlotLabels,
                     referenceImageUrls: r.referenceImageUrls,
                     graphInput: r.graphInput,
+                    fullWidthImage: r.fullWidthImage,
                     cells: List.generate(
                       r.merged ? 1 : t.tableColumns.length,
                       (_) => TableCellResult(),

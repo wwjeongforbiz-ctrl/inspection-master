@@ -1135,7 +1135,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ),
                 ),
                 for (final row in item.tableRows)
-                  if (row.referenceImageUrls.isNotEmpty || row.graphInput)
+                  if (row.referenceImageUrls.isNotEmpty ||
+                      row.graphInput ||
+                      row.fullWidthImage)
                     Padding(
                       padding: const EdgeInsets.only(top: 14),
                       child: _rowReferenceImages(row),

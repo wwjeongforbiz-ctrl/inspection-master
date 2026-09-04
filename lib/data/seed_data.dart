@@ -2001,7 +2001,7 @@ class SeedData {
             referenceImageUrls: const [
               'assets/reference/mux_power_control_boards.jpg',
             ],
-            graphInput: true,
+            fullWidthImage: true,
           ),
         ],
       ),
@@ -2021,8 +2021,16 @@ class SeedData {
         title: '2.21 EFEM 형광등 Type 확인',
         shortTitle: 'EFEM 형광등',
         columns: const ['결과'],
-        rows: [_okRow('EFEM 내부 형광등 색상', 'YELLOW : 300~380LUX 준수')],
-        photos: const ['형광등'],
+        rows: [
+          _okRow('EFEM 내부 형광등 색상', 'YELLOW : 300~380LUX 준수'),
+          TableRowTemplate(
+            label: '형광등',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/efem_fluorescent.jpg',
+            ],
+          ),
+        ],
       ),
       _tableItem(
         id: 'rtp_2_22_tm_robot_sn',

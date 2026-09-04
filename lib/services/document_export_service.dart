@@ -1114,7 +1114,7 @@ class DocumentExportService {
               ),
             );
             widgets.add(pw.SizedBox(height: 3));
-            if (r.graphInput && imgs.length == 1) {
+            if ((r.graphInput || r.fullWidthImage) && imgs.length == 1) {
               // RTO Profile 같은 그래프 참고 사진은 표 안의 작은 격자 대신
               // 페이지 좌우 폭을 꽉 채우는 큰 이미지로 표시한다.
               final fullWidth = PdfPageFormat.a4.width - 28 - 28;
