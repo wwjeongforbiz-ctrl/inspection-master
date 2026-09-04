@@ -1215,6 +1215,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   bool get _hasMakerModelCols =>
       item.tableRows.any((r) => r.makerLabel != null || r.modelLabel != null);
 
+  // dataTable 각 열의 기본 폭에 항목별 배율(labelColumnScale 등, 기본 1.0)을
+  // 곱해서 실제 사용할 폭을 계산한다. 배율이 1.0인 기존 항목은 시각적으로
+  // 변화가 없고, 2.14 Pyrometer S/N Check처럼 배율을 다르게 지정한 항목만
+  // Check Point/Spec 열을 좁히거나 데이터 열을 넓힐 수 있다.
+  double get _labelColWidth => 130 * item.labelColumnScale;
+  double get _specColWidth => 90 * item.specColumnScale;
+  double get _dataColWidth => 96 * item.dataColumnScale;
+
   Widget _dataTableHeaderRow(List<String> cols) {
     final showMakerModel = _hasMakerModelCols;
     return Container(
@@ -1223,7 +1231,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       child: Row(
         children: [
           SizedBox(
-            width: 130,
+            width: _labelColWidth,
             child: Text(
               item.checkPointColumnHeader,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
@@ -1231,7 +1239,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
           if (!item.hideSpecColumn)
             SizedBox(
-              width: 90,
+              width: _specColWidth,
               child: Text(
                 item.specColumnHeader,
                 style: const TextStyle(
@@ -1260,7 +1268,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ],
           ...cols.map(
             (c) => SizedBox(
-              width: 96,
+              width: _dataColWidth,
               child: Text(
                 c,
                 textAlign: TextAlign.center,
@@ -1313,7 +1321,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               SizedBox(
-                width: 130,
+                width: _labelColWidth,
                 child: Text(
                   showLabel ? row.label : '',
                   style: const TextStyle(
@@ -1324,7 +1332,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               ),
               if (!item.hideSpecColumn)
                 SizedBox(
-                  width: 90,
+                  width: _specColWidth,
                   child: _specTextRichText(row.specText),
                 ),
               if (showMakerModel) ...[
@@ -1347,18 +1355,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               ],
               if (row.makerPnSn)
                 SizedBox(
-                  width: 96.0 * cols.length,
+                  width: _dataColWidth * cols.length,
                   child: _makerPnSnCell(row, cols.length),
                 )
               else if (row.merged)
                 SizedBox(
-                  width: 96.0 * cols.length,
+                  width: _dataColWidth * cols.length,
                   child: Center(child: _dataCellWidget(row, 0)),
                 )
               else
                 ...List.generate(cols.length, (ci) {
                   return SizedBox(
-                    width: 96,
+                    width: _dataColWidth,
                     child: Center(child: _dataCellWidget(row, ci)),
                   );
                 }),
@@ -1837,7 +1845,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   Widget _makerPnSnCell(TableRowResult row, int colCount) {
     final cell = row.cells.first;
     final filled = cell.makerValue.isNotEmpty || cell.pnValue.isNotEmpty;
-    final colWidth = colCount > 0 ? 96.0 * colCount / 3 : 96.0;
+    final colWidth = colCount > 0 ? _dataColWidth * colCount / 3 : _dataColWidth;
     Widget valueBox(String text) => SizedBox(
       width: colWidth,
       child: Text(

@@ -211,6 +211,14 @@ class InspectionItemTemplate {
   final bool hideSpecColumn; // true면 Spec 열 자체를 표시하지 않음 (원본에 Spec 열이 없는 표: MFC/APC S/N Check)
   final String checkPointColumnHeader; // dataTable 첫 열(Check Point) 제목 커스터마이징 (예: "MFC")
   final String footnote; // dataTable 표 하단에 표시되는 참고 문구 (예: "RTS전용 설비: 615W...")
+  // dataTable 열 폭 배율 (기본 1.0 = 기존과 동일한 폭 유지). 화면(고정 width)/
+  // DOCX(pct)/PDF(flex) 3곳 모두 각자의 기본 폭 상수에 이 배율을 곱해서
+  // 적용하므로, 항목별로 열 폭 비율을 다르게 지정할 수 있다(예: 2.14
+  // Pyrometer S/N Check에서 Check Point/Pyro No 열은 좁히고 Serial/
+  // Host&Firmware Ver. 열은 넓히는 용도).
+  final double labelColumnScale; // Check Point(첫 열) 폭 배율
+  final double specColumnScale; // Spec 열 폭 배율
+  final double dataColumnScale; // PM1/PM2/PM3 등 데이터 열 폭 배율 (열마다 공통 적용)
 
   InspectionItemTemplate({
     required this.id,
@@ -230,6 +238,9 @@ class InspectionItemTemplate {
     this.hideSpecColumn = false,
     this.checkPointColumnHeader = 'Check Point',
     this.footnote = '',
+    this.labelColumnScale = 1.0,
+    this.specColumnScale = 1.0,
+    this.dataColumnScale = 1.0,
   });
 
   Map<String, dynamic> toJson() => {

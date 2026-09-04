@@ -390,6 +390,18 @@ class DataService extends ChangeNotifier {
           item.footnote = t.footnote;
           changed = true;
         }
+        if (item.labelColumnScale != t.labelColumnScale) {
+          item.labelColumnScale = t.labelColumnScale;
+          changed = true;
+        }
+        if (item.specColumnScale != t.specColumnScale) {
+          item.specColumnScale = t.specColumnScale;
+          changed = true;
+        }
+        if (item.dataColumnScale != t.dataColumnScale) {
+          item.dataColumnScale = t.dataColumnScale;
+          changed = true;
+        }
       }
       if (changed) {
         _sessionsBox.put(session.id, session.toJson());
@@ -565,6 +577,9 @@ class DataService extends ChangeNotifier {
             hideSpecColumn: t.hideSpecColumn,
             checkPointColumnHeader: t.checkPointColumnHeader,
             footnote: t.footnote,
+            labelColumnScale: t.labelColumnScale,
+            specColumnScale: t.specColumnScale,
+            dataColumnScale: t.dataColumnScale,
             tableRows: t.tableRows
                 .map(
                   (r) => TableRowResult(

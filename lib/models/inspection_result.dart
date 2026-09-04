@@ -371,6 +371,11 @@ class InspectionItemResult {
   bool hideSpecColumn; // true면 Spec 열 자체를 표시하지 않음
   String checkPointColumnHeader; // dataTable 첫 열(Check Point) 제목 커스터마이징
   String footnote; // dataTable 표 하단에 표시되는 참고 문구
+  // dataTable 열 폭 배율 (템플릿의 동명 필드와 동일한 의미, 세션 생성 시
+  // 스냅샷으로 복사됨). 기본 1.0 = 기존과 동일한 폭.
+  double labelColumnScale;
+  double specColumnScale;
+  double dataColumnScale;
   bool completed;
 
   InspectionItemResult({
@@ -393,6 +398,9 @@ class InspectionItemResult {
     this.hideSpecColumn = false,
     this.checkPointColumnHeader = 'Check Point',
     this.footnote = '',
+    this.labelColumnScale = 1.0,
+    this.specColumnScale = 1.0,
+    this.dataColumnScale = 1.0,
     this.completed = false,
   });
 
@@ -416,6 +424,9 @@ class InspectionItemResult {
     'hideSpecColumn': hideSpecColumn,
     'checkPointColumnHeader': checkPointColumnHeader,
     'footnote': footnote,
+    'labelColumnScale': labelColumnScale,
+    'specColumnScale': specColumnScale,
+    'dataColumnScale': dataColumnScale,
     'completed': completed,
   };
 
@@ -476,6 +487,9 @@ class InspectionItemResult {
     checkPointColumnHeader:
         j['checkPointColumnHeader'] as String? ?? 'Check Point',
     footnote: j['footnote'] as String? ?? '',
+    labelColumnScale: (j['labelColumnScale'] as num?)?.toDouble() ?? 1.0,
+    specColumnScale: (j['specColumnScale'] as num?)?.toDouble() ?? 1.0,
+    dataColumnScale: (j['dataColumnScale'] as num?)?.toDouble() ?? 1.0,
     completed: j['completed'] as bool? ?? false,
   );
 

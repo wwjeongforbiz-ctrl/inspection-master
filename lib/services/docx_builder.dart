@@ -1259,6 +1259,9 @@ class DocxBuilder {
     String checkPointHeader = 'Check Point',
     String specHeader = 'Spec',
     bool hideSpec = false,
+    double labelScale = 1.0,
+    double specScale = 1.0,
+    double dataScale = 1.0,
   }) {
     final buf = StringBuffer();
     // 행 중 하나라도 makerLabel/modelLabel(참고정보)이 설정되어 있으면
@@ -1266,13 +1269,29 @@ class DocxBuilder {
     final showMakerModel = rows.any(
       (r) => r.makerLabel != null || r.modelLabel != null,
     );
-    final labelPct = 2000;
-    final makerModelPct = showMakerModel ? 650 : 0;
-    final specPct = hideSpec ? 0 : 1200;
+    // 기존 상수(labelPct=2000, specPct=1200, 데이터 열 전체=나머지)에 항목별
+    // 배율(labelScale/specScale/dataScale, 기본 1.0)을 곱한 뒤, 표 전체 폭
+    // (w:tblW="5000")과 정확히 일치하도록 균일 배율로 정규화한다. 이렇게
+    // 하면 배율이 모두 1.0인 기존 항목은 결과가 완전히 동일하고, 배율을
+    // 다르게 지정한 항목(예: 2.14 Pyrometer S/N Check)만 지정한 비율대로
+    // Check Point/Spec 열은 좁고 데이터 열은 넓게 렌더링된다.
+    final rawMakerModelPct = showMakerModel ? 650.0 : 0.0;
+    final rawLabelPct = 2000.0 * labelScale;
+    final rawSpecPct = hideSpec ? 0.0 : 1200.0 * specScale;
+    final baseColTotal = (5000 - 2000 - rawMakerModelPct * 2 - 1200).clamp(
+      0,
+      5000,
+    );
+    final rawColTotal = baseColTotal * dataScale;
+    final rawTotal =
+        rawLabelPct + rawMakerModelPct * 2 + rawSpecPct + rawColTotal;
+    final normFactor = rawTotal > 0 ? 5000 / rawTotal : 1.0;
+    final labelPct = (rawLabelPct * normFactor).round();
+    final makerModelPct = (rawMakerModelPct * normFactor).round();
+    final specPct = (rawSpecPct * normFactor).round();
     final colPct = cols.isEmpty
         ? 1000
-        : ((5000 - labelPct - makerModelPct * 2 - specPct) / cols.length)
-              .round();
+        : ((rawColTotal * normFactor) / cols.length).round();
     buf.write(
       '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
       '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'

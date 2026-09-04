@@ -880,9 +880,12 @@ class DocumentExportService {
           final showMakerModel = item.tableRows.any(
             (r) => r.makerLabel != null || r.modelLabel != null,
           );
-          const baseFlex = 2.4;
-          const specFlex = 1.6;
-          const colFlex = 1.2;
+          // 기존 상수(baseFlex/specFlex/colFlex)에 항목별 배율(labelColumnScale
+          // 등, 기본 1.0)을 곱해 실제 flex 값을 계산한다. flex는 Row 내
+          // 상대적 비율이므로 합계가 정확히 일치하지 않아도 정상 렌더링된다.
+          final baseFlex = 2.4 * item.labelColumnScale;
+          final specFlex = 1.6 * item.specColumnScale;
+          final colFlex = 1.2 * item.dataColumnScale;
           const makerFlex = 1.3;
           const modelFlex = 1.8;
 

@@ -478,6 +478,9 @@ class SeedData {
     bool hideSpecColumn = false,
     String checkPointColumnHeader = 'Check Point',
     String footnote = '',
+    double labelColumnScale = 1.0,
+    double specColumnScale = 1.0,
+    double dataColumnScale = 1.0,
   }) => InspectionItemTemplate(
     id: id,
     order: order,
@@ -493,6 +496,9 @@ class SeedData {
     photoSlotLabels: photos,
     ngReasons: const ['이상 있음', '기타'],
     footnote: footnote,
+    labelColumnScale: labelColumnScale,
+    specColumnScale: specColumnScale,
+    dataColumnScale: dataColumnScale,
   );
 
   // ---------------- PART IIIII WIRE CONNECTION CHECK (압축 재현) ----------------
@@ -1760,6 +1766,11 @@ class SeedData {
         footnote: 'Host & Firmware Ver : 1.20.20.54 / 1.19.8.03 (전체 PM 공통)',
         specColumnHeader: 'Pyro. No',
         columns: ['Serial', 'Host&Firmware Ver.'],
+        // Check Point(PM)/Pyro. No 열은 좁혀서 Serial/Host&Firmware Ver.
+        // 열에 더 넓은 공간을 확보한다.
+        labelColumnScale: 0.55,
+        specColumnScale: 0.6,
+        dataColumnScale: 1.5,
         rows: [
           _textRow2('PM1', '1'),
           _textRow2('PM1', '2&3'),
