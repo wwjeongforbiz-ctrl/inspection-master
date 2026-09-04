@@ -268,6 +268,53 @@ class DataService extends ChangeNotifier {
     }
   }
 
+  /// 과거 버전(커밋 127dc9b 이전)에는 "2.6 MFC Serial Number Check"의
+  /// L/L N2 (50SLM), TM N2 (30SLM) 두 행이 makerPnSn 3필드 입력이 아니라
+  /// 단순 text 행으로 되어 있어서, Maker/P·N/S·N 값이 "MKS / GE50A-CN2AV /
+  /// MFC2024001" 형태로 textValue 한 필드에 통째로 저장되어 있었다.
+  /// 이후 템플릿(seed_data.dart)은 CH#A/B/C 채널 행과 동일하게 makerPnSn
+  /// 3필드 방식으로 고쳐졌지만, 세션 보존 정책상 이미 생성된 기존 세션의
+  /// 행 데이터(makerPnSn=false, textValue에 값이 뭉쳐진 상태)는 그대로
+  /// 남아있어 화면/PDF/Word에 여전히 "한 셀에 다 들어간" 모습으로
+  /// 표시되는 문제가 있었다. 여기서 해당 두 행을 찾아 makerPnSn=true로
+  /// 갱신하고, 기존 textValue를 "Maker / P·N / S·N" 패턴으로 파싱해
+  /// makerValue/pnValue/snValue 3필드로 분리해 준다(값 손실 없이 이전).
+  void _resyncMfcSnMakerPnSnFields() {
+    const templateId = 'rtp_2_6_mfc_sn';
+    for (final session in sessions) {
+      for (final item in session.items) {
+        if (item.templateId != templateId) continue;
+        var changed = false;
+        for (final row in item.tableRows) {
+          if (row.makerPnSn) continue; // 이미 최신 구조
+          if (row.cells.isEmpty) continue;
+          final cell = row.cells.first;
+          // "MKS / GE50A-CN2AV / MFC2024001" 형태를 '/'로 분리해서
+          // Maker/P·N/S·N 3필드로 옮긴다. 구분자가 없거나 개수가 다르면
+          // 안전하게 textValue 전체를 Maker 필드에 그대로 보존한다.
+          final raw = cell.textValue.trim();
+          if (raw.isNotEmpty) {
+            final parts = raw.split('/').map((s) => s.trim()).toList();
+            if (parts.length == 3) {
+              cell.makerValue = parts[0];
+              cell.pnValue = parts[1];
+              cell.snValue = parts[2];
+            } else {
+              cell.makerValue = raw;
+            }
+            cell.textValue = '';
+          }
+          row.makerPnSn = true;
+          row.merged = true;
+          changed = true;
+        }
+        if (changed) {
+          _sessionsBox.put(session.id, session.toJson());
+        }
+      }
+    }
+  }
+
   bool _listEquals(List<String> a, List<String> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
