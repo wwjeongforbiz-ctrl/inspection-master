@@ -1541,8 +1541,23 @@ class SeedData {
           _textRow('Stator Serial Number'),
           _textRow('SCB Serial Number'),
           _textRow('Firmware Version'),
+          TableRowTemplate(
+            label: 'Stator Align',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_stator_align.jpg',
+            ],
+          ),
+          TableRowTemplate(
+            label: 'SCB Check',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_scb_check.jpg',
+            ],
+          ),
         ],
-        photos: ['Stator Align', 'SCB Check'],
       ),
       _tableItem(
         id: 'rtp_2_11a_maglev_gain_check',
@@ -1573,8 +1588,15 @@ class SeedData {
           _numRow('Gain Check 18', spec: '800~2000', min: 800, max: 2000),
           _numRow('Gain Check 19', spec: '800~2000', min: 800, max: 2000),
           _numRow('Gain Check 20', spec: '800~2000', min: 800, max: 2000),
+          TableRowTemplate(
+            label: 'Maglev 부상 Gain Check',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_levitation_gain_check.jpg',
+            ],
+          ),
         ],
-        photos: ['Maglev 부상 Gain Check'],
       ),
       _tableItem(
         id: 'rtp_2_11b_maglev_motor_gain',
@@ -1593,8 +1615,23 @@ class SeedData {
           _okRow('Motor Gain Check 8', '130000'),
           _okRow('Motor Gain Check 9', '100'),
           _okRow('Maglev Phase Angle set Check', 'Angle 300'),
+          TableRowTemplate(
+            label: 'Maglev Motor Gain Check',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_motor_gain_check.jpg',
+            ],
+          ),
+          TableRowTemplate(
+            label: 'Maglev Phase Angle Set Check',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_phase_angle_set_check.jpg',
+            ],
+          ),
         ],
-        photos: ['Maglev Motor Gain Check', 'Maglev Phase Angle Set Check'],
       ),
       _tableItem(
         id: 'rtp_2_11c_maglev_hall_optimize',
@@ -1616,8 +1653,15 @@ class SeedData {
           _okRow('Hall Optimize 11', '50'),
           _okRow('Hall Optimize 12', '16'),
           _okRow('Hall Optimize 13', '1'),
+          TableRowTemplate(
+            label: 'Maglev Hall Optimize Option',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_hall_optimize_option.jpg',
+            ],
+          ),
         ],
-        photos: ['Maglev Hall Optimize Option'],
       ),
       _tableItem(
         id: 'rtp_2_11d_maglev_xyz_sensor',
@@ -1671,8 +1715,15 @@ class SeedData {
           _numRow('Rotor 정 정지', spec: '6sec 이하', max: 6, unit: 'sec'),
           _okRow('Rotor RPM', '240RPM'),
           _numRow('Rotor 240RPM 도달시간', spec: '12sec', max: 12, unit: 'sec'),
+          TableRowTemplate(
+            label: 'Maglev X,Y,Z Sensor Check',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_xyz_sensor_check.jpg',
+            ],
+          ),
         ],
-        photos: ['Maglev X,Y,Z Sensor Check'],
       ),
       _tableItem(
         id: 'rtp_2_11e_maglev_param_setting',
@@ -1695,8 +1746,23 @@ class SeedData {
             'MOSFET 전압 체크 (붉은색만 확인)',
             '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
           ),
+          TableRowTemplate(
+            label: '부상 Parking Para',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_parking_para.jpg',
+            ],
+          ),
+          TableRowTemplate(
+            label: '전류제한시간증가',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_current_limit_time_increase.jpg',
+            ],
+          ),
         ],
-        photos: ['부상 Parking Para', '전류제한시간증가'],
       ),
       _tableItem(
         id: 'rtp_2_12_baseplate',
