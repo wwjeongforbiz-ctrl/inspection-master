@@ -11,6 +11,7 @@ enum CellKind {
   okNg, // OK / NG 2단 토글
   number, // 숫자 입력 + Spec 상하한 판정
   text, // 자유 텍스트 (S/N, 모델명 등 대조 확인용)
+  choice, // 정해진 옵션 중 하나 선택 (예: I / Fork, Original / Point Contact)
 }
 
 String cellKindToStr(CellKind k) => k.toString().split('.').last;
@@ -38,6 +39,7 @@ class TableRowTemplate {
   final List<double?>? cellSpecMax; // 컬럼별 개별 상한 (미지정 시 specMax 사용)
   final List<String> photoSlotLabels; // 행 전용 사진 슬롯 라벨 (예: PM1 Pre/Post)
   final List<String> referenceImageUrls; // 항상 표시되는 고정 참고 사진 (관리자 수정 가능)
+  final List<String> choiceOptions; // cellKind가 choice일 때 선택 가능한 옵션 목록 (예: ['I', 'Fork'])
   // 이 행의 참고 사진(referenceImageUrls) 바로 아래에 표시되는 개별 설명
   // 문구. 예전에는 여러 행의 참고 사진에 대한 설명이 item.footnote 하나로
   // 통합되어 표 하단에 뭉쳐서 표시되었는데, 사용자가 "어떤 설명이 어떤
@@ -74,6 +76,7 @@ class TableRowTemplate {
     this.cellSpecMax,
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
+    this.choiceOptions = const [],
     this.imageNote = '',
     this.graphInput = false,
     this.fullWidthImage = false,
@@ -97,6 +100,7 @@ class TableRowTemplate {
     'cellSpecMax': cellSpecMax,
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
+    'choiceOptions': choiceOptions,
     'imageNote': imageNote,
     'graphInput': graphInput,
     'fullWidthImage': fullWidthImage,
@@ -129,6 +133,9 @@ class TableRowTemplate {
         const [],
     referenceImageUrls:
         (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
+        const [],
+    choiceOptions:
+        (j['choiceOptions'] as List?)?.map((e) => e.toString()).toList() ??
         const [],
     imageNote: j['imageNote'] as String? ?? '',
     graphInput: j['graphInput'] as bool? ?? false,

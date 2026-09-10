@@ -539,6 +539,13 @@ class DemoSeed {
               cell.makerValue = 'MKS';
               cell.pnValue = 'STD-${1000 + rng.nextInt(8999)}';
               cell.snValue = 'SN${100000 + rng.nextInt(899999)}';
+            } else if (row.label == 'Quartz Blade') {
+              // 2.31 TM Robot Blade Type: 숫자가 아니라 I/Fork 중 하나
+              cell.textValue = rng.nextBool() ? 'I' : 'Fork';
+            } else if (row.label == 'Load Lock A' ||
+                row.label == 'Load Lock B') {
+              // 2.32 Load Lock Shelf Type: 숫자가 아니라 Original/Point Contact
+              cell.textValue = rng.nextBool() ? 'Original' : 'Point Contact';
             } else {
               cell.textValue = row.label.length > 14
                   ? 'CFG-${100 + rng.nextInt(899)}'

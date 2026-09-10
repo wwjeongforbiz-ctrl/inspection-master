@@ -131,6 +131,7 @@ class TableRowResult {
   List<PhotoSlotResult> photoSlots;
   List<String> photoSlotLabels; // 템플릿에서 복사된 슬롯 라벨 목록
   List<String> referenceImageUrls; // 항상 표시되는 고정 참고 사진 (템플릿에서 복사)
+  List<String> choiceOptions; // cellKindStr이 choice일 때 선택 가능한 옵션 목록
   String imageNote; // 참고 사진 바로 아래에 표시되는 행 전용 설명 문구 (템플릿에서 복사)
   bool graphInput; // true면 "그래프 데이터 입력" 기능 표시 (예: RTO Profile)
   bool fullWidthImage; // true면 referenceImageUrls(1개)를 페이지 좌우 폭 꽉 채워 표시 (버튼 없음)
@@ -158,6 +159,7 @@ class TableRowResult {
     this.photoSlots = const [],
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
+    this.choiceOptions = const [],
     this.imageNote = '',
     this.graphInput = false,
     this.fullWidthImage = false,
@@ -227,6 +229,7 @@ class TableRowResult {
     'photoSlots': photoSlots.map((e) => e.toJson()).toList(),
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
+    'choiceOptions': choiceOptions,
     'imageNote': imageNote,
     'graphInput': graphInput,
     'fullWidthImage': fullWidthImage,

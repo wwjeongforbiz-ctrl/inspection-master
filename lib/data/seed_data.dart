@@ -2202,9 +2202,15 @@ class SeedData {
           _okRow('Buzzer', 'Sound 유/무'),
           _okRow('Color 순서', '빨/흰/녹/파(상부부터)'),
           _okRow('점등 여부 확인', 'On/Off'),
-          _okRow('Half/Bar Type 확인', 'Bar(봉)'),
+          TableRowTemplate(
+            label: 'Half/Bar Type 확인',
+            specText: 'Bar(봉)',
+            referenceImageUrls: const [
+              'assets/reference/signal_tower_half.jpg',
+              'assets/reference/signal_tower_bar.jpg',
+            ],
+          ),
         ],
-        photos: const ['Half Type', 'Bar Type'],
       ),
       _tableItem(
         id: 'rtp_2_26_slow_rough_valve',
@@ -2214,9 +2220,18 @@ class SeedData {
         columns: const ['결과(sec)'],
         rows: [
           _numRow('L/L A', spec: '8sec±2', min: 6, max: 10, unit: 'sec'),
-          _numRow('L/L B', spec: '8sec±2', min: 6, max: 10, unit: 'sec'),
+          TableRowTemplate(
+            label: 'L/L B',
+            specText: '8sec±2',
+            cellKind: CellKind.number,
+            specMin: 6,
+            specMax: 10,
+            unit: 'sec',
+            referenceImageUrls: const [
+              'assets/reference/rough_valve_nut.jpg',
+            ],
+          ),
         ],
-        photos: const ['조절너트'],
       ),
       _tableItem(
         id: 'rtp_2_27_gasbox_dp',
@@ -2232,6 +2247,7 @@ class SeedData {
         title: '2.28 가공품 Serial Number Check',
         shortTitle: '가공품 S/N',
         description: '※ AGI : Adjustable Gas Injector',
+        hideSpecColumn: true,
         rows: [
           _textRow('Heater block'),
           _textRow('Chamber'),
@@ -2246,6 +2262,7 @@ class SeedData {
         order: 46,
         title: '2.29 DSP Firmware Version Check',
         shortTitle: 'DSP Firmware',
+        specColumnHeader: 'Firmware Version',
         columns: const ['결과'],
         rows: [
           _okRow('PM1', '33220320.0'),
@@ -2274,11 +2291,11 @@ class SeedData {
         order: 49,
         title: '2.32 Load Lock Shelf Type',
         shortTitle: 'L/L Shelf Type',
-        description: '※ RTS : Original / ISSG : Point Contact',
+        footnote: '• RTS : Original\n• ISSG : Point Contact',
         columns: const ['결과'],
         rows: [
-          _textRow('Load Lock A', 'Original'),
-          _textRow('Load Lock B', 'Original'),
+          _textRow('Load Lock A', 'Original/Point Contact'),
+          _textRow('Load Lock B', 'Original/Point Contact'),
         ],
       ),
       _tableItem(
