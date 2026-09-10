@@ -59,7 +59,16 @@ class DataService extends ChangeNotifier {
     // v10: 2.6 MFC Serial Number Check 행 순서를 "가스 종류별 그룹(N/O →
     // 각 가스별 CH#A/B/C)"에서 원본 문서와 동일한 "채널별 그룹(CH#A 9개 →
     // CH#B 9개 → CH#C 9개)"으로 변경.
-    const seedVersion = 10;
+    // v11: [버그 수정] v10 이후(2.11 K-Maglev Check photos→referenceImageUrls
+    // 전환, aa08a15/dfd301b)에서 seedVersion을 올리지 않아, 이미 seedVersion
+    // 10으로 시딩된 기기/브라우저는 _templatesBox(템플릿 저장소)가 전혀
+    // 재시딩되지 않고 예전 템플릿(참고사진 행 없음, photoSlotLabels만 있는
+    // 버전)이 그대로 남아있었다. 그 결과 _resyncMaglevReferenceRows()가
+    // 참조하는 templateSets 자체가 구버전이라 아무 것도 복원하지 못했고,
+    // 새로 만드는 세션도 구버전 템플릿으로 생성되어 "미촬영" 슬롯이 계속
+    // 보였다. seedVersion을 올려 _templatesBox를 강제로 재시딩한다(세션은
+    // 여전히 보존됨).
+    const seedVersion = 11;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
