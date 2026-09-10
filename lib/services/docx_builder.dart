@@ -794,47 +794,108 @@ class DocxBuilder {
         }
         // 행별 고정 참고 사진 (SPEC이 숫자가 아니라 "사진 참조"인 경우 등,
         // 화면(item_detail_screen.dart)에 항상 표시되는 참고 사진을 문서에도 동일하게 삽입)
-        for (final r in item.tableRows) {
-          if (r.referenceImageUrls.isEmpty) continue;
-          final refBytesList = r.referenceImageUrls
-              .map((u) => referenceImages[u])
-              .whereType<Uint8List>()
+        //
+        // 참고 사진이 1장뿐인 행이 연속되면 각 행마다 별도의 표(1칸, 폭 33%)를
+        // 만들어 세로로 쌓았기 때문에, 사진이 작을 때 페이지 우측에 큰 여백이
+        // 남는 문제가 있었다. 이를 방지하기 위해 "단일 이미지 + 일반(그래프/
+        // 전체폭 아님) 행"이 연속되면 2개씩 짝지어 한 표의 한 행(각 50% 폭)에
+        // 가로로 나란히 배치한다(홀수 개면 마지막 1개는 50% 폭으로 단독 표시).
+        {
+          String pairedImageCellXml(String label, Uint8List bytes) {
+            final imgRef = _registerImageBytes(images, bytes);
+            return '<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr>'
+                '${_para('[$label] 참고 사진 (원본 문서)', size: 18, color: '666666')}'
+                '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_drawingXml(imgRef, 300, 300)}</w:p>'
+                '</w:tc>';
+          }
+
+          final refRows = item.tableRows
+              .where((r) => r.referenceImageUrls.isNotEmpty)
               .toList();
-          if (refBytesList.isEmpty) continue;
-          buf.write(
-            _para('[${r.label}] 참고 사진 (원본 문서)', size: 18, color: '666666'),
-          );
-          if ((r.graphInput || r.fullWidthImage) && refBytesList.length == 1) {
-            // RTO Profile 같은 그래프 참고 사진은 작은 격자 대신 페이지
-            // 좌우 폭을 꽉 채우는 큰 이미지로 표시한다.
-            final imgRef = _registerImageBytes(images, refBytesList.first);
-            buf.write(
-              '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
-              '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
-              '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
-            );
-            buf.write('<w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/></w:tcPr>');
-            buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
-            // 본문 usable width(A4, 좌우 여백 1134twips씩)는 약 642px(96dpi
-            // 기준). 원본 차트 비율(1400x700=2:1)을 유지해 세로 크기를 계산한다.
-            buf.write(_drawingXml(imgRef, 642, 321));
-            buf.write('</w:p></w:tc>');
-            buf.write('</w:tr></w:tbl><w:p/>');
-          } else {
-            buf.write(
-              '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
-              '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
-              '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
-            );
-            const perRow = 3;
-            for (final bytes in refBytesList) {
-              final imgRef = _registerImageBytes(images, bytes);
+          var refIdx = 0;
+          while (refIdx < refRows.length) {
+            final r = refRows[refIdx];
+            final refBytesList = r.referenceImageUrls
+                .map((u) => referenceImages[u])
+                .whereType<Uint8List>()
+                .toList();
+            if (refBytesList.isEmpty) {
+              refIdx++;
+              continue;
+            }
+            final isFullWidthSingle =
+                (r.graphInput || r.fullWidthImage) && refBytesList.length == 1;
+            if (isFullWidthSingle || refBytesList.length != 1) {
               buf.write(
-                '<w:tc><w:tcPr><w:tcW w:w="${(5000 / perRow).round()}" w:type="pct"/></w:tcPr>',
+                _para('[${r.label}] 참고 사진 (원본 문서)', size: 18, color: '666666'),
               );
-              buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
-              buf.write(_drawingXml(imgRef, 200, 200));
-              buf.write('</w:p></w:tc>');
+              if (isFullWidthSingle) {
+                // RTO Profile 같은 그래프 참고 사진은 작은 격자 대신 페이지
+                // 좌우 폭을 꽉 채우는 큰 이미지로 표시한다.
+                final imgRef = _registerImageBytes(images, refBytesList.first);
+                buf.write(
+                  '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+                  '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+                  '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
+                );
+                buf.write('<w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/></w:tcPr>');
+                buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+                // 본문 usable width(A4, 좌우 여백 1134twips씩)는 약 642px(96dpi
+                // 기준). 원본 차트 비율(1400x700=2:1)을 유지해 세로 크기를 계산한다.
+                buf.write(_drawingXml(imgRef, 642, 321));
+                buf.write('</w:p></w:tc>');
+                buf.write('</w:tr></w:tbl><w:p/>');
+              } else {
+                buf.write(
+                  '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+                  '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+                  '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
+                );
+                const perRow = 3;
+                for (final bytes in refBytesList) {
+                  final imgRef = _registerImageBytes(images, bytes);
+                  buf.write(
+                    '<w:tc><w:tcPr><w:tcW w:w="${(5000 / perRow).round()}" w:type="pct"/></w:tcPr>',
+                  );
+                  buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+                  buf.write(_drawingXml(imgRef, 200, 200));
+                  buf.write('</w:p></w:tc>');
+                }
+                buf.write('</w:tr></w:tbl><w:p/>');
+              }
+              refIdx++;
+              continue;
+            }
+            // 단일 이미지 + 일반 행: 다음 행도 같은 조건이면 짝지어 가로 배치.
+            TableRowResult? nextR;
+            Uint8List? nextBytes;
+            if (refIdx + 1 < refRows.length) {
+              final cand = refRows[refIdx + 1];
+              final candBytesList = cand.referenceImageUrls
+                  .map((u) => referenceImages[u])
+                  .whereType<Uint8List>()
+                  .toList();
+              final candIsFullWidthSingle =
+                  (cand.graphInput || cand.fullWidthImage) &&
+                  candBytesList.length == 1;
+              if (candBytesList.length == 1 && !candIsFullWidthSingle) {
+                nextR = cand;
+                nextBytes = candBytesList.first;
+              }
+            }
+            buf.write(
+              '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+              '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+              '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
+            );
+            buf.write(pairedImageCellXml(r.label, refBytesList.first));
+            if (nextR != null && nextBytes != null) {
+              buf.write(pairedImageCellXml(nextR.label, nextBytes));
+              refIdx += 2;
+            } else {
+              // 짝지을 다음 행이 없는 마지막 1장: 나머지 50% 폭은 빈 칸으로 둔다.
+              buf.write('<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr><w:p/></w:tc>');
+              refIdx++;
             }
             buf.write('</w:tr></w:tbl><w:p/>');
           }

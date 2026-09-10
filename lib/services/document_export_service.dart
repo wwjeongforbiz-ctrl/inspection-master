@@ -1098,64 +1098,167 @@ class DocumentExportService {
           }
           // 행별 고정 참고 사진 (SPEC이 숫자가 아니라 "사진 참조"인 경우 등,
           // 화면(item_detail_screen.dart)에 항상 표시되는 참고 사진을 문서에도 동일하게 삽입)
-          for (final r in item.tableRows) {
-            if (r.referenceImageUrls.isEmpty) continue;
-            final imgs = r.referenceImageUrls
-                .map((u) => referenceImages[u])
-                .whereType<Uint8List>()
-                .toList();
-            if (imgs.isEmpty) continue;
-            widgets.add(pw.SizedBox(height: 6));
-            widgets.add(
-              pw.Text(
-                '[${r.label}] 참고 사진 (원본 문서)',
-                style: pw.TextStyle(
-                  font: fontData,
-                  fontSize: 9,
-                  color: PdfColors.grey700,
+          //
+          // 참고 사진이 1장뿐인 행이 연속되면 각 행을 세로로 하나씩 쌓았을 때
+          // 사진 원본이 작아 페이지 좌우에 큰 여백이 남는 문제가 있었다. 이를
+          // 방지하기 위해 "단일 이미지 + 일반(그래프/전체폭 아님) 행"이 연속되면
+          // 2개씩 짝지어 한 줄에 가로로 나란히 배치한다(홀수 개면 마지막 1개는
+          // 단독으로 표시). 그래프/전체폭 이미지 행이나 한 행에 이미지가
+          // 여러 장인 행은 기존 방식(전체폭 큰 이미지 / Wrap 격자)을 그대로 유지.
+          final refFullWidth = PdfPageFormat.a4.width - 28 - 28;
+
+          pw.Widget refCaptionedImage(
+            String label,
+            Uint8List bytes,
+            double width,
+            double height,
+          ) {
+            return pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  '[$label] 참고 사진 (원본 문서)',
+                  style: pw.TextStyle(
+                    font: fontData,
+                    fontSize: 9,
+                    color: PdfColors.grey700,
+                  ),
                 ),
-              ),
-            );
-            widgets.add(pw.SizedBox(height: 3));
-            if ((r.graphInput || r.fullWidthImage) && imgs.length == 1) {
-              // RTO Profile 같은 그래프 참고 사진은 표 안의 작은 격자 대신
-              // 페이지 좌우 폭을 꽉 채우는 큰 이미지로 표시한다.
-              final fullWidth = PdfPageFormat.a4.width - 28 - 28;
-              widgets.add(
+                pw.SizedBox(height: 3),
                 pw.Container(
-                  width: fullWidth,
-                  height: fullWidth * 0.5,
+                  width: width,
+                  height: height,
                   decoration: pw.BoxDecoration(
                     border: pw.Border.all(color: PdfColors.grey400),
                   ),
                   child: pw.Image(
-                    pw.MemoryImage(imgs.first),
+                    pw.MemoryImage(bytes),
                     fit: pw.BoxFit.contain,
                   ),
                 ),
-              );
-            } else {
+              ],
+            );
+          }
+
+          final refRows = item.tableRows
+              .where((r) => r.referenceImageUrls.isNotEmpty)
+              .toList();
+          var refIdx = 0;
+          while (refIdx < refRows.length) {
+            final r = refRows[refIdx];
+            final imgs = r.referenceImageUrls
+                .map((u) => referenceImages[u])
+                .whereType<Uint8List>()
+                .toList();
+            if (imgs.isEmpty) {
+              refIdx++;
+              continue;
+            }
+            final isFullWidthSingle =
+                (r.graphInput || r.fullWidthImage) && imgs.length == 1;
+            if (isFullWidthSingle || imgs.length != 1) {
+              // 그래프/전체폭 이미지 1장 또는 한 행에 이미지가 여러 장인 경우:
+              // 기존 방식 그대로 단독 렌더링.
+              widgets.add(pw.SizedBox(height: 6));
+              if (isFullWidthSingle) {
+                widgets.add(
+                  refCaptionedImage(
+                    r.label,
+                    imgs.first,
+                    refFullWidth,
+                    refFullWidth * 0.5,
+                  ),
+                );
+              } else {
+                widgets.add(
+                  pw.Text(
+                    '[${r.label}] 참고 사진 (원본 문서)',
+                    style: pw.TextStyle(
+                      font: fontData,
+                      fontSize: 9,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                );
+                widgets.add(pw.SizedBox(height: 3));
+                widgets.add(
+                  pw.Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: imgs
+                        .map(
+                          (bytes) => pw.Container(
+                            width: 160,
+                            height: 160,
+                            decoration: pw.BoxDecoration(
+                              border: pw.Border.all(color: PdfColors.grey400),
+                            ),
+                            child: pw.Image(
+                              pw.MemoryImage(bytes),
+                              fit: pw.BoxFit.contain,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                );
+              }
+              refIdx++;
+              continue;
+            }
+            // 단일 이미지 + 일반 행: 다음 행도 같은 조건이면 짝지어 가로 배치.
+            TableRowResult? nextR;
+            List<Uint8List> nextImgs = const [];
+            if (refIdx + 1 < refRows.length) {
+              final cand = refRows[refIdx + 1];
+              final candImgs = cand.referenceImageUrls
+                  .map((u) => referenceImages[u])
+                  .whereType<Uint8List>()
+                  .toList();
+              final candIsFullWidthSingle =
+                  (cand.graphInput || cand.fullWidthImage) &&
+                  candImgs.length == 1;
+              if (candImgs.length == 1 && !candIsFullWidthSingle) {
+                nextR = cand;
+                nextImgs = candImgs;
+              }
+            }
+            widgets.add(pw.SizedBox(height: 6));
+            if (nextR != null) {
+              final pairWidth = (refFullWidth - 8) / 2;
               widgets.add(
-                pw.Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: imgs
-                      .map(
-                        (bytes) => pw.Container(
-                          width: 160,
-                          height: 160,
-                          decoration: pw.BoxDecoration(
-                            border: pw.Border.all(color: PdfColors.grey400),
-                          ),
-                          child: pw.Image(
-                            pw.MemoryImage(bytes),
-                            fit: pw.BoxFit.contain,
-                          ),
-                        ),
-                      )
-                      .toList(),
+                pw.Row(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    refCaptionedImage(
+                      r.label,
+                      imgs.first,
+                      pairWidth,
+                      210,
+                    ),
+                    pw.SizedBox(width: 8),
+                    refCaptionedImage(
+                      nextR.label,
+                      nextImgs.first,
+                      pairWidth,
+                      210,
+                    ),
+                  ],
                 ),
               );
+              refIdx += 2;
+            } else {
+              // 짝지을 다음 행이 없는 마지막 1장: 페이지 폭 절반 크기로 표시
+              // (기존 160x160보다 크게 키워 여백을 줄인다).
+              widgets.add(
+                refCaptionedImage(
+                  r.label,
+                  imgs.first,
+                  (refFullWidth - 8) / 2,
+                  210,
+                ),
+              );
+              refIdx++;
             }
           }
           // 행별 NG 사유 (한 화면에 NG 행이 여러 개일 수 있으므로 각 행마다 표시)

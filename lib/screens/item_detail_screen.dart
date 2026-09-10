@@ -1134,14 +1134,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     ),
                   ),
                 ),
-                for (final row in item.tableRows)
-                  if (row.referenceImageUrls.isNotEmpty ||
-                      row.graphInput ||
-                      row.fullWidthImage)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: _rowReferenceImages(row),
-                    ),
+                ..._referenceImageBlocks(),
                 for (final row in ngRows)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
@@ -1492,6 +1485,71 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 그 외에는 네트워크 이미지로 렌더링한다.
   // 행별 참고 사진(그래프 등)을 화면 좌우로 꽉 차게 크게 표시한다. 태블릿처럼
   // 화면이 넓을 때는 그만큼 더 크게 보여 세부 내용을 읽기 쉽게 한다.
+  //
+  // 참고 사진이 1장뿐인 행이 연속되면 각 행을 세로로 하나씩 쌓았을 때 사진
+  // 원본이 작아 화면 좌우에 큰 여백이 남는 문제가 있었다. 이를 방지하기 위해
+  // "단일 이미지 + 일반(그래프/전체폭 아님) 행"이 연속되면 2개씩 짝지어 한
+  // 줄에 가로로 나란히 배치한다(홀수 개면 마지막 1개는 단독으로 표시).
+  // 그래프 입력 버튼이 있는 행(graphInput)이나 fullWidthImage 행, 또는 한
+  // 행에 이미지가 여러 장인 행은 페어링 대상에서 제외하고 기존처럼 단독으로
+  // 세로 배치한다.
+  List<Widget> _referenceImageBlocks() {
+    final rows = item.tableRows
+        .where(
+          (r) =>
+              r.referenceImageUrls.isNotEmpty ||
+              r.graphInput ||
+              r.fullWidthImage,
+        )
+        .toList();
+    final blocks = <Widget>[];
+    var i = 0;
+    while (i < rows.length) {
+      final row = rows[i];
+      final isPairable =
+          row.referenceImageUrls.length == 1 &&
+          !row.graphInput &&
+          !row.fullWidthImage;
+      if (!isPairable) {
+        blocks.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: _rowReferenceImages(row),
+          ),
+        );
+        i++;
+        continue;
+      }
+      TableRowResult? next;
+      if (i + 1 < rows.length) {
+        final cand = rows[i + 1];
+        final candPairable =
+            cand.referenceImageUrls.length == 1 &&
+            !cand.graphInput &&
+            !cand.fullWidthImage;
+        if (candPairable) next = cand;
+      }
+      if (next != null) {
+        blocks.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: _rowReferenceImagePair(row, next),
+          ),
+        );
+        i += 2;
+      } else {
+        blocks.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: _rowReferenceImages(row),
+          ),
+        );
+        i++;
+      }
+    }
+    return blocks;
+  }
+
   Widget _rowReferenceImages(TableRowResult row) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
@@ -1527,6 +1585,54 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  // 참고 사진이 1장뿐인 행 2개를 가로로 나란히 배치한다(각각 화면 폭의 절반씩
+  // 사용). 좁은 화면(모바일 폭)에서는 한 장의 폭이 너무 작아지지 않도록
+  // LayoutBuilder로 가용 폭을 확인해 일정 폭 이하면 세로 배치로 되돌린다.
+  Widget _rowReferenceImagePair(TableRowResult a, TableRowResult b) {
+    const minPairWidth = 320.0; // 이보다 좁으면 가로 2분할이 오히려 작아짐
+    Widget singleImage(TableRowResult row) {
+      final url = row.referenceImageUrls.first;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '[${row.label}] 참고 사진 (원본 문서, 눌러서 확대)',
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
+          const SizedBox(height: 8),
+          referenceImageFull(url, maxHeight: 320),
+        ],
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < minPairWidth * 2 + 12) {
+            // 화면이 좁으면 가로 2분할 대신 세로로 쌓아 표시.
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                singleImage(a),
+                const SizedBox(height: 14),
+                singleImage(b),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: singleImage(a)),
+              const SizedBox(width: 12),
+              Expanded(child: singleImage(b)),
+            ],
+          );
+        },
       ),
     );
   }
