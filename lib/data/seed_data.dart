@@ -2123,6 +2123,7 @@ class SeedData {
         title: '2.22 TM & Robot Serial Number',
         shortTitle: 'TM/Robot S/N',
         columns: const ['P/N', 'S/N'],
+        hideSpecColumn: true,
         rows: [
           _textRow('EFEM Serial Number(Brooks)'),
           _textRow('TM Serial Number(Brooks)'),
@@ -2160,6 +2161,7 @@ class SeedData {
         shortTitle: 'Teaching ATM',
         description: 'Module 별 Z-Axis / Y / X Teaching 값',
         columns: const ['Z-Axis', 'Y', 'X'],
+        hideSpecColumn: true,
         rows: [
           _textRow('CM1'),
           _textRow('CM2'),
@@ -2176,6 +2178,7 @@ class SeedData {
         shortTitle: 'Teaching TM',
         description: 'Module/Arm 별 R / T / BTO / Lower Teaching 값',
         columns: const ['R', 'T', 'BTO', 'Lower'],
+        hideSpecColumn: true,
         rows: [
           _textRow('PM1(Position3) A arm'),
           _textRow('PM1(Position3) B arm'),
