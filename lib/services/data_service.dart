@@ -128,11 +128,154 @@ class DataService extends ChangeNotifier {
     sessions.sort((a, b) => b.startedAt.compareTo(a.startedAt));
     _cleanupStaleReferenceImages();
     _resyncItemTextFromTemplates();
+    _resyncItemPhotoSlots();
     _cleanupStaleEsdItems();
+    _resyncMaglevReferenceRows();
     _resyncGasFlowRows();
     _resyncMfcSnRowOrder();
     _resyncMfcSnMakerPnSnFields();
     notifyListeners();
+  }
+
+  /// 요청(K-Maglev Check 참고사진 "미촬영" 표시 버그 수정): 항목 레벨
+  /// photoSlotLabels(예: K-Maglev의 'Stator Align', 'SCB Check' 등)가
+  /// seed_data.dart에서 행 레벨 referenceImageUrls(고정 참고사진)로
+  /// 전환되어 템플릿에서는 photoSlotLabels가 빈 배열이 되었지만, 이미
+  /// 생성되어 저장된 기존 세션(inspection_sessions)의
+  /// InspectionItemResult.photoSlots에는 예전 촬영 슬롯(base64Data: null
+  /// = "미촬영")이 세션 보존 정책상 그대로 남아있어, 화면에 불필요한
+  /// "미촬영" 촬영 슬롯 UI가 계속 표시되는 문제가 있었다(K-Maglev
+  /// Check 6개 항목뿐 아니라 과거 Mux/EFEM 전환 등 동일 패턴 전환 전체에
+  /// 잠재).
+  /// 여기서 항목 로드 시점마다 최신 템플릿의 photoSlotLabels를 기준으로
+  /// 기존 세션의 item.photoSlots를 다시 맞춘다. 라벨이 그대로 남아있는
+  /// 슬롯은 이미 촬영된 사진(base64Data)을 보존하고, 템플릿에서 사라진
+  /// 라벨의 슬롯만 제거한다(새로 추가된 라벨의 슬롯은 빈 슬롯으로 추가).
+  void _resyncItemPhotoSlots() {
+    final byId = <String, InspectionItemTemplate>{};
+    for (final set in templateSets) {
+      for (final t in set.items) {
+        byId[t.id] = t;
+      }
+    }
+    for (final t in commonItems) {
+      byId[t.id] = t;
+    }
+    for (final session in sessions) {
+      var changed = false;
+      for (final item in session.items) {
+        final t = byId[item.templateId];
+        if (t == null) continue;
+        final targetLabels = t.photoSlotLabels;
+        final currentLabels = item.photoSlots.map((p) => p.label).toList();
+        if (_listEquals(currentLabels, targetLabels)) continue;
+        final oldByLabel = <String, List<PhotoSlotResult>>{};
+        for (final p in item.photoSlots) {
+          oldByLabel.putIfAbsent(p.label, () => []).add(p);
+        }
+        item.photoSlots = targetLabels.map((label) {
+          final queue = oldByLabel[label];
+          if (queue != null && queue.isNotEmpty) {
+            return queue.removeAt(0);
+          }
+          return PhotoSlotResult(label: label);
+        }).toList();
+        changed = true;
+      }
+      if (changed) {
+        _sessionsBox.put(session.id, session.toJson());
+      }
+    }
+  }
+
+  /// 요청(K-Maglev Check 참고사진 "미촬영" 표시 버그 수정, 계속): K-Maglev
+  /// Check 6개 항목(rtp_2_11_maglev 등)은 photos(항목 레벨 촬영 슬롯)를
+  /// 행 레벨 referenceImageUrls로 전환하면서 "Stator Align", "SCB Check"
+  /// 등 참고사진 전용 TableRowTemplate 행이 새로 추가되어 최신 템플릿의
+  /// rows 개수가 기존 세션보다 많아졌다. 세션 보존 정책상 기존 세션의
+  /// tableRows는 자동으로 늘어나지 않으므로, 여기서 최신 템플릿 rows를
+  /// 기준으로 기존 세션에 누락된 참고사진 행을 복원한다(_resyncGasFlowRows
+  /// 와 동일한 라벨 매칭 방식으로 이미 입력된 값은 보존).
+  static const List<String> _kMaglevReferenceRowTemplateIds = [
+    'rtp_2_11_maglev',
+    'rtp_2_11a_maglev_gain_check',
+    'rtp_2_11b_maglev_motor_gain',
+    'rtp_2_11c_maglev_hall_optimize',
+    'rtp_2_11d_maglev_xyz_sensor',
+    'rtp_2_11e_maglev_param_setting',
+  ];
+
+  void _resyncMaglevReferenceRows() {
+    for (final templateId in _kMaglevReferenceRowTemplateIds) {
+      _resyncRowsByLabel(templateId);
+    }
+  }
+
+  /// [_resyncGasFlowRows]에서 사용하던 "최신 템플릿 rows 기준으로 기존
+  /// 세션의 누락된 행을 라벨 매칭으로 복원"하는 로직을 임의의 templateId에
+  /// 재사용할 수 있도록 범용화한 헬퍼.
+  void _resyncRowsByLabel(String templateId) {
+    InspectionItemTemplate? template;
+    for (final set in templateSets) {
+      for (final t in set.items) {
+        if (t.id == templateId) {
+          template = t;
+          break;
+        }
+      }
+      if (template != null) break;
+    }
+    if (template == null) return;
+    final correctRows = template.tableRows;
+    if (correctRows.isEmpty) return;
+
+    for (final session in sessions) {
+      for (final item in session.items) {
+        if (item.templateId != templateId) continue;
+        if (item.tableRows.length >= correctRows.length) continue;
+
+        final oldByLabel = <String, List<TableRowResult>>{};
+        for (final r in item.tableRows) {
+          oldByLabel.putIfAbsent(r.label, () => []).add(r);
+        }
+        final rebuilt = <TableRowResult>[];
+        for (final tmplRow in correctRows) {
+          final queue = oldByLabel[tmplRow.label];
+          if (queue != null && queue.isNotEmpty) {
+            rebuilt.add(queue.removeAt(0));
+          } else {
+            rebuilt.add(
+              TableRowResult(
+                label: tmplRow.label,
+                specText: tmplRow.specText,
+                cellKindStr: cellKindToStr(tmplRow.cellKind),
+                specMin: tmplRow.specMin,
+                specMax: tmplRow.specMax,
+                unit: tmplRow.unit,
+                merged: tmplRow.merged,
+                makerPnSn: tmplRow.makerPnSn,
+                makerLabel: tmplRow.makerLabel,
+                modelLabel: tmplRow.modelLabel,
+                groupKey: tmplRow.groupKey,
+                pmIndex: tmplRow.pmIndex,
+                cellSpecMin: tmplRow.cellSpecMin,
+                cellSpecMax: tmplRow.cellSpecMax,
+                cells: List.generate(
+                  tmplRow.merged ? 1 : template!.tableColumns.length,
+                  (_) => TableCellResult(),
+                ),
+                photoSlotLabels: tmplRow.photoSlotLabels,
+                referenceImageUrls: tmplRow.referenceImageUrls,
+                graphInput: tmplRow.graphInput,
+                fullWidthImage: tmplRow.fullWidthImage,
+              ),
+            );
+          }
+        }
+        item.tableRows = rebuilt;
+        _sessionsBox.put(session.id, session.toJson());
+      }
+    }
   }
 
   /// 과거 seedVersion 8 이하로 시딩된 기기/브라우저에서는 "2.5 Gas Flow
