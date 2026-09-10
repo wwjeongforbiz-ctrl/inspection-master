@@ -2355,7 +2355,15 @@ class SeedData {
         title: '2.36 EFEM Light Curtain Check',
         shortTitle: 'EFEM Light Curtain',
         columns: const ['결과'],
-        rows: [_okRow('EFEM Light Curtain 적용', '그림 참조')],
+        rows: [
+          TableRowTemplate(
+            label: 'EFEM Light Curtain 적용',
+            specText: '그림 참조',
+            referenceImageUrls: const [
+              'assets/reference/efem_light_curtain.jpg',
+            ],
+          ),
+        ],
         photos: const ['EFEM Light Curtain'],
       ),
       _tableItem(
