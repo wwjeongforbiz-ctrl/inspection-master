@@ -546,6 +546,18 @@ class DataService extends ChangeNotifier {
           item.footnote = t.footnote;
           changed = true;
         }
+        if (item.hideSpecColumn != t.hideSpecColumn) {
+          item.hideSpecColumn = t.hideSpecColumn;
+          changed = true;
+        }
+        if (item.specColumnHeader != t.specColumnHeader) {
+          item.specColumnHeader = t.specColumnHeader;
+          changed = true;
+        }
+        if (item.checkPointColumnHeader != t.checkPointColumnHeader) {
+          item.checkPointColumnHeader = t.checkPointColumnHeader;
+          changed = true;
+        }
         if (item.labelColumnScale != t.labelColumnScale) {
           item.labelColumnScale = t.labelColumnScale;
           changed = true;
@@ -571,8 +583,22 @@ class DataService extends ChangeNotifier {
           }
           for (final r in item.tableRows) {
             final tr = tmplByLabel[r.label];
-            if (tr != null && r.imageNote != tr.imageNote) {
+            if (tr == null) continue;
+            if (r.imageNote != tr.imageNote) {
               r.imageNote = tr.imageNote;
+              changed = true;
+            }
+            if (r.specText != tr.specText) {
+              r.specText = tr.specText;
+              changed = true;
+            }
+            if (r.referenceImageUrls.join(',') !=
+                tr.referenceImageUrls.join(',')) {
+              r.referenceImageUrls = tr.referenceImageUrls;
+              changed = true;
+            }
+            if (r.photoSlotLabels.join(',') != tr.photoSlotLabels.join(',')) {
+              r.photoSlotLabels = tr.photoSlotLabels;
               changed = true;
             }
           }
