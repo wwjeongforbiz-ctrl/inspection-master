@@ -2209,6 +2209,7 @@ class SeedData {
               'assets/reference/signal_tower_half.jpg',
               'assets/reference/signal_tower_bar.jpg',
             ],
+            referenceImageLabels: const ['Half', 'Bar'],
           ),
         ],
       ),

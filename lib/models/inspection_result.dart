@@ -131,6 +131,7 @@ class TableRowResult {
   List<PhotoSlotResult> photoSlots;
   List<String> photoSlotLabels; // 템플릿에서 복사된 슬롯 라벨 목록
   List<String> referenceImageUrls; // 항상 표시되는 고정 참고 사진 (템플릿에서 복사)
+  List<String> referenceImageLabels; // 사진별 개별 캡션 (예: "Half", "Bar", 템플릿에서 복사)
   List<String> choiceOptions; // cellKindStr이 choice일 때 선택 가능한 옵션 목록
   String imageNote; // 참고 사진 바로 아래에 표시되는 행 전용 설명 문구 (템플릿에서 복사)
   bool graphInput; // true면 "그래프 데이터 입력" 기능 표시 (예: RTO Profile)
@@ -159,6 +160,7 @@ class TableRowResult {
     this.photoSlots = const [],
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
+    this.referenceImageLabels = const [],
     this.choiceOptions = const [],
     this.imageNote = '',
     this.graphInput = false,
@@ -229,6 +231,7 @@ class TableRowResult {
     'photoSlots': photoSlots.map((e) => e.toJson()).toList(),
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
+    'referenceImageLabels': referenceImageLabels,
     'choiceOptions': choiceOptions,
     'imageNote': imageNote,
     'graphInput': graphInput,
@@ -281,6 +284,11 @@ class TableRowResult {
         [],
     referenceImageUrls:
         (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
+        [],
+    referenceImageLabels:
+        (j['referenceImageLabels'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
         [],
     imageNote: j['imageNote'] as String? ?? '',
     graphInput: j['graphInput'] as bool? ?? false,

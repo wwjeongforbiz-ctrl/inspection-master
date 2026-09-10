@@ -1204,21 +1204,41 @@ class DocumentExportService {
                   pw.Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: imgs
-                        .map(
-                          (bytes) => pw.Container(
-                            width: 160,
-                            height: 160,
-                            decoration: pw.BoxDecoration(
-                              border: pw.Border.all(color: PdfColors.grey400),
+                    children: [
+                      for (var ii = 0; ii < imgs.length; ii++)
+                        pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            if (ii < r.referenceImageLabels.length &&
+                                r.referenceImageLabels[ii].isNotEmpty)
+                              pw.Padding(
+                                padding: const pw.EdgeInsets.only(bottom: 2),
+                                child: pw.Text(
+                                  '<${r.referenceImageLabels[ii]}>',
+                                  style: pw.TextStyle(
+                                    font: fontData,
+                                    fontSize: 8,
+                                    fontWeight: pw.FontWeight.bold,
+                                    color: PdfColors.grey700,
+                                  ),
+                                ),
+                              ),
+                            pw.Container(
+                              width: 160,
+                              height: 160,
+                              decoration: pw.BoxDecoration(
+                                border: pw.Border.all(
+                                  color: PdfColors.grey400,
+                                ),
+                              ),
+                              child: pw.Image(
+                                pw.MemoryImage(imgs[ii]),
+                                fit: pw.BoxFit.contain,
+                              ),
                             ),
-                            child: pw.Image(
-                              pw.MemoryImage(bytes),
-                              fit: pw.BoxFit.contain,
-                            ),
-                          ),
-                        )
-                        .toList(),
+                          ],
+                        ),
+                    ],
                   ),
                 );
                 if (r.imageNote.isNotEmpty) {

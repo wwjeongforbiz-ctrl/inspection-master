@@ -879,11 +879,24 @@ class DocxBuilder {
                   );
                   final cellPct = (5000 / chunk.length).round();
                   buf.write('<w:tr>');
-                  for (final bytes in chunk) {
+                  for (var ci = 0; ci < chunk.length; ci++) {
+                    final bytes = chunk[ci];
+                    final labelIdx = gi + ci;
+                    final caption =
+                        labelIdx < r.referenceImageLabels.length
+                        ? r.referenceImageLabels[labelIdx]
+                        : '';
                     final imgRef = _registerImageBytes(images, bytes);
                     buf.write(
                       '<w:tc><w:tcPr><w:tcW w:w="$cellPct" w:type="pct"/></w:tcPr>',
                     );
+                    if (caption.isNotEmpty) {
+                      buf.write(
+                        '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>'
+                        '<w:r><w:rPr><w:b/><w:sz w:val="16"/></w:rPr>'
+                        '<w:t>&lt;$caption&gt;</w:t></w:r></w:p>',
+                      );
+                    }
                     buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
                     buf.write(_drawingXml(imgRef, 200, 200));
                     buf.write('</w:p></w:tc>');

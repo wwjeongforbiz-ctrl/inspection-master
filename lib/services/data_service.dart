@@ -279,6 +279,7 @@ class DataService extends ChangeNotifier {
                 ),
                 photoSlotLabels: tmplRow.photoSlotLabels,
                 referenceImageUrls: tmplRow.referenceImageUrls,
+                referenceImageLabels: tmplRow.referenceImageLabels,
                 graphInput: tmplRow.graphInput,
                 fullWidthImage: tmplRow.fullWidthImage,
               ),
@@ -355,6 +356,7 @@ class DataService extends ChangeNotifier {
                 ),
                 photoSlotLabels: tmplRow.photoSlotLabels,
                 referenceImageUrls: tmplRow.referenceImageUrls,
+                referenceImageLabels: tmplRow.referenceImageLabels,
                 graphInput: tmplRow.graphInput,
                 fullWidthImage: tmplRow.fullWidthImage,
               ),
@@ -597,6 +599,11 @@ class DataService extends ChangeNotifier {
               r.referenceImageUrls = tr.referenceImageUrls;
               changed = true;
             }
+            if (r.referenceImageLabels.join(',') !=
+                tr.referenceImageLabels.join(',')) {
+              r.referenceImageLabels = tr.referenceImageLabels;
+              changed = true;
+            }
             if (r.photoSlotLabels.join(',') != tr.photoSlotLabels.join(',')) {
               r.photoSlotLabels = tr.photoSlotLabels;
               changed = true;
@@ -800,6 +807,7 @@ class DataService extends ChangeNotifier {
                     cellSpecMax: r.cellSpecMax,
                     photoSlotLabels: r.photoSlotLabels,
                     referenceImageUrls: r.referenceImageUrls,
+                    referenceImageLabels: r.referenceImageLabels,
                     imageNote: r.imageNote,
                     graphInput: r.graphInput,
                     fullWidthImage: r.fullWidthImage,

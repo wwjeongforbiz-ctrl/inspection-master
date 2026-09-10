@@ -39,6 +39,12 @@ class TableRowTemplate {
   final List<double?>? cellSpecMax; // 컬럼별 개별 상한 (미지정 시 specMax 사용)
   final List<String> photoSlotLabels; // 행 전용 사진 슬롯 라벨 (예: PM1 Pre/Post)
   final List<String> referenceImageUrls; // 항상 표시되는 고정 참고 사진 (관리자 수정 가능)
+  // referenceImageUrls와 같은 순서로 1:1 대응되는 사진별 개별 캡션
+  // (예: "Half", "Bar"). 한 행에 사진이 여러 장일 때 사진마다 무엇을
+  // 나타내는지 구별해야 하는 경우(2.25 Signal Tower의 Half/Bar Type
+  // 사진)에 사용. 개수가 부족하거나 미지정(빈값)이면 해당 사진은
+  // 캡션 없이 표시된다.
+  final List<String> referenceImageLabels;
   final List<String> choiceOptions; // cellKind가 choice일 때 선택 가능한 옵션 목록 (예: ['I', 'Fork'])
   // 이 행의 참고 사진(referenceImageUrls) 바로 아래에 표시되는 개별 설명
   // 문구. 예전에는 여러 행의 참고 사진에 대한 설명이 item.footnote 하나로
@@ -76,6 +82,7 @@ class TableRowTemplate {
     this.cellSpecMax,
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
+    this.referenceImageLabels = const [],
     this.choiceOptions = const [],
     this.imageNote = '',
     this.graphInput = false,
@@ -100,6 +107,7 @@ class TableRowTemplate {
     'cellSpecMax': cellSpecMax,
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
+    'referenceImageLabels': referenceImageLabels,
     'choiceOptions': choiceOptions,
     'imageNote': imageNote,
     'graphInput': graphInput,
@@ -133,6 +141,11 @@ class TableRowTemplate {
         const [],
     referenceImageUrls:
         (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
+        const [],
+    referenceImageLabels:
+        (j['referenceImageLabels'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
         const [],
     choiceOptions:
         (j['choiceOptions'] as List?)?.map((e) => e.toString()).toList() ??

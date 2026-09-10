@@ -1562,10 +1562,31 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
             ),
             const SizedBox(height: 8),
-            for (final url in row.referenceImageUrls)
+            for (var i = 0; i < row.referenceImageUrls.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: referenceImageFull(url, maxHeight: 620),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (i < row.referenceImageLabels.length &&
+                        row.referenceImageLabels[i].isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '<${row.referenceImageLabels[i]}>',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ),
+                    referenceImageFull(
+                      row.referenceImageUrls[i],
+                      maxHeight: 620,
+                    ),
+                  ],
+                ),
               ),
             // 요청(Footnote 재배치): 이 참고 사진에 대한 개별 설명은 표
             // 하단 footnote가 아니라 사진 바로 아래에 표시한다(예: Cavity
