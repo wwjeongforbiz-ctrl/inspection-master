@@ -801,11 +801,22 @@ class DocxBuilder {
         // 전체폭 아님) 행"이 연속되면 2개씩 짝지어 한 표의 한 행(각 50% 폭)에
         // 가로로 나란히 배치한다(홀수 개면 마지막 1개는 50% 폭으로 단독 표시).
         {
-          String pairedImageCellXml(String label, Uint8List bytes) {
+          String pairedImageCellXml(
+            String label,
+            Uint8List bytes, {
+            String imageNote = '',
+          }) {
             final imgRef = _registerImageBytes(images, bytes);
+            // 요청(Footnote 재배치): 이 참고 사진에 대한 개별 설명은 표
+            // 하단 footnote가 아니라 사진 바로 아래에 표시한다(예: Cavity
+            // Factor Table 사진 아래 Excel 붙여넣기 설명).
+            final noteXml = imageNote.isNotEmpty
+                ? _para(imageNote, size: 16, color: '666666')
+                : '';
             return '<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr>'
                 '${_para('[$label] 참고 사진 (원본 문서)', size: 18, color: '666666')}'
                 '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_drawingXml(imgRef, 300, 300)}</w:p>'
+                '$noteXml'
                 '</w:tc>';
           }
 
@@ -881,6 +892,9 @@ class DocxBuilder {
                 }
                 buf.write('</w:tbl><w:p/>');
               }
+              if (r.imageNote.isNotEmpty) {
+                buf.write(_para(r.imageNote, size: 16, color: '666666'));
+              }
               refIdx++;
               continue;
             }
@@ -906,9 +920,21 @@ class DocxBuilder {
               '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
               '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
             );
-            buf.write(pairedImageCellXml(r.label, refBytesList.first));
+            buf.write(
+              pairedImageCellXml(
+                r.label,
+                refBytesList.first,
+                imageNote: r.imageNote,
+              ),
+            );
             if (nextR != null && nextBytes != null) {
-              buf.write(pairedImageCellXml(nextR.label, nextBytes));
+              buf.write(
+                pairedImageCellXml(
+                  nextR.label,
+                  nextBytes,
+                  imageNote: nextR.imageNote,
+                ),
+              );
               refIdx += 2;
             } else {
               // 짝지을 다음 행이 없는 마지막 1장: 나머지 50% 폭은 빈 칸으로 둔다.

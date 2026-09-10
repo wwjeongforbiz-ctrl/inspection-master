@@ -38,6 +38,13 @@ class TableRowTemplate {
   final List<double?>? cellSpecMax; // 컬럼별 개별 상한 (미지정 시 specMax 사용)
   final List<String> photoSlotLabels; // 행 전용 사진 슬롯 라벨 (예: PM1 Pre/Post)
   final List<String> referenceImageUrls; // 항상 표시되는 고정 참고 사진 (관리자 수정 가능)
+  // 이 행의 참고 사진(referenceImageUrls) 바로 아래에 표시되는 개별 설명
+  // 문구. 예전에는 여러 행의 참고 사진에 대한 설명이 item.footnote 하나로
+  // 통합되어 표 하단에 뭉쳐서 표시되었는데, 사용자가 "어떤 설명이 어떤
+  // 사진에 대한 것인지" 헷갈린다고 지적(2.13 Pyrometer Setting Check의
+  // Cavity Factor Table / Gain Options 사진)하여, 각 사진에 대한 설명을
+  // 해당 사진 바로 아래에 표시할 수 있도록 행 전용 필드로 분리했다.
+  final String imageNote;
   // true면 이 행에 "그래프 데이터 입력" 기능이 표시된다(예: RTO Profile).
   // 사용자가 원본 그래프(사진)를 보고 X축 포인트별 실측값을 입력하면, 앱이
   // 동일한 스타일의 그래프를 직접 그려서 이미지로 만들어 referenceImageUrls에
@@ -67,6 +74,7 @@ class TableRowTemplate {
     this.cellSpecMax,
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
+    this.imageNote = '',
     this.graphInput = false,
     this.fullWidthImage = false,
   });
@@ -89,6 +97,7 @@ class TableRowTemplate {
     'cellSpecMax': cellSpecMax,
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
+    'imageNote': imageNote,
     'graphInput': graphInput,
     'fullWidthImage': fullWidthImage,
   };
@@ -121,6 +130,7 @@ class TableRowTemplate {
     referenceImageUrls:
         (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
         const [],
+    imageNote: j['imageNote'] as String? ?? '',
     graphInput: j['graphInput'] as bool? ?? false,
     fullWidthImage: j['fullWidthImage'] as bool? ?? false,
   );

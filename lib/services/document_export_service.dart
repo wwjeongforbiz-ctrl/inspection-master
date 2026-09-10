@@ -1111,8 +1111,9 @@ class DocumentExportService {
             String label,
             Uint8List bytes,
             double width,
-            double height,
-          ) {
+            double height, {
+            String? imageNote,
+          }) {
             return pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
@@ -1136,6 +1137,23 @@ class DocumentExportService {
                     fit: pw.BoxFit.contain,
                   ),
                 ),
+                // 요청(Footnote 재배치): 이 참고 사진에 대한 개별 설명은
+                // 표 하단 footnote가 아니라 사진 바로 아래에 표시한다
+                // (예: Cavity Factor Table 사진 아래 Excel 붙여넣기 설명).
+                if (imageNote != null && imageNote.isNotEmpty) ...[
+                  pw.SizedBox(height: 3),
+                  pw.SizedBox(
+                    width: width,
+                    child: pw.Text(
+                      imageNote,
+                      style: pw.TextStyle(
+                        font: fontData,
+                        fontSize: 8,
+                        color: PdfColors.grey700,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             );
           }
@@ -1167,6 +1185,7 @@ class DocumentExportService {
                     imgs.first,
                     refFullWidth,
                     refFullWidth * 0.5,
+                    imageNote: r.imageNote,
                   ),
                 );
               } else {
@@ -1202,6 +1221,19 @@ class DocumentExportService {
                         .toList(),
                   ),
                 );
+                if (r.imageNote.isNotEmpty) {
+                  widgets.add(pw.SizedBox(height: 3));
+                  widgets.add(
+                    pw.Text(
+                      r.imageNote,
+                      style: pw.TextStyle(
+                        font: fontData,
+                        fontSize: 8,
+                        color: PdfColors.grey700,
+                      ),
+                    ),
+                  );
+                }
               }
               refIdx++;
               continue;
@@ -1235,6 +1267,7 @@ class DocumentExportService {
                       imgs.first,
                       pairWidth,
                       210,
+                      imageNote: r.imageNote,
                     ),
                     pw.SizedBox(width: 8),
                     refCaptionedImage(
@@ -1242,6 +1275,7 @@ class DocumentExportService {
                       nextImgs.first,
                       pairWidth,
                       210,
+                      imageNote: nextR.imageNote,
                     ),
                   ],
                 ),
@@ -1256,6 +1290,7 @@ class DocumentExportService {
                   imgs.first,
                   (refFullWidth - 8) / 2,
                   210,
+                  imageNote: r.imageNote,
                 ),
               );
               refIdx++;

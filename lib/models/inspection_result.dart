@@ -131,6 +131,7 @@ class TableRowResult {
   List<PhotoSlotResult> photoSlots;
   List<String> photoSlotLabels; // 템플릿에서 복사된 슬롯 라벨 목록
   List<String> referenceImageUrls; // 항상 표시되는 고정 참고 사진 (템플릿에서 복사)
+  String imageNote; // 참고 사진 바로 아래에 표시되는 행 전용 설명 문구 (템플릿에서 복사)
   bool graphInput; // true면 "그래프 데이터 입력" 기능 표시 (예: RTO Profile)
   bool fullWidthImage; // true면 referenceImageUrls(1개)를 페이지 좌우 폭 꽉 채워 표시 (버튼 없음)
   String? chartDataJson; // graphInput 행에 입력된 숫자 데이터(재수정용, ChartInputData.toJson())
@@ -157,6 +158,7 @@ class TableRowResult {
     this.photoSlots = const [],
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
+    this.imageNote = '',
     this.graphInput = false,
     this.fullWidthImage = false,
     this.chartDataJson,
@@ -225,6 +227,7 @@ class TableRowResult {
     'photoSlots': photoSlots.map((e) => e.toJson()).toList(),
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
+    'imageNote': imageNote,
     'graphInput': graphInput,
     'fullWidthImage': fullWidthImage,
     'chartDataJson': chartDataJson,
@@ -276,6 +279,7 @@ class TableRowResult {
     referenceImageUrls:
         (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
         [],
+    imageNote: j['imageNote'] as String? ?? '',
     graphInput: j['graphInput'] as bool? ?? false,
     fullWidthImage: j['fullWidthImage'] as bool? ?? false,
     chartDataJson: j['chartDataJson'] as String?,

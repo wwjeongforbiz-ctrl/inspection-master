@@ -1567,6 +1567,17 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: referenceImageFull(url, maxHeight: 620),
               ),
+            // 요청(Footnote 재배치): 이 참고 사진에 대한 개별 설명은 표
+            // 하단 footnote가 아니라 사진 바로 아래에 표시한다(예: Cavity
+            // Factor Table 사진 아래 Excel 붙여넣기 설명).
+            if (row.imageNote.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  row.imageNote,
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                ),
+              ),
           ],
           if (row.graphInput)
             Padding(
@@ -1605,6 +1616,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
           const SizedBox(height: 8),
           referenceImageFull(url, maxHeight: 320),
+          if (row.imageNote.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                row.imageNote,
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              ),
+            ),
         ],
       );
     }

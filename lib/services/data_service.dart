@@ -68,7 +68,11 @@ class DataService extends ChangeNotifier {
     // 새로 만드는 세션도 구버전 템플릿으로 생성되어 "미촬영" 슬롯이 계속
     // 보였다. seedVersion을 올려 _templatesBox를 강제로 재시딩한다(세션은
     // 여전히 보존됨).
-    const seedVersion = 11;
+    // v12: 2.13 Pyrometer Setting Check의 통합 item.footnote(Excel 붙여넣기/
+    // Re-Calibration→OK + 654℃/828℃ 설명)를 Cavity Factor Table / Gain
+    // Options 각 행의 imageNote로 분리(TableRowTemplate.imageNote 신규
+    // 필드 추가)했으므로 _templatesBox를 재시딩해야 새 필드가 반영된다.
+    const seedVersion = 12;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -554,6 +558,25 @@ class DataService extends ChangeNotifier {
           item.dataColumnScale = t.dataColumnScale;
           changed = true;
         }
+        // 요청(Footnote 재배치): 2.13 Pyrometer Setting Check처럼 통합
+        // item.footnote를 각 참고사진 행의 imageNote로 분리한 경우, 행
+        // 개수는 그대로이므로 _resyncRowsByLabel(누락된 행 복원용)은
+        // 실행되지 않는다. 여기서 라벨 매칭으로 각 행의 imageNote를
+        // 최신 템플릿 값으로 항상 동기화한다(세션에 이미 입력된 값이
+        // 있는 다른 필드는 그대로 보존, imageNote 문구만 갱신).
+        if (t.tableRows.isNotEmpty && item.tableRows.isNotEmpty) {
+          final tmplByLabel = <String, TableRowTemplate>{};
+          for (final tr in t.tableRows) {
+            tmplByLabel.putIfAbsent(tr.label, () => tr);
+          }
+          for (final r in item.tableRows) {
+            final tr = tmplByLabel[r.label];
+            if (tr != null && r.imageNote != tr.imageNote) {
+              r.imageNote = tr.imageNote;
+              changed = true;
+            }
+          }
+        }
       }
       if (changed) {
         _sessionsBox.put(session.id, session.toJson());
@@ -751,6 +774,7 @@ class DataService extends ChangeNotifier {
                     cellSpecMax: r.cellSpecMax,
                     photoSlotLabels: r.photoSlotLabels,
                     referenceImageUrls: r.referenceImageUrls,
+                    imageNote: r.imageNote,
                     graphInput: r.graphInput,
                     fullWidthImage: r.fullWidthImage,
                     cells: List.generate(
