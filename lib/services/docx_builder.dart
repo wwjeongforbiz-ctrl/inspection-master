@@ -846,22 +846,40 @@ class DocxBuilder {
                 buf.write('</w:p></w:tc>');
                 buf.write('</w:tr></w:tbl><w:p/>');
               } else {
+                // 주의: 이미지가 3장을 초과하는 행(예: Set up 항목 5장)에서 예전
+                // 코드는 perRow(=3)를 셀 폭 계산에만 쓰고 실제로는 모든 이미지를
+                // 단 하나의 <w:tr>에 다 밀어넣었다. 이러면 셀 폭 합계가 표
+                // 전체 폭(100%)을 훌쩍 초과해서 표/이미지가 페이지 우측 경계를
+                // 벗어나 그대로 잘려 보이는 문제가 있었다(사용자 스크린샷으로
+                // 재현/확인됨). 반드시 perRow개씩 실제로 여러 <w:tr>로 나눠서
+                // 각 줄의 셀 폭 합계가 항상 100%가 되도록 한다.
+                const perRow = 3;
                 buf.write(
                   '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
                   '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
-                  '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
+                  '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr>',
                 );
-                const perRow = 3;
-                for (final bytes in refBytesList) {
-                  final imgRef = _registerImageBytes(images, bytes);
-                  buf.write(
-                    '<w:tc><w:tcPr><w:tcW w:w="${(5000 / perRow).round()}" w:type="pct"/></w:tcPr>',
+                for (var gi = 0; gi < refBytesList.length; gi += perRow) {
+                  final chunk = refBytesList.sublist(
+                    gi,
+                    (gi + perRow > refBytesList.length)
+                        ? refBytesList.length
+                        : gi + perRow,
                   );
-                  buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
-                  buf.write(_drawingXml(imgRef, 200, 200));
-                  buf.write('</w:p></w:tc>');
+                  final cellPct = (5000 / chunk.length).round();
+                  buf.write('<w:tr>');
+                  for (final bytes in chunk) {
+                    final imgRef = _registerImageBytes(images, bytes);
+                    buf.write(
+                      '<w:tc><w:tcPr><w:tcW w:w="$cellPct" w:type="pct"/></w:tcPr>',
+                    );
+                    buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+                    buf.write(_drawingXml(imgRef, 200, 200));
+                    buf.write('</w:p></w:tc>');
+                  }
+                  buf.write('</w:tr>');
                 }
-                buf.write('</w:tr></w:tbl><w:p/>');
+                buf.write('</w:tbl><w:p/>');
               }
               refIdx++;
               continue;
