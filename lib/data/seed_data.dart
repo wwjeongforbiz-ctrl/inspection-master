@@ -2318,7 +2318,15 @@ class SeedData {
         order: 51,
         title: '2.34 Maglev Controller 아크릴 Cover 적용',
         shortTitle: 'Maglev Cover',
-        rows: [_okRow('Maglev Controller 아크릴 Cover 적용', '적용 유/무')],
+        rows: [
+          TableRowTemplate(
+            label: 'Maglev Controller 아크릴 Cover 적용',
+            specText: '적용 유/무',
+            referenceImageUrls: const [
+              'assets/reference/maglev_controller_cover.jpg',
+            ],
+          ),
+        ],
       ),
       _tableItem(
         id: 'rtp_2_35_tm_wafer_sensor',
