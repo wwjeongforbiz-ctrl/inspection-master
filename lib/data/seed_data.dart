@@ -2345,9 +2345,9 @@ class SeedData {
               'assets/reference/tm_wafer_sensor_position1.jpg',
               'assets/reference/tm_wafer_sensor_position2.jpg',
             ],
+            referenceImageLabels: const ['I Type 설정', 'Fork Type 설정'],
           ),
         ],
-        photos: const ['I Type 설정', 'Fork Type 설정'],
       ),
       _tableItem(
         id: 'rtp_2_36_efem_light_curtain',
@@ -2364,7 +2364,6 @@ class SeedData {
             ],
           ),
         ],
-        photos: const ['EFEM Light Curtain'],
       ),
       _tableItem(
         id: 'rtp_3_1_sw_ctc',
@@ -2501,12 +2500,6 @@ class SeedData {
         shortTitle: 'ELEC Setting/Jumper',
         columns: const ['설정값/결과'],
         rows: _elecSettingJumperRows(),
-        photos: const [
-          'POWER VACCINE 다이얼',
-          'PNOZ s4/s3 다이얼',
-          'CHAMBER PUMP Jumper Connector',
-          'QBM81-3 Jumper Connector',
-        ],
       ),
     ];
     // 주의: 원본 문서(CXMT LPRR Inspection Check Sheet)에는 "ESD Label 부착 확인"

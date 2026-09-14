@@ -79,7 +79,17 @@ class DataService extends ChangeNotifier {
     // 예전 라벨/Spec이 그대로 남아있던 문제 수정. seedVersion을 올려
     // _templatesBox를 재시딩하고, _resyncEdgeRingSeasoningLabels()로 기존
     // 세션의 라벨/Spec도 위치 기준으로 최신화한다.
-    const seedVersion = 13;
+    // v14: 2.35 TM Wafer Sensor / 2.36 EFEM Light Curtain / 6 ELEC SETTING·
+    // JUMPER CONNECTOR CHECK 항목에 원본 문서에는 없는 항목 레벨 촬영 슬롯
+    // (photos: 'I Type 설정'/'Fork Type 설정', 'EFEM Light Curtain',
+    // 'POWER VACCINE 다이얼' 등 4종)이 참고사진(referenceImageUrls)과 별개로
+    // 중복 남아있어 화면에 불필요한 "미촬영" 슬롯이 추가로 표시되던 문제
+    // 수정. 원본 대조 결과 해당 사진들은 모두 고정 참고사진일 뿐 검사자가
+    // 별도로 촬영하는 항목이 아니므로 photos 필드를 제거(2.35는 I/Fork Type
+    // 캡션을 referenceImageLabels로 이전). _resyncItemPhotoSlots()가 이미
+    // _loadAll()에서 호출되므로 기존 세션의 item.photoSlots도 빈 배열로
+    // 자동 정리된다. seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 14;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
