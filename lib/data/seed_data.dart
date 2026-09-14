@@ -2479,12 +2479,12 @@ class SeedData {
         shortTitle: 'Edge Ring Seasoning',
         columns: const ['결과'],
         rows: [
-          _okRow('CH#A >20매', '20'),
-          _okRow('CH#B >20매', '20'),
-          _okRow('CH#C >20매', '20'),
-          _okRow('CH#A Type(K or W)', 'W'),
-          _okRow('CH#B Type(K or W)', 'W'),
-          _okRow('CH#C Type(K or W)', 'W'),
+          _okRow('CH#A', '>20매'),
+          _okRow('CH#B', '>20매'),
+          _okRow('CH#C', '>20매'),
+          _okRow('CH#A', 'Type (K or W)'),
+          _okRow('CH#B', 'Type (K or W)'),
+          _okRow('CH#C', 'Type (K or W)'),
         ],
       ),
       _tableItem(
