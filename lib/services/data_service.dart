@@ -72,7 +72,14 @@ class DataService extends ChangeNotifier {
     // Re-Calibration→OK + 654℃/828℃ 설명)를 Cavity Factor Table / Gain
     // Options 각 행의 imageNote로 분리(TableRowTemplate.imageNote 신규
     // 필드 추가)했으므로 _templatesBox를 재시딩해야 새 필드가 반영된다.
-    const seedVersion = 12;
+    // v13: [버그 수정] 4.4 Edge Ring RTO Seasoning의 Check Point 라벨에
+    // Spec 값까지 섞여 있던 것("CH#A >20매", specText="20")을 분리
+    // (label="CH#A", specText=">20매")했으나 seedVersion을 올리지 않아
+    // 이미 v12로 시딩된 브라우저는 _templatesBox 자체가 재시딩되지 않고
+    // 예전 라벨/Spec이 그대로 남아있던 문제 수정. seedVersion을 올려
+    // _templatesBox를 재시딩하고, _resyncEdgeRingSeasoningLabels()로 기존
+    // 세션의 라벨/Spec도 위치 기준으로 최신화한다.
+    const seedVersion = 13;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -147,6 +154,7 @@ class DataService extends ChangeNotifier {
     _resyncGasFlowRows();
     _resyncMfcSnRowOrder();
     _resyncMfcSnMakerPnSnFields();
+    _resyncEdgeRingSeasoningLabels();
     notifyListeners();
   }
 
@@ -479,6 +487,54 @@ class DataService extends ChangeNotifier {
       if (a[i] != b[i]) return false;
     }
     return true;
+  }
+
+  /// 4.4 Edge Ring RTO Seasoning: 과거 버전에는 Check Point 라벨에 Spec
+  /// 값까지 함께 들어가 있었다(예: "CH#A >20매", specText="20"). 최신
+  /// seed_data.dart에서는 Check Point="CH#A", Spec=">20매"로 분리했으나,
+  /// 라벨 자체가 바뀌어 기존 세션은 라벨 매칭 기반 리싱크(예:
+  /// _resyncItemTextFromTemplates)로 갱신되지 않는다. 여기서는 같은
+  /// templateId의 행 개수가 일치할 때 "위치(순서)" 기준으로 라벨/Spec을
+  /// 최신 템플릿 값으로 강제 동기화한다(입력했던 결과값(cells)은 그대로
+  /// 보존, 라벨/specText 문구만 갱신).
+  void _resyncEdgeRingSeasoningLabels() {
+    const templateId = 'rtp_4_4_edge_ring_seasoning';
+    InspectionItemTemplate? template;
+    for (final set in templateSets) {
+      for (final t in set.items) {
+        if (t.id == templateId) {
+          template = t;
+          break;
+        }
+      }
+      if (template != null) break;
+    }
+    if (template == null) return;
+    final correctRows = template.tableRows;
+    if (correctRows.isEmpty) return;
+
+    for (final session in sessions) {
+      for (final item in session.items) {
+        if (item.templateId != templateId) continue;
+        if (item.tableRows.length != correctRows.length) continue;
+        var changed = false;
+        for (var i = 0; i < correctRows.length; i++) {
+          final r = item.tableRows[i];
+          final tmpl = correctRows[i];
+          if (r.label != tmpl.label) {
+            r.label = tmpl.label;
+            changed = true;
+          }
+          if (r.specText != tmpl.specText) {
+            r.specText = tmpl.specText;
+            changed = true;
+          }
+        }
+        if (changed) {
+          _sessionsBox.put(session.id, session.toJson());
+        }
+      }
+    }
   }
 
   /// 과거 버전에서 잘못 심어졌다가 이후 제거된 고정 참고 사진(예: Wafer Lifter
