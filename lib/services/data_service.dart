@@ -89,7 +89,14 @@ class DataService extends ChangeNotifier {
     // 캡션을 referenceImageLabels로 이전). _resyncItemPhotoSlots()가 이미
     // _loadAll()에서 호출되므로 기존 세션의 item.photoSlots도 빈 배열로
     // 자동 정리된다. seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 14;
+    // v15: [버그 수정] 4.4 Edge Ring RTO Seasoning의 Check Result가 원본
+    // 문서(실제 매수/Type 값을 입력)와 다르게 cellKind가 okNg(OK/NG 토글)로
+    // 되어 있어 결과가 OK/NG로만 표시되던 문제 수정. CH#A/B/C 매수 행을
+    // number(specMin:20, unit:'매'), Type 행을 text로 변경. seedVersion을
+    // 올려 _templatesBox를 재시딩하고, _resyncEdgeRingSeasoningLabels()로
+    // 기존 세션의 cellKindStr/specMin/specMax/unit도 함께 최신화하며 기존
+    // okNg judge 값은 의미가 달라 새 종류에 맞는 빈 셀로 초기화한다.
+    const seedVersion = 15;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -507,6 +514,15 @@ class DataService extends ChangeNotifier {
   /// templateId의 행 개수가 일치할 때 "위치(순서)" 기준으로 라벨/Spec을
   /// 최신 템플릿 값으로 강제 동기화한다(입력했던 결과값(cells)은 그대로
   /// 보존, 라벨/specText 문구만 갱신).
+  ///
+  /// [버그 수정, 계속] 원본 문서에는 Check Result가 OK/NG가 아니라 실제
+  /// 매수("20")나 Type 값("W")을 기입하는 항목이었는데, 과거 버전에는
+  /// cellKind가 okNg(OK/NG 토글)으로 잘못 만들어져 있었다. 최신
+  /// seed_data.dart에서는 CH#A/B/C 매수 행을 number(specMin:20,
+  /// unit:'매'), Type 행을 text로 변경했으므로, 여기서 cellKindStr/
+  /// specMin/specMax/unit도 함께 동기화한다. cellKindStr이 바뀌는 경우
+  /// 기존 okNg judge 값은 number/text 값으로 그대로 이전할 수 없으므로
+  /// (의미가 다름) 새 셀 값으로 초기화한다.
   void _resyncEdgeRingSeasoningLabels() {
     const templateId = 'rtp_4_4_edge_ring_seasoning';
     InspectionItemTemplate? template;
@@ -537,6 +553,29 @@ class DataService extends ChangeNotifier {
           }
           if (r.specText != tmpl.specText) {
             r.specText = tmpl.specText;
+            changed = true;
+          }
+          final newCellKind = cellKindToStr(tmpl.cellKind);
+          if (r.cellKindStr != newCellKind) {
+            r.cellKindStr = newCellKind;
+            // cellKind가 바뀌면 기존 okNg judge 값은 number/text 값과
+            // 의미가 다르므로 새 종류에 맞는 빈 셀로 초기화한다.
+            r.cells = List.generate(
+              r.cells.length,
+              (_) => TableCellResult(),
+            );
+            changed = true;
+          }
+          if (r.specMin != tmpl.specMin) {
+            r.specMin = tmpl.specMin;
+            changed = true;
+          }
+          if (r.specMax != tmpl.specMax) {
+            r.specMax = tmpl.specMax;
+            changed = true;
+          }
+          if (r.unit != tmpl.unit) {
+            r.unit = tmpl.unit;
             changed = true;
           }
         }

@@ -546,6 +546,10 @@ class DemoSeed {
                 row.label == 'Load Lock B') {
               // 2.32 Load Lock Shelf Type: 숫자가 아니라 Original/Point Contact
               cell.textValue = rng.nextBool() ? 'Original' : 'Point Contact';
+            } else if (row.specText == 'Type (K or W)') {
+              // 4.4 Edge Ring RTO Seasoning CH#A/B/C Type 행: 숫자가 아니라
+              // K/W 중 하나의 실제 Edge Ring Type 값
+              cell.textValue = rng.nextBool() ? 'K' : 'W';
             } else {
               cell.textValue = row.label.length > 14
                   ? 'CFG-${100 + rng.nextInt(899)}'
