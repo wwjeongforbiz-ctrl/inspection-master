@@ -96,7 +96,17 @@ class DataService extends ChangeNotifier {
     // 올려 _templatesBox를 재시딩하고, _resyncEdgeRingSeasoningLabels()로
     // 기존 세션의 cellKindStr/specMin/specMax/unit도 함께 최신화하며 기존
     // okNg judge 값은 의미가 달라 새 종류에 맞는 빈 셀로 초기화한다.
-    const seedVersion = 15;
+    // v16: [버그 수정] 2.35 TM Wafer Sensor Position Check에 원본 문서의
+    // "Station | Left Sensor Num | Right Sensor Num" 데이터 표(Load Lock
+    // A/B, Chamber A/B/C 5행)가 빠져 있어, 화면/PDF/Word에 참고 사진(I
+    // Type/Fork Type 다이어그램)만 나오고 실제 데이터 표는 전혀 나오지
+    // 않던 문제 수정. columns를 ['결과'] 1열에서 ['Left Sensor Num',
+    // 'Right Sensor Num'] 2열로 바꾸고 Station 5행을 추가했으므로(표 구조
+    // 자체가 바뀜) 위치/개수 기준 부분 동기화가 아니라 _templatesBox
+    // 재시딩만 수행한다. 이미 완료되어 저장된 과거 세션은 원본 스냅샷을
+    // 그대로 보존하고(과거 기록 임의 변경 금지 원칙), 이 항목을 아직
+    // 진행하지 않은 세션과 새로 생성되는 세션부터 새 표 구조가 적용된다.
+    const seedVersion = 16;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
