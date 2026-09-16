@@ -129,7 +129,16 @@ class DataService extends ChangeNotifier {
     // seedVersion을 올려 _templatesBox를 재시딩하고,
     // _resyncItemTextFromTemplates()가 이미 description/hideSpecColumn을
     // 동기화하므로 기존 세션도 자동으로 최신 상태로 갱신된다.
-    const seedVersion = 18;
+    // v19: [요청 수정] 1.1 Sticker 부착 확인 항목의 촬영 슬롯에서 원본
+    // 문서(6페이지) 대비 마지막 "명판" 사진란이 누락되어 있던 문제 수정.
+    // 과거 커밋(dc7fa0e)에서 "3+3 고정 배열을 맞추기 위해" 원본에 없는
+    // 슬롯이라 판단해 제거했었으나, 원본 PDF를 pdftoppm으로 직접 렌더링해
+    // 재확인한 결과 명판 사진은 6장(3+3) 배치 뒤 다음 페이지 상단에 단독
+    // 1장으로 실제 존재함을 확인함(총 7장이 맞음). photos 배열 마지막에
+    // '명판'을 복원했다. _resyncItemPhotoSlots()가 photoSlotLabels 기준으로
+    // 기존 세션의 photoSlots를 자동 동기화(라벨 매칭으로 기존 사진 보존,
+    // 신규 라벨은 빈 슬롯 추가)하므로 별도 마이그레이션 로직은 불필요하다.
+    const seedVersion = 19;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
