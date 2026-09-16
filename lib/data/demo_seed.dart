@@ -539,21 +539,21 @@ class DemoSeed {
               cell.makerValue = 'MKS';
               cell.pnValue = 'STD-${1000 + rng.nextInt(8999)}';
               cell.snValue = 'SN${100000 + rng.nextInt(899999)}';
-            } else if (row.label == 'Quartz Blade') {
-              // 2.31 TM Robot Blade Type: 숫자가 아니라 I/Fork 중 하나
-              cell.textValue = rng.nextBool() ? 'I' : 'Fork';
-            } else if (row.label == 'Load Lock A' ||
-                row.label == 'Load Lock B') {
-              // 2.32 Load Lock Shelf Type: 숫자가 아니라 Original/Point Contact
-              cell.textValue = rng.nextBool() ? 'Original' : 'Point Contact';
-            } else if (row.specText == 'Type (K or W)') {
-              // 4.4 Edge Ring RTO Seasoning CH#A/B/C Type 행: 숫자가 아니라
-              // K/W 중 하나의 실제 Edge Ring Type 값
-              cell.textValue = rng.nextBool() ? 'K' : 'W';
             } else {
               cell.textValue = row.label.length > 14
                   ? 'CFG-${100 + rng.nextInt(899)}'
                   : '${row.label.hashCode.abs() % 9000 + 1000}';
+            }
+          }
+          break;
+        case 'choice':
+          // 정해진 옵션(예: I/Fork, Original/Point Contact, K/W) 중 하나를
+          // 무작위로 선택해 넣는다(2.31 Quartz Blade, 2.32 Load Lock A/B,
+          // 4.4 Edge Ring RTO Seasoning CH#A/B/C Type 등).
+          for (final cell in row.cells) {
+            if (row.choiceOptions.isNotEmpty) {
+              cell.textValue =
+                  row.choiceOptions[rng.nextInt(row.choiceOptions.length)];
             }
           }
           break;

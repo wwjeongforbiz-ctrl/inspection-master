@@ -106,7 +106,21 @@ class DataService extends ChangeNotifier {
     // 재시딩만 수행한다. 이미 완료되어 저장된 과거 세션은 원본 스냅샷을
     // 그대로 보존하고(과거 기록 임의 변경 금지 원칙), 이 항목을 아직
     // 진행하지 않은 세션과 새로 생성되는 세션부터 새 표 구조가 적용된다.
-    const seedVersion = 16;
+    // v17: [기능 구현] CellKind.choice(정해진 옵션 중 선택)가 데이터
+    // 모델에만 정의되어 있고 화면/PDF/Word 어디에도 실제 렌더링 로직이
+    // 없어 완전히 미사용 상태였던 문제 수정. 화면에 선택 버튼(바텀시트)
+    // UI를 추가하고 PDF/Word는 text와 동일하게 textValue를 표시하도록
+    // 구현했다. 동시에 원래 "정해진 옵션 중 선택"해야 했지만 자유
+    // 텍스트(text)로 잘못 만들어져 있던 2.31 TM Robot Blade Type
+    // (Quartz Blade: I/Fork), 2.32 Load Lock Shelf Type(Load Lock A/B:
+    // Original/Point Contact), 4.4 Edge Ring RTO Seasoning(CH#A/B/C
+    // Type: K/W) 3개 항목을 choice로 전환했다. seedVersion을 올려
+    // _templatesBox를 재시딩하고, _resyncItemTextFromTemplates()/
+    // _resyncEdgeRingSeasoningLabels()로 기존 세션의 cellKindStr/
+    // choiceOptions도 함께 최신화하며(라벨/행 개수는 그대로이므로 위치
+    // 매칭), cellKind가 바뀐 행은 기존 자유 텍스트 입력값이 새 선택지와
+    // 정확히 일치한다는 보장이 없어 빈 셀로 초기화한다.
+    const seedVersion = 17;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -315,6 +329,7 @@ class DataService extends ChangeNotifier {
                 photoSlotLabels: tmplRow.photoSlotLabels,
                 referenceImageUrls: tmplRow.referenceImageUrls,
                 referenceImageLabels: tmplRow.referenceImageLabels,
+                choiceOptions: tmplRow.choiceOptions,
                 graphInput: tmplRow.graphInput,
                 fullWidthImage: tmplRow.fullWidthImage,
               ),
@@ -392,6 +407,7 @@ class DataService extends ChangeNotifier {
                 photoSlotLabels: tmplRow.photoSlotLabels,
                 referenceImageUrls: tmplRow.referenceImageUrls,
                 referenceImageLabels: tmplRow.referenceImageLabels,
+                choiceOptions: tmplRow.choiceOptions,
                 graphInput: tmplRow.graphInput,
                 fullWidthImage: tmplRow.fullWidthImage,
               ),
@@ -588,6 +604,12 @@ class DataService extends ChangeNotifier {
             r.unit = tmpl.unit;
             changed = true;
           }
+          // v17: CH#A/B/C Type 행이 text(자유 입력) → choice(K/W 선택
+          // 버튼)로 바뀌었으므로 choiceOptions도 함께 최신화한다.
+          if (r.choiceOptions.join('|') != tmpl.choiceOptions.join('|')) {
+            r.choiceOptions = tmpl.choiceOptions;
+            changed = true;
+          }
         }
         if (changed) {
           _sessionsBox.put(session.id, session.toJson());
@@ -721,6 +743,27 @@ class DataService extends ChangeNotifier {
             }
             if (r.photoSlotLabels.join(',') != tr.photoSlotLabels.join(',')) {
               r.photoSlotLabels = tr.photoSlotLabels;
+              changed = true;
+            }
+            // v17: 2.31 TM Robot Blade Type(Quartz Blade), 2.32 Load Lock
+            // Shelf Type(Load Lock A/B) 등 "정해진 옵션 중 선택"해야 하는
+            // 행이 자유 텍스트(text) 입력으로 잘못 만들어져 있던 것을
+            // choice(선택 버튼)로 전환했다. 라벨/행 개수는 그대로이므로
+            // 여기서 cellKindStr/choiceOptions를 최신 템플릿 기준으로
+            // 동기화한다. 셀 종류가 바뀌면 기존 자유 텍스트 입력값은 새
+            // 선택지와 정확히 일치하지 않을 수 있으므로(오탈자, 다른 표현
+            // 등) 안전하게 빈 값으로 초기화한다.
+            final newCellKind = cellKindToStr(tr.cellKind);
+            if (r.cellKindStr != newCellKind) {
+              r.cellKindStr = newCellKind;
+              r.cells = List.generate(
+                r.cells.length,
+                (_) => TableCellResult(),
+              );
+              changed = true;
+            }
+            if (r.choiceOptions.join('|') != tr.choiceOptions.join('|')) {
+              r.choiceOptions = tr.choiceOptions;
               changed = true;
             }
           }
@@ -923,6 +966,7 @@ class DataService extends ChangeNotifier {
                     photoSlotLabels: r.photoSlotLabels,
                     referenceImageUrls: r.referenceImageUrls,
                     referenceImageLabels: r.referenceImageLabels,
+                    choiceOptions: r.choiceOptions,
                     imageNote: r.imageNote,
                     graphInput: r.graphInput,
                     fullWidthImage: r.fullWidthImage,

@@ -976,7 +976,10 @@ class DocumentExportService {
                     (max != null && cell.numberValue! > max);
                 color = outOfSpec ? ngColor : okColor;
               }
-            } else if (r.cellKindStr == 'text') {
+            } else if (r.cellKindStr == 'text' || r.cellKindStr == 'choice') {
+              // choice(정해진 옵션 중 선택)도 내부적으로는 text 셀과 동일한
+              // textValue 필드에 선택된 옵션 문자열을 저장하므로 표시 방식은
+              // text와 동일하다.
               text = cell.textValue.isNotEmpty ? cell.textValue : '-';
             } else {
               text = cell.judge == JudgeResult.ok

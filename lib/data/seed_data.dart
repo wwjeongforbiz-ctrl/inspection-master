@@ -263,7 +263,7 @@ class SeedData {
       InspectionItemTemplate(
         id: 'lr_9_photo',
         order: 9,
-        title: '1.9 정비 사진 활영',
+        title: '1.9 정비 사진 촬영',
         shortTitle: '사진 기록',
         type: InspectionItemType.photoLog,
         description: '아래 항목의 정비 상태를 촬영하세요.',
@@ -385,6 +385,20 @@ class SeedData {
 
   static TableRowTemplate _textRow(String label, [String spec = '']) =>
       TableRowTemplate(label: label, specText: spec, cellKind: CellKind.text);
+
+  // 정해진 옵션 중 하나를 선택하는 행 (예: I / Fork, Original / Point
+  // Contact, K / W). 자유 텍스트 입력(_textRow)과 달리 선택 버튼 UI로
+  // 표시되어 오탈자 없이 빠르게 입력할 수 있다.
+  static TableRowTemplate _choiceRow(
+    String label,
+    List<String> options, [
+    String spec = '',
+  ]) => TableRowTemplate(
+    label: label,
+    specText: spec,
+    cellKind: CellKind.choice,
+    choiceOptions: options,
+  );
 
   // Pyrometer S/N Check 등: label=PM 그룹, spec=Pyro No (specColumnHeader로
   // 열 제목을 "Pyro. No"로 표시), Serial/Host&Firmware Ver 2개 텍스트 컬럼 입력.
@@ -2285,7 +2299,7 @@ class SeedData {
         title: '2.31 TM Robot Blade Type',
         shortTitle: 'TM Blade Type',
         columns: const ['결과'],
-        rows: [_textRow('Quartz Blade', 'I or Fork')],
+        rows: [_choiceRow('Quartz Blade', const ['I', 'Fork'], 'I or Fork')],
       ),
       _tableItem(
         id: 'rtp_2_32_loadlock_shelf',
@@ -2295,8 +2309,16 @@ class SeedData {
         footnote: '• RTS : Original\n• ISSG : Point Contact',
         columns: const ['결과'],
         rows: [
-          _textRow('Load Lock A', 'Original/Point Contact'),
-          _textRow('Load Lock B', 'Original/Point Contact'),
+          _choiceRow(
+            'Load Lock A',
+            const ['Original', 'Point Contact'],
+            'Original/Point Contact',
+          ),
+          _choiceRow(
+            'Load Lock B',
+            const ['Original', 'Point Contact'],
+            'Original/Point Contact',
+          ),
         ],
       ),
       _tableItem(
@@ -2517,9 +2539,9 @@ class SeedData {
           _numRow('CH#A', spec: '>20매', min: 20, unit: '매'),
           _numRow('CH#B', spec: '>20매', min: 20, unit: '매'),
           _numRow('CH#C', spec: '>20매', min: 20, unit: '매'),
-          _textRow('CH#A', 'Type (K or W)'),
-          _textRow('CH#B', 'Type (K or W)'),
-          _textRow('CH#C', 'Type (K or W)'),
+          _choiceRow('CH#A', const ['K', 'W'], 'Type (K or W)'),
+          _choiceRow('CH#B', const ['K', 'W'], 'Type (K or W)'),
+          _choiceRow('CH#C', const ['K', 'W'], 'Type (K or W)'),
         ],
       ),
       _tableItem(

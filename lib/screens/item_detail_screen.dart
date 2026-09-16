@@ -1406,72 +1406,85 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 가로 폭이 무한(unbounded)으로 전달되므로, FlexColumnWidth는 사용할 수 없고
   // 반드시 FixedColumnWidth로 모든 열 폭을 고정해야 한다(그렇지 않으면
   // "RenderTable object was given an infinite size" 오류/빈 화면이 발생함).
+  //
+  // 이 표는 상위 데이터 테이블의 가로 스크롤 영역 밖(bounded width)에
+  // 위치하므로, LayoutBuilder로 실제 사용 가능한 폭을 읽어 사진 크기를
+  // 비례적으로 계산한다(태블릿처럼 화면이 넓으면 사진도 더 크게 표시되어
+  // 좌우에 불필요한 여백이 남지 않는다). 휴대폰 폭에서는 기존 고정값과
+  // 거의 동일하게 유지되도록 하한(clamp)을 두고, 과도하게 커지지 않도록
+  // 상한도 둔다.
   Widget _buildPhotoSlotTable(List<List<PhotoSlotResult>> grid) {
-    // 이 표는 상위 데이터 테이블의 가로 스크롤 영역 밖(bounded width)에
-    // 위치하므로 고정 크기를 다소 키워도 안전하다. 완전한 반응형(태블릿에서
-    // 더 커짐)으로 만들려면 Table 대신 각 PM행을 Row/Wrap 구조로 재구성해야
-    // 하며, 이는 추후 개선 과제로 남긴다.
-    const double photoSize = 100;
-    const double rowLabelWidth = 56;
-    const double photoColWidth = 124;
-    Widget cellBox(Widget child) => Container(
-      alignment: Alignment.center,
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.cardBorder),
-        color: Colors.white,
-      ),
-      child: child,
-    );
-    Widget headerText(String text) => cellBox(
-      Text(
-        text,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: AppColors.primary,
-        ),
-      ),
-    );
-    return Table(
-      border: TableBorder.all(color: AppColors.cardBorder),
-      columnWidths: const {
-        0: FixedColumnWidth(rowLabelWidth),
-        1: FixedColumnWidth(photoColWidth),
-        2: FixedColumnWidth(photoColWidth),
-      },
-      children: [
-        TableRow(
-          decoration: BoxDecoration(color: Colors.grey.shade100),
-          children: [
-            cellBox(const SizedBox.shrink()),
-            headerText('Pre'),
-            headerText('Post'),
-          ],
-        ),
-        for (var r = 0; r < grid.length; r++)
-          TableRow(
-            children: [
-              headerText(_photoRowLabel(grid[r][0].label)),
-              for (var c = 0; c < 2; c++)
-                cellBox(
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: PhotoSlotWidget(
-                      label: '',
-                      base64Data: grid[r][c].base64Data,
-                      size: photoSize,
-                      onChanged: (v) {
-                        grid[r][c].base64Data = v;
-                        setState(() {});
-                        _save();
-                      },
-                    ),
-                  ),
-                ),
-            ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 360.0;
+        // 사진 2열 + 라벨 1열 + 테두리/여백 여유(약 16px)를 고려해 사진 열
+        // 폭을 계산한다. 기존 고정값(라벨 56 / 사진열 124 / 사진 100)을
+        // 하한으로 두고 화면이 넓을수록 커지되 상한을 둔다.
+        final photoColWidth = ((maxWidth - 16) / 2.45).clamp(124.0, 210.0);
+        final rowLabelWidth = (photoColWidth * 0.45).clamp(56.0, 90.0);
+        final photoSize = (photoColWidth - 24).clamp(100.0, 186.0);
+        Widget cellBox(Widget child) => Container(
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.cardBorder),
+            color: Colors.white,
           ),
-      ],
+          child: child,
+        );
+        Widget headerText(String text) => cellBox(
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
+            ),
+          ),
+        );
+        return Table(
+          border: TableBorder.all(color: AppColors.cardBorder),
+          columnWidths: {
+            0: FixedColumnWidth(rowLabelWidth),
+            1: FixedColumnWidth(photoColWidth),
+            2: FixedColumnWidth(photoColWidth),
+          },
+          children: [
+            TableRow(
+              decoration: BoxDecoration(color: Colors.grey.shade100),
+              children: [
+                cellBox(const SizedBox.shrink()),
+                headerText('Pre'),
+                headerText('Post'),
+              ],
+            ),
+            for (var r = 0; r < grid.length; r++)
+              TableRow(
+                children: [
+                  headerText(_photoRowLabel(grid[r][0].label)),
+                  for (var c = 0; c < 2; c++)
+                    cellBox(
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: PhotoSlotWidget(
+                          label: '',
+                          base64Data: grid[r][c].base64Data,
+                          size: photoSize,
+                          onChanged: (v) {
+                            grid[r][c].base64Data = v;
+                            setState(() {});
+                            _save();
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -2138,10 +2151,76 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         return _numberCell(row, ci, cell);
       case 'text':
         return _textCell(row, ci, cell);
+      case 'choice':
+        return _choiceCell(row, ci, cell);
       case 'okNg':
       default:
         return _okNgCell(row, ci, cell);
     }
+  }
+
+  // 정해진 옵션(예: I/Fork, K/W, Original/Point Contact) 중 하나를 선택하는
+  // 셀. 자유 텍스트(_textCell)와 달리 오탈자 없이 빠르게 선택할 수 있도록
+  // 바텀시트에서 옵션 목록을 버튼으로 보여준다.
+  Widget _choiceCell(TableRowResult row, int ci, TableCellResult cell) {
+    return GestureDetector(
+      onTap: () async {
+        final options = row.choiceOptions;
+        if (options.isEmpty) return;
+        final result = await showModalBottomSheet<String>(
+          context: context,
+          builder: (ctx) => SafeArea(
+            child: Wrap(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                  child: Text(
+                    row.label,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                for (final opt in options)
+                  ListTile(
+                    title: Text(opt),
+                    trailing: cell.textValue == opt
+                        ? const Icon(Icons.check, color: AppColors.primary)
+                        : null,
+                    onTap: () => Navigator.of(ctx).pop(opt),
+                  ),
+              ],
+            ),
+          ),
+        );
+        if (result != null) {
+          setState(() => cell.textValue = result);
+          _save();
+        }
+      },
+      child: Container(
+        width: 84,
+        height: 40,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          color: cell.textValue.isEmpty
+              ? AppColors.pending
+              : AppColors.selectedBg,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.cardBorder),
+        ),
+        child: Text(
+          cell.textValue.isEmpty ? '선택' : cell.textValue,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: cell.textValue.isEmpty
+                ? AppColors.pendingText
+                : AppColors.primary,
+            fontWeight: FontWeight.w700,
+            fontSize: 11.5,
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _okNgCell(TableRowResult row, int ci, TableCellResult cell) {

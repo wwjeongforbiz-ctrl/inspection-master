@@ -169,10 +169,26 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           ),
           child: const Text(
             'PM1/PM2/PM3 등 다중 컬럼 테이블 항목입니다.\n'
-            '행(Check Point)과 셀 타입(OK/NG, 숫자, 텍스트)은 시드 데이터 또는 코드에서 구성합니다.\n'
-            '(행 추가/삭제는 추후 지원 예정, 아래 참고 사진은 여기서 수정 가능합니다)',
+            '아래에서 행(Check Point)을 추가/삭제하고 Spec 문구·셀 타입'
+            '(OK/NG, 숫자, 텍스트, 선택)을 수정할 수 있습니다.\n'
+            '(일괄적용(Maker/P·N/S·N), 컬럼별 개별 Spec 등 고급 설정은 '
+            '시드 데이터 코드에서만 구성 가능합니다)',
             style: TextStyle(fontSize: 12, color: AppColors.pendingText),
           ),
+        ),
+        const SizedBox(height: 16),
+        _label('Check Point 행 목록'),
+        ..._tableRows.asMap().entries.map(
+          (e) => _dataTableRowEditor(e.key, e.value),
+        ),
+        TextButton.icon(
+          onPressed: () => setState(
+            () => _tableRows.add(
+              TableRowTemplate(label: '새 Check Point', cellKind: CellKind.okNg),
+            ),
+          ),
+          icon: const Icon(Icons.add),
+          label: const Text('행 추가'),
         ),
         if (rowsWithRef.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -181,6 +197,214 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         ],
       ],
     );
+  }
+
+  // 행 하나(label/specText/cellKind, 필요 시 number의 min·max·unit,
+  // choice의 옵션 목록)를 편집하는 카드. Maker/P·N/S·N 일괄적용, 컬럼별
+  // 개별 Spec, 그래프 입력 등 고급 필드는 여기서 다루지 않고 기존 값을
+  // 그대로 보존한다(시드 데이터 코드에서만 설정 가능).
+  Widget _dataTableRowEditor(int rowIndex, TableRowTemplate row) {
+    void update(TableRowTemplate Function() build) {
+      setState(() => _tableRows[rowIndex] = build());
+    }
+
+    TableRowTemplate copyWith({
+      String? label,
+      String? specText,
+      CellKind? cellKind,
+      double? specMin,
+      bool clearSpecMin = false,
+      double? specMax,
+      bool clearSpecMax = false,
+      String? unit,
+      List<String>? choiceOptions,
+    }) => TableRowTemplate(
+      label: label ?? row.label,
+      specText: specText ?? row.specText,
+      cellKind: cellKind ?? row.cellKind,
+      specMin: clearSpecMin ? null : (specMin ?? row.specMin),
+      specMax: clearSpecMax ? null : (specMax ?? row.specMax),
+      unit: unit ?? row.unit,
+      merged: row.merged,
+      makerPnSn: row.makerPnSn,
+      prefillText: row.prefillText,
+      makerLabel: row.makerLabel,
+      modelLabel: row.modelLabel,
+      groupKey: row.groupKey,
+      pmIndex: row.pmIndex,
+      cellSpecMin: row.cellSpecMin,
+      cellSpecMax: row.cellSpecMax,
+      photoSlotLabels: row.photoSlotLabels,
+      referenceImageUrls: row.referenceImageUrls,
+      referenceImageLabels: row.referenceImageLabels,
+      choiceOptions: choiceOptions ?? row.choiceOptions,
+      imageNote: row.imageNote,
+      graphInput: row.graphInput,
+      fullWidthImage: row.fullWidthImage,
+    );
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: TextEditingController(text: row.label),
+                    decoration: const InputDecoration(
+                      labelText: 'Check Point (라벨)',
+                      isDense: true,
+                    ),
+                    onChanged: (v) => update(() => copyWith(label: v)),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(
+                    Icons.remove_circle_outline,
+                    color: Colors.red,
+                  ),
+                  onPressed: () =>
+                      setState(() => _tableRows.removeAt(rowIndex)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: TextEditingController(text: row.specText),
+                    decoration: const InputDecoration(
+                      labelText: 'Spec 문구',
+                      isDense: true,
+                    ),
+                    onChanged: (v) => update(() => copyWith(specText: v)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<CellKind>(
+                    initialValue: row.cellKind,
+                    decoration: const InputDecoration(
+                      labelText: '셀 타입',
+                      isDense: true,
+                    ),
+                    items: CellKind.values
+                        .map(
+                          (k) => DropdownMenuItem(
+                            value: k,
+                            child: Text(_cellKindLabel(k)),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => update(() => copyWith(cellKind: v)),
+                  ),
+                ),
+              ],
+            ),
+            if (row.cellKind == CellKind.number) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: TextEditingController(
+                        text: row.specMin?.toString() ?? '',
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Spec Min (미지정 가능)',
+                        isDense: true,
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      onChanged: (v) => update(
+                        () => copyWith(
+                          specMin: double.tryParse(v),
+                          clearSpecMin: v.trim().isEmpty,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: TextEditingController(
+                        text: row.specMax?.toString() ?? '',
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Spec Max (미지정 가능)',
+                        isDense: true,
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      onChanged: (v) => update(
+                        () => copyWith(
+                          specMax: double.tryParse(v),
+                          clearSpecMax: v.trim().isEmpty,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: TextEditingController(text: row.unit),
+                      decoration: const InputDecoration(
+                        labelText: '단위',
+                        isDense: true,
+                      ),
+                      onChanged: (v) => update(() => copyWith(unit: v)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (row.cellKind == CellKind.choice) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: TextEditingController(
+                  text: row.choiceOptions.join(', '),
+                ),
+                decoration: const InputDecoration(
+                  labelText: '선택 옵션 (쉼표로 구분, 예: I, Fork)',
+                  isDense: true,
+                ),
+                onChanged: (v) => update(
+                  () => copyWith(
+                    choiceOptions: v
+                        .split(',')
+                        .map((e) => e.trim())
+                        .where((e) => e.isNotEmpty)
+                        .toList(),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _cellKindLabel(CellKind k) {
+    switch (k) {
+      case CellKind.okNg:
+        return 'OK / NG 토글';
+      case CellKind.number:
+        return '숫자 입력 (Spec 판정)';
+      case CellKind.text:
+        return '자유 텍스트';
+      case CellKind.choice:
+        return '옵션 선택';
+    }
   }
 
   Future<void> _pickReferenceImage(int rowIndex, TableRowTemplate row) async {
@@ -306,6 +530,16 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         cellSpecMax: row.cellSpecMax,
         photoSlotLabels: row.photoSlotLabels,
         referenceImageUrls: urls,
+        // 참고 사진 URL만 바뀌는 편집이므로 그 외 필드(캡션, 선택 옵션,
+        // 이미지 설명, 그래프/전체폭 여부)는 원본 그대로 보존해야 한다.
+        // 과거에는 이 필드들이 누락되어 "참고 사진 편집" 후 저장하면
+        // choiceOptions/referenceImageLabels 등이 조용히 사라지는 문제가
+        // 있었다.
+        referenceImageLabels: row.referenceImageLabels,
+        choiceOptions: row.choiceOptions,
+        imageNote: row.imageNote,
+        graphInput: row.graphInput,
+        fullWidthImage: row.fullWidthImage,
       );
 
   Widget _ngReasonEditor() {
