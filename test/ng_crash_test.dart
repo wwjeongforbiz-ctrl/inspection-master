@@ -24,7 +24,12 @@ void main() {
     tester,
   ) async {
     final data = DataService();
-    await data.init();
+    // NOTE: DataService.init()은 Hive.initFlutter()/Box 열기 등 실제 파일
+    // I/O(디스크 접근)를 수행한다. testWidgets 콜백은 FakeAsync 존 안에서
+    // 실행되므로, 진짜 비동기 I/O를 tester.runAsync()로 감싸지 않으면 해당
+    // Future가 영원히 완료되지 않아 테스트가 타임아웃된다(사전 존재 버그,
+    // 이번 CellKind.choice 등 기능 변경과는 무관).
+    await tester.runAsync(() => data.init());
 
     final customer = data.customerById('cust_cxmt')!;
     final group = data.groupById('grp_lprr')!;
@@ -82,7 +87,7 @@ void main() {
     tester,
   ) async {
     final data = DataService();
-    await data.init();
+    await tester.runAsync(() => data.init());
 
     final customer = data.customerById('cust_cxmt')!;
     final group = data.groupById('grp_lprr')!;
