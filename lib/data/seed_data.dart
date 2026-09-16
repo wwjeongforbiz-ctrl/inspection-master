@@ -2428,7 +2428,7 @@ class SeedData {
         order: 54,
         title: 'PART III S/W Check (1) - CTC 설정',
         shortTitle: 'S/W CTC 설정',
-        description: '이혜린 확인 항목',
+        hideSpecColumn: true,
         columns: const ['결과'],
         rows: [
           _okRow('1. 방화벽 해제'),
@@ -2458,7 +2458,7 @@ class SeedData {
         order: 55,
         title: 'PART III S/W Check (2) - Process PM 설정',
         shortTitle: 'S/W Process 설정',
-        description: '이혜린 확인 항목 (PM1/PM2/PM3)',
+        hideSpecColumn: true,
         rows: [
           _okRow('1. Process 시간 검증'),
           _okRow('2. 컴퓨터 이름 설정'),

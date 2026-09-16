@@ -120,7 +120,16 @@ class DataService extends ChangeNotifier {
     // choiceOptions도 함께 최신화하며(라벨/행 개수는 그대로이므로 위치
     // 매칭), cellKind가 바뀐 행은 기존 자유 텍스트 입력값이 새 선택지와
     // 정확히 일치한다는 보장이 없어 빈 셀로 초기화한다.
-    const seedVersion = 17;
+    // v18: [요청 수정] PART III S/W Check (1) CTC 설정 / (2) Process PM
+    // 설정 항목이 Check Point에 대한 OK/NG 결과만 필요한데도 Spec 열이
+    // 표시되고 있었고(모든 행이 spec='-'인 무의미한 열), 제목 아래에
+    // 설비/시트마다 담당자가 달라 의미 없는 특정 담당자 이름("이혜린
+    // 확인 항목")이 description으로 고정 노출되고 있던 문제 수정.
+    // hideSpecColumn: true로 Spec 열을 숨기고 description을 제거했다.
+    // seedVersion을 올려 _templatesBox를 재시딩하고,
+    // _resyncItemTextFromTemplates()가 이미 description/hideSpecColumn을
+    // 동기화하므로 기존 세션도 자동으로 최신 상태로 갱신된다.
+    const seedVersion = 18;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
