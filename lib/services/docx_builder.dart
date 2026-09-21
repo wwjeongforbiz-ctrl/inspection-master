@@ -290,8 +290,10 @@ class DocxBuilder {
     int size = 21,
     String color = '000000',
     String align = 'left',
+    bool keepNext = false,
   }) {
-    return '<w:p><w:pPr><w:jc w:val="$align"/><w:spacing w:after="80"/></w:pPr>${_run(text, bold: bold, size: size, color: color)}</w:p>';
+    final keepNextXml = keepNext ? '<w:keepNext/>' : '';
+    return '<w:p><w:pPr><w:jc w:val="$align"/><w:spacing w:after="80"/>$keepNextXml</w:pPr>${_run(text, bold: bold, size: size, color: color)}</w:p>';
   }
 
   static String _pageBreak() => '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
@@ -682,8 +684,15 @@ class DocxBuilder {
         ? '888888'
         : (item.hasNg ? 'DC3545' : '28A745');
 
+    // 요청(페이지 하단 잘림 방지): 항목 제목 문단에 w:keepNext를 지정해,
+    // Word/LibreOffice가 페이지 레이아웃을 계산할 때 이 문단이 페이지 맨
+    // 아래에 걸리면(다음 문단이 다음 페이지로 넘어가야 하는 상황이면)
+    // 제목만 현재 페이지에 남기지 않고 통째로 다음 페이지로 밀어 보내도록
+    // 한다. keepNext는 "이 문단은 다음 문단과 반드시 같은 페이지에
+    // 있어야 한다"는 의미이므로, 제목→설명→표(또는 첫 표 행)까지 체인으로
+    // 걸어두면 제목이 페이지 하단에서 분리되는 현상을 막을 수 있다.
     buf.write(
-      '<w:p><w:pPr><w:spacing w:before="240" w:after="80"/><w:pBdr><w:bottom w:val="single" w:sz="6" w:color="1B365D"/></w:pBdr></w:pPr>',
+      '<w:p><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:pBdr><w:bottom w:val="single" w:sz="6" w:color="1B365D"/></w:pBdr></w:pPr>',
     );
     // 요청 #9: rtp_5(Wire Connection Check)/rtp_6(Elec Setting/Jumper) 항목은
     // 바로 위에 출력된 PART 섹션 헤더와 title이 거의 동일해 중복으로 보이므로,
@@ -717,7 +726,7 @@ class DocxBuilder {
         runs.add(_run(lines[i], size: 17, color: '666666'));
       }
       buf.write(
-        '<w:p><w:pPr><w:spacing w:after="120"/></w:pPr>${runs.join()}</w:p>',
+        '<w:p><w:pPr><w:keepNext/><w:spacing w:after="120"/></w:pPr>${runs.join()}</w:p>',
       );
     }
 
@@ -760,6 +769,7 @@ class DocxBuilder {
               '[${tab.tabName}] ${tab.specLabel}   [$passText]',
               bold: true,
               color: passColor,
+              keepNext: true,
             ),
           );
           // 요청: Heater Block/Clamp Ring 등 측정포인트 다이어그램 이미지와

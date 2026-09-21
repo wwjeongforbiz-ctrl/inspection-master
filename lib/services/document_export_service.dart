@@ -540,6 +540,55 @@ class DocumentExportService {
       ];
     }
 
+    // 요청(페이지 하단 잘림 방지): 항목별로 "제목 + 최소한 첫 부분"이
+    // 한 페이지 안에 함께 있어야 자연스러워 보이는 최소 높이(pt)를
+    // 추정한다. 실측보다 넉넉하게(과대) 잡아야 안전하며, 표 전체 높이를
+    // 정확히 계산할 필요는 없다 — 목표는 "제목만 페이지 맨 아래 걸리고
+    // 본문 시작 부분이 다음 페이지로 넘어가는 현상"을 막는 것뿐이므로,
+    // 헤더(제목줄+description)와 표의 헤더행+첫 1~2데이터행 정도만
+    // 확보하면 충분하다. 항목 자체가 이보다 훨씬 커서 어차피 여러
+    // 페이지에 걸쳐야 하는 경우(MFC S/N Check 29행 등)는 이 최소값만
+    // 확보되면 나머지는 원본 문서와 동일하게 표 중간에서 자연스럽게
+    // 페이지가 넘어간다(정상적인 분할이며 잘림이 아님).
+    double minItemBlockHeight(InspectionItemResult item) {
+      final type = itemTypeFromStr(item.typeStr);
+      // 제목 줄(높이 ~26) + description(있으면 ~14)
+      double h = 30 + (item.description.isNotEmpty ? 14 : 0);
+      switch (type) {
+        case InspectionItemType.simpleOkNg:
+          // 판정 결과 텍스트 한 줄 정도
+          h += 20;
+          break;
+        case InspectionItemType.checklistTable:
+          // 표 헤더 + 최소 1~2행
+          h += 60;
+          break;
+        case InspectionItemType.measurement:
+          // Clamp Ring/Heater Block처럼 다이어그램+표가 통합된 첫 탭
+          // 블록 전체가 잘리지 않도록, 측정 포인트 개수 기준 표 높이를
+          // 그대로 재사용한다(측정 렌더링 로직의 blockHeight 계산과 동일
+          // 공식: 행당 25pt, (pointCount+2)행). 참고 사진 유무와 무관하게
+          // 이미지 쪽 높이도 동일하게 맞춰지므로 이 값이 곧 첫 탭의
+          // 실제 필요 높이와 거의 일치한다.
+          if (item.measurementTabs.isNotEmpty) {
+            final firstTab = item.measurementTabs.first;
+            final rowCount = firstTab.values.length + 2;
+            h += (rowCount * 25.0).clamp(90.0, 900.0).toDouble() + 20;
+          } else {
+            h += 90;
+          }
+          break;
+        case InspectionItemType.photoLog:
+          h += 20;
+          break;
+        case InspectionItemType.dataTable:
+          // 표 헤더 + 최소 2행 정도
+          h += 70;
+          break;
+      }
+      return h;
+    }
+
     List<pw.Widget> buildItemBlock(InspectionItemResult item) {
       final type = itemTypeFromStr(item.typeStr);
       final widgets = <pw.Widget>[];
@@ -1529,7 +1578,26 @@ class DocumentExportService {
           for (final entry in session.items.asMap().entries) {
             final item = entry.value;
             final partTitle = partSectionTitleForTemplateId(item.templateId);
-            if (partTitle != null && partTitle != lastPartLabel) {
+            // 요청(페이지 하단 잘림 방지): 항목 제목이 페이지 맨 아래에
+            // 애매하게 걸치고 표/내용은 다음 페이지로 넘어가 버리는 현상을
+            // 막기 위해, 항목을 그리기 전에 "이 항목이 최소한으로 필요로
+            // 하는 공간"을 추정해 pw.NewPage(freeSpace: ...)로 남은 페이지
+            // 공간과 비교한다. 남은 공간이 이보다 작으면 미리 새 페이지로
+            // 넘어가 항목 제목이 다음 페이지 맨 위에서 시작하도록 한다.
+            // (pw.Inseparable(canSpan:true)로 항목 전체를 통째로 묶는
+            // 방식은 pdf 패키지의 Flex.hasMoreWidgets가 항상 true를
+            // 반환하는 특성 때문에 TooManyPagesException(무한 페이지 생성)
+            // 을 유발해 사용할 수 없었다.) 어차피 한 페이지보다 큰
+            // 항목(예: 29행짜리 MFC S/N Check 표)은 최소 필요 공간만
+            // 확보하면 나머지는 원본 문서와 동일하게 자연스럽게 다음
+            // 페이지로 이어져 정상 분할된다(이는 잘림이 아님).
+            final minBlockHeight = minItemBlockHeight(item);
+            final needsPartBanner = partTitle != null && partTitle != lastPartLabel;
+            final bannerHeight = needsPartBanner ? 45.0 : 0.0;
+            itemWidgets.add(
+              pw.NewPage(freeSpace: bannerHeight + minBlockHeight),
+            );
+            if (needsPartBanner) {
               itemWidgets.add(
                 pw.Container(
                   width: double.infinity,
