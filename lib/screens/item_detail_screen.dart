@@ -91,6 +91,37 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (mounted) setState(() {});
   }
 
+  /// 요청(임시저장): 모든 항목을 다 작성하지 않아도 현재까지 입력한 내용을
+  /// 저장할 수 있어야 한다. 완료 여부(item.completed)는 건드리지 않고
+  /// 현재 화면에 그대로 머무른 채 세션만 저장한다.
+  Future<void> _saveDraft() async {
+    item.ngDetail = _ngDetailCtrl.text;
+    await data.updateSession(session);
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('임시저장되었습니다'), duration: Duration(seconds: 1)),
+    );
+  }
+
+  /// 요청(다음 버튼 항상 활성화): 모든 입력을 완료하지 않아도 다음 항목으로
+  /// 넘어갈 수 있어야 한다. 완료 조건(_canComplete)을 만족하면
+  /// completed=true로 저장하고, 만족하지 않으면 입력된 내용만 저장한 채
+  /// completed=false(진행중)로 유지한다. 이동 자체는 항상 허용된다.
+  Future<void> _goNext() async {
+    item.ngDetail = _ngDetailCtrl.text;
+    item.completed = _canComplete;
+    await data.updateSession(session);
+    if (!mounted) return;
+    if (widget.itemIndex < session.items.length - 1) {
+      _goToIndex(widget.itemIndex + 1);
+    } else if (widget.embedded) {
+      setState(() {});
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
   bool get _canComplete {
     final type = itemTypeFromStr(item.typeStr);
     switch (type) {
@@ -2472,22 +2503,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               ),
             if (widget.itemIndex > 0) const SizedBox(width: 12),
             Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _saveDraft,
+                icon: const Icon(Icons.save_outlined),
+                label: const Text('임시저장'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
               flex: 2,
               child: ElevatedButton.icon(
-                onPressed: !_canComplete
-                    ? null
-                    : () async {
-                        item.completed = true;
-                        await data.updateSession(session);
-                        if (!mounted) return;
-                        if (widget.itemIndex < session.items.length - 1) {
-                          _goToIndex(widget.itemIndex + 1);
-                        } else if (widget.embedded) {
-                          setState(() {});
-                        } else {
-                          Navigator.of(context).pop();
-                        }
-                      },
+                // 요청: 모든 입력을 완료하지 않아도 항상 다음으로 진행 가능.
+                onPressed: _goNext,
                 icon: const Icon(Icons.check),
                 label: Text(
                   widget.itemIndex < session.items.length - 1
