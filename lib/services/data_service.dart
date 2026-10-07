@@ -616,10 +616,7 @@ class DataService extends ChangeNotifier {
             r.cellKindStr = newCellKind;
             // cellKind가 바뀌면 기존 okNg judge 값은 number/text 값과
             // 의미가 다르므로 새 종류에 맞는 빈 셀로 초기화한다.
-            r.cells = List.generate(
-              r.cells.length,
-              (_) => TableCellResult(),
-            );
+            r.cells = List.generate(r.cells.length, (_) => TableCellResult());
             changed = true;
           }
           if (r.specMin != tmpl.specMin) {
@@ -786,10 +783,7 @@ class DataService extends ChangeNotifier {
             final newCellKind = cellKindToStr(tr.cellKind);
             if (r.cellKindStr != newCellKind) {
               r.cellKindStr = newCellKind;
-              r.cells = List.generate(
-                r.cells.length,
-                (_) => TableCellResult(),
-              );
+              r.cells = List.generate(r.cells.length, (_) => TableCellResult());
               changed = true;
             }
             if (r.choiceOptions.join('|') != tr.choiceOptions.join('|')) {
@@ -1121,24 +1115,45 @@ class DataService extends ChangeNotifier {
   }
 
   /// 요청(홈 화면 설비 호기 입력화): 설비 호기를 목록에서 "선택"하는 대신
-  /// 작업자가 Serial No.를 직접 "입력"하도록 바꾸면서, 입력값이 그대로
-  /// 사라지지 않고 저장되어야 한다. 관리자 화면에서 별도로 등록하는 절차
-  /// 없이, 검사 시작 시 (사이트, 설비군, 입력된 Serial No.) 조합이 이미
-  /// 있으면 그 EquipUnit을 재사용하고, 없으면 새로 만들어 저장한다.
+  /// 작업자가 PJT No.(= EquipUnit.serialNo)를 직접 "입력"하도록 바꾸면서,
+  /// 입력값이 그대로 사라지지 않고 저장되어야 한다. 관리자 화면에서 별도로
+  /// 등록하는 절차 없이, 검사 시작 시 (사이트, 설비군, 입력된 PJT No.)
+  /// 조합이 이미 있으면 그 EquipUnit을 재사용하고, 없으면 새로 만들어
+  /// 저장한다. 호기(location)는 필수 입력이 아니므로 비어 있을 수 있다.
   EquipUnit findOrCreateEquipUnit({
     required String customerId,
     required String siteId,
     required String groupId,
     required String serialNo,
+    String location = '',
   }) {
     final trimmed = serialNo.trim();
+    final trimmedLocation = location.trim();
     final existing = units.where(
       (u) =>
-          u.siteId == siteId &&
-          u.groupId == groupId &&
-          u.serialNo == trimmed,
+          u.siteId == siteId && u.groupId == groupId && u.serialNo == trimmed,
     );
-    if (existing.isNotEmpty) return existing.first;
+    if (existing.isNotEmpty) {
+      final found = existing.first;
+      // 호기(location)가 새로 입력되었거나 바뀌었으면 갱신해서 저장한다.
+      if (found.location != trimmedLocation) {
+        final updated = EquipUnit(
+          id: found.id,
+          customerId: found.customerId,
+          siteId: found.siteId,
+          groupId: found.groupId,
+          serialNo: found.serialNo,
+          location: trimmedLocation,
+          customerModel: found.customerModel,
+        );
+        _unitsBox.put(updated.id, updated.toJson());
+        final idx = units.indexWhere((u) => u.id == updated.id);
+        if (idx >= 0) units[idx] = updated;
+        notifyListeners();
+        return updated;
+      }
+      return found;
+    }
 
     final unit = EquipUnit(
       id: 'eq_${_uuid.v4().substring(0, 8)}',
@@ -1146,6 +1161,7 @@ class DataService extends ChangeNotifier {
       siteId: siteId,
       groupId: groupId,
       serialNo: trimmed,
+      location: trimmedLocation,
     );
     _unitsBox.put(unit.id, unit.toJson());
     units.add(unit);
@@ -1176,8 +1192,7 @@ class DataService extends ChangeNotifier {
 
   /// 사이트 하나를 삭제한다. 이 사이트를 참조하는 설비 호기(EquipUnit)가 있으면
   /// 데이터 정합성이 깨지므로 삭제하지 않고 false를 반환한다(화면에서 안내).
-  bool canDeleteSite(String siteId) =>
-      !units.any((u) => u.siteId == siteId);
+  bool canDeleteSite(String siteId) => !units.any((u) => u.siteId == siteId);
 
   Future<bool> deleteSite(String siteId) async {
     if (!canDeleteSite(siteId)) return false;

@@ -24,11 +24,13 @@ class _HomeScreenState extends State<HomeScreen> {
   EquipGroup? _selectedGroup;
   final _inspectorController = TextEditingController();
   final _serialController = TextEditingController();
+  final _locationController = TextEditingController();
 
   @override
   void dispose() {
     _inspectorController.dispose();
     _serialController.dispose();
+    _locationController.dispose();
     super.dispose();
   }
 
@@ -143,6 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             _selectedSite = null;
                             _selectedGroup = null;
                             _serialController.clear();
+                            _locationController.clear();
                           });
                         },
                       ),
@@ -170,6 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   _selectedSite = v;
                                   _selectedGroup = null;
                                   _serialController.clear();
+                                  _locationController.clear();
                                 });
                               },
                       ),
@@ -195,17 +199,29 @@ class _HomeScreenState extends State<HomeScreen> {
                             : (v) => setState(() {
                                 _selectedGroup = v;
                                 _serialController.clear();
+                                _locationController.clear();
                               }),
                       ),
                       const SizedBox(height: 14),
-                      _dropdownLabel('설비 호기 Serial No.'),
+                      _dropdownLabel('호기 (선택)'),
+                      TextField(
+                        controller: _locationController,
+                        enabled: _selectedGroup != null,
+                        decoration: InputDecoration(
+                          hintText: _selectedGroup == null
+                              ? '설비군을 먼저 선택하세요'
+                              : '호기를 입력하세요 (예: 1호기)',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _dropdownLabel('PJT No.'),
                       TextField(
                         controller: _serialController,
                         enabled: _selectedGroup != null,
                         decoration: InputDecoration(
                           hintText: _selectedGroup == null
                               ? '설비군을 먼저 선택하세요'
-                              : '설비 Serial No.를 입력하세요 (예: SKRT211013)',
+                              : 'PJT No.를 입력하세요 (예: SKRT211013)',
                         ),
                         onChanged: (_) => setState(() {}),
                       ),
@@ -300,6 +316,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             siteId: _selectedSite!.id,
                             groupId: _selectedGroup!.id,
                             serialNo: _serialController.text.trim(),
+                            location: _locationController.text.trim(),
                           );
                           final session = data.createSession(
                             customer: _selectedCustomer!,

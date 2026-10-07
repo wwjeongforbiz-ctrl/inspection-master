@@ -767,23 +767,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
           ),
         ),
-        if (tab.referenceImageUrl != null) ...[
-          const SizedBox(height: 14),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '[${tab.tabName}] 참고 사진 (원본 문서, 눌러서 확대)',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                ),
-                const SizedBox(height: 8),
-                referenceImageFull(tab.referenceImageUrl!, maxHeight: 560),
-              ],
-            ),
-          ),
-        ],
+        // 요청(2024-10): Heater Block/Clamp Ring 측정 탭의 참고 사진(측정
+        // 포인트 안내 이미지)을 앱 화면에서는 보여주지 않는다(이미 위
+        // MeasurementPointDiagram으로 포인트 번호/배치가 표시되므로 중복).
+        // Word/PDF 출력물에는 원본 문서 재현을 위해 그대로 유지해야 하므로
+        // document_export_service.dart/docx_builder.dart의 참고사진 렌더링
+        // 로직은 변경하지 않았다(tab.referenceImageUrl 데이터 자체도 보존).
         const SizedBox(height: 14),
         // 넓은(태블릿) 화면일수록 사진 슬롯이 커지도록 가용 폭에 비례해 크기를
         // 계산한다 (90~200px 범위).
@@ -809,7 +798,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     OcrService.isSupported
                         ? '사진을 첨부하면 숫자를 읽어 미입력 포인트에 순서대로 자동 입력합니다.'
                         : '사진 첨부 시 자동 숫자 인식은 모바일 앱에서만 지원됩니다 (Web 미리보기 미지원).',
-                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.grey.shade600,
+                    ),
                   ),
                 ),
               ],
@@ -1731,12 +1723,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final pasteCtrl = TextEditingController();
     String? errorMsg;
 
-    List<String> pm1 =
-        (chart.series['PM1'] ?? []).map((v) => v?.toString() ?? '').toList();
-    List<String> pm2 =
-        (chart.series['PM2'] ?? []).map((v) => v?.toString() ?? '').toList();
-    List<String> pm3 =
-        (chart.series['PM3'] ?? []).map((v) => v?.toString() ?? '').toList();
+    List<String> pm1 = (chart.series['PM1'] ?? [])
+        .map((v) => v?.toString() ?? '')
+        .toList();
+    List<String> pm2 = (chart.series['PM2'] ?? [])
+        .map((v) => v?.toString() ?? '')
+        .toList();
+    List<String> pm3 = (chart.series['PM3'] ?? [])
+        .map((v) => v?.toString() ?? '')
+        .toList();
 
     bool saving = false;
     await showDialog<void>(
@@ -1756,7 +1751,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               return;
             }
             var rows = lines
-                .map((l) => l.split(RegExp(r'\t|,|\s{2,}')).map((e) => e.trim()).toList())
+                .map(
+                  (l) => l
+                      .split(RegExp(r'\t|,|\s{2,}'))
+                      .map((e) => e.trim())
+                      .toList(),
+                )
                 .toList();
             final n = RtoProfileData.pointCount;
             // 엑셀에서 "PM1  PM2  PM3" 같은 헤더 행까지 함께 복사해서 붙여넣는
@@ -1782,7 +1782,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             }
             if (rows.any((r) => r.length < 3)) {
               setDlgState(() {
-                errorMsg = '각 행에 PM1/PM2/PM3 3개 값이 모두 필요합니다. 엑셀에서 3개 열을 함께 복사해주세요.';
+                errorMsg =
+                    '각 행에 PM1/PM2/PM3 3개 값이 모두 필요합니다. 엑셀에서 3개 열을 함께 복사해주세요.';
               });
               return;
             }
@@ -1821,7 +1822,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     TextField(
                       controller: pasteCtrl,
                       maxLines: 6,
-                      style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontFamily: 'monospace',
+                      ),
                       decoration: const InputDecoration(
                         isDense: true,
                         border: OutlineInputBorder(),
@@ -1840,7 +1844,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     if (pm1.any((e) => e.isNotEmpty)) ...[
                       const Text(
                         '인식된 값 미리보기 (앞 5개)',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       ...List.generate(
@@ -1848,13 +1855,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         (i) => Text(
                           '${RtoProfileData.xValues[i].toStringAsFixed(0)}mm : '
                           'PM1=${pm1[i]}  PM2=${pm2[i]}  PM3=${pm3[i]}',
-                          style: const TextStyle(fontSize: 11, color: Colors.black87),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.black87,
+                          ),
                         ),
                       ),
                       if (pm1.length > 5)
                         Text(
                           '... 외 ${pm1.length - 5}개 행',
-                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey.shade600,
+                          ),
                         ),
                     ],
                   ],
@@ -1874,7 +1887,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         chart.series['PM1'] = pm1.map(double.tryParse).toList();
                         chart.series['PM2'] = pm2.map(double.tryParse).toList();
                         chart.series['PM3'] = pm3.map(double.tryParse).toList();
-                        final dataUrl = await ChartImageGenerator.generateDataUrl(chart);
+                        final dataUrl =
+                            await ChartImageGenerator.generateDataUrl(chart);
                         row.referenceImageUrls = [dataUrl];
                         row.chartDataJson = jsonEncode(chart.toJson());
                         await _save();
@@ -1884,7 +1898,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : const Text('그래프 생성'),
               ),
@@ -2004,7 +2021,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   Widget _makerPnSnCell(TableRowResult row, int colCount) {
     final cell = row.cells.first;
     final filled = cell.makerValue.isNotEmpty || cell.pnValue.isNotEmpty;
-    final colWidth = colCount > 0 ? _dataColWidth * colCount / 3 : _dataColWidth;
+    final colWidth = colCount > 0
+        ? _dataColWidth * colCount / 3
+        : _dataColWidth;
     Widget valueBox(String text) => SizedBox(
       width: colWidth,
       child: Text(
