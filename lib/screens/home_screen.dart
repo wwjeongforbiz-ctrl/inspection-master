@@ -22,12 +22,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Customer? _selectedCustomer;
   Site? _selectedSite;
   EquipGroup? _selectedGroup;
-  EquipUnit? _selectedUnit;
   final _inspectorController = TextEditingController();
+  final _serialController = TextEditingController();
 
   @override
   void dispose() {
     _inspectorController.dispose();
+    _serialController.dispose();
     super.dispose();
   }
 
@@ -41,9 +42,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final groups = _selectedSite == null
         ? <EquipGroup>[]
         : data.groupsForSite(_selectedSite!.id);
-    final units = (_selectedSite == null || _selectedGroup == null)
-        ? <EquipUnit>[]
-        : data.unitsForSiteAndGroup(_selectedSite!.id, _selectedGroup!.id);
 
     // 양식은 (설비군, 고객사) 조합으로 결정. 고객사 전용 양식이 없으면 공통 양식으로 폴백.
     final templateSet = (_selectedGroup == null || _selectedCustomer == null)
@@ -53,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _selectedCustomer != null &&
         _selectedSite != null &&
         _selectedGroup != null &&
-        _selectedUnit != null &&
+        _serialController.text.trim().isNotEmpty &&
         _inspectorController.text.trim().isNotEmpty;
 
     return Scaffold(
@@ -144,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             _selectedCustomer = v;
                             _selectedSite = null;
                             _selectedGroup = null;
-                            _selectedUnit = null;
+                            _serialController.clear();
                           });
                         },
                       ),
@@ -171,7 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 setState(() {
                                   _selectedSite = v;
                                   _selectedGroup = null;
-                                  _selectedUnit = null;
+                                  _serialController.clear();
                                 });
                               },
                       ),
@@ -194,35 +192,22 @@ class _HomeScreenState extends State<HomeScreen> {
                             .toList(),
                         onChanged: _selectedSite == null
                             ? null
-                            : (v) {
-                                setState(() {
-                                  _selectedGroup = v;
-                                  _selectedUnit = null;
-                                });
-                              },
+                            : (v) => setState(() {
+                                _selectedGroup = v;
+                                _serialController.clear();
+                              }),
                       ),
                       const SizedBox(height: 14),
-                      _dropdownLabel('설비 호기'),
-                      DropdownButtonFormField<EquipUnit>(
-                        initialValue: _selectedUnit,
-                        hint: Text(
-                          _selectedGroup == null
+                      _dropdownLabel('설비 호기 Serial No.'),
+                      TextField(
+                        controller: _serialController,
+                        enabled: _selectedGroup != null,
+                        decoration: InputDecoration(
+                          hintText: _selectedGroup == null
                               ? '설비군을 먼저 선택하세요'
-                              : '설비 호기를 선택하세요',
+                              : '설비 Serial No.를 입력하세요 (예: SKRT211013)',
                         ),
-                        items: units
-                            .map(
-                              (u) => DropdownMenuItem(
-                                value: u,
-                                child: Text(
-                                  '${u.serialNo}  (${u.location.isEmpty ? "-" : u.location})',
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: _selectedGroup == null
-                            ? null
-                            : (v) => setState(() => _selectedUnit = v),
+                        onChanged: (_) => setState(() {}),
                       ),
                       const SizedBox(height: 14),
                       _dropdownLabel('작업자명'),
@@ -310,11 +295,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   onPressed: (!canStart || templateSet == null)
                       ? null
                       : () {
+                          final unit = data.findOrCreateEquipUnit(
+                            customerId: _selectedCustomer!.id,
+                            siteId: _selectedSite!.id,
+                            groupId: _selectedGroup!.id,
+                            serialNo: _serialController.text.trim(),
+                          );
                           final session = data.createSession(
                             customer: _selectedCustomer!,
                             site: _selectedSite,
                             group: _selectedGroup!,
-                            unit: _selectedUnit!,
+                            unit: unit,
                             templateSet: templateSet,
                             inspectorName: _inspectorController.text.trim(),
                           );

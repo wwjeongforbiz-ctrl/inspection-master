@@ -1120,6 +1120,39 @@ class DataService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 요청(홈 화면 설비 호기 입력화): 설비 호기를 목록에서 "선택"하는 대신
+  /// 작업자가 Serial No.를 직접 "입력"하도록 바꾸면서, 입력값이 그대로
+  /// 사라지지 않고 저장되어야 한다. 관리자 화면에서 별도로 등록하는 절차
+  /// 없이, 검사 시작 시 (사이트, 설비군, 입력된 Serial No.) 조합이 이미
+  /// 있으면 그 EquipUnit을 재사용하고, 없으면 새로 만들어 저장한다.
+  EquipUnit findOrCreateEquipUnit({
+    required String customerId,
+    required String siteId,
+    required String groupId,
+    required String serialNo,
+  }) {
+    final trimmed = serialNo.trim();
+    final existing = units.where(
+      (u) =>
+          u.siteId == siteId &&
+          u.groupId == groupId &&
+          u.serialNo == trimmed,
+    );
+    if (existing.isNotEmpty) return existing.first;
+
+    final unit = EquipUnit(
+      id: 'eq_${_uuid.v4().substring(0, 8)}',
+      customerId: customerId,
+      siteId: siteId,
+      groupId: groupId,
+      serialNo: trimmed,
+    );
+    _unitsBox.put(unit.id, unit.toJson());
+    units.add(unit);
+    notifyListeners();
+    return unit;
+  }
+
   Future<void> addCustomer(Customer c) async {
     await _customersBox.put(c.id, c.toJson());
     customers.add(c);

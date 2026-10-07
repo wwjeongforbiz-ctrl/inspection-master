@@ -59,8 +59,8 @@ class AdminHomeScreen extends StatelessWidget {
             _menuCard(
               context,
               icon: Icons.precision_manufacturing,
-              title: '설비 호기 관리',
-              subtitle: '고객사별 설비 호기(자산) 등록/관리',
+              title: '설비 호기 조회',
+              subtitle: '홈 화면에서 작업자가 입력한 설비 호기(Serial No.) 목록 조회',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => const EquipUnitManageScreen(),
