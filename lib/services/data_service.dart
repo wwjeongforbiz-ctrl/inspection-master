@@ -138,7 +138,19 @@ class DataService extends ChangeNotifier {
     // '명판'을 복원했다. _resyncItemPhotoSlots()가 photoSlotLabels 기준으로
     // 기존 세션의 photoSlots를 자동 동기화(라벨 매칭으로 기존 사진 보존,
     // 신규 라벨은 빈 슬롯 추가)하므로 별도 마이그레이션 로직은 불필요하다.
-    const seedVersion = 19;
+    // v20: [요청 반영] 고객사/사이트/설비군 매핑 스프레드시트(48개 조합)를
+    // seed_data.dart에 반영. 고객사 4곳(SCS, ATST, CHJS, K社) 및 사이트
+    // 28개, 설비군 11개(LR3, RPA2, SP, RPNA(1CH), RPNA(2CH), DGS,
+    // RTH2(1CH), RTP600 등)를 신규 추가했다. 기존 site_sec_p3(P3라인)는
+    // 매핑표상 SEC/P3D에 대응하여 site_sec_p3d로 재구성했고, 기존
+    // eq_1/eq_2(LR, SEC)·eq_3(MP, SKH)·eq_4(LPRR, CXMT, 테스트/관리자
+    // 데모 세션에서 하드코딩 참조됨)는 값과 id를 그대로 유지한 채 새
+    // site id에 맞춰 siteId만 갱신했다. 매핑표상 실제 설비 호기(일련번호)
+    // 정보가 없는 나머지 (사이트, 설비군) 조합은 serialNo="등록 대기"인
+    // placeholder 호기를 1대씩 생성해 홈 화면 드롭다운에서 해당 사이트의
+    // 설비군이 조회되도록 했다(EquipGroup↔Site 관계가 EquipUnit을 거쳐
+    // 간접 계산되는 현재 구조 유지, 모델/쿼리 로직 변경 없음).
+    const seedVersion = 20;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

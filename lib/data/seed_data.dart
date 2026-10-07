@@ -18,87 +18,194 @@ class SeedData {
     Customer(id: 'cust_hanwha', name: '한화세미텍', code: 'HANWHA'),
     Customer(id: 'cust_jhicc', name: 'JHICC', code: 'JHICC'),
     Customer(id: 'cust_sst', name: 'S&S Tech', code: 'SST'),
+    Customer(id: 'cust_scs', name: 'SCS', code: 'SCS'),
+    Customer(id: 'cust_atst', name: 'ATST', code: 'ATST'),
+    Customer(id: 'cust_chjs', name: 'CHJS', code: 'CHJS'),
+    Customer(id: 'cust_k', name: 'K社', code: 'K'),
   ];
 
-  static List<Site> sites() => [
-    Site(id: 'site_sec_p3', customerId: 'cust_sec', name: 'P3라인', code: 'P3'),
-    Site(id: 'site_skh_m16', customerId: 'cust_skh', name: 'M16', code: 'M16'),
-    Site(
-      id: 'site_eugene_main',
-      customerId: 'cust_eugene',
-      name: '본사',
-      code: 'MAIN',
-    ),
-    Site(
-      id: 'site_cxmt_fab1',
-      customerId: 'cust_cxmt',
-      name: 'Fab1',
-      code: 'FAB1',
-    ),
-    Site(
-      id: 'site_hanwha_main',
-      customerId: 'cust_hanwha',
-      name: '본사',
-      code: 'MAIN',
-    ),
-    Site(
-      id: 'site_jhicc_main',
-      customerId: 'cust_jhicc',
-      name: '본사',
-      code: 'MAIN',
-    ),
-    Site(id: 'site_sst_main', customerId: 'cust_sst', name: '본사', code: 'MAIN'),
+  /// 고객사/사이트/설비군 매핑표(2024-10 제공 스프레드시트, 48개 조합) 원본 데이터.
+  /// (고객사코드, 사이트명, 사이트코드, [설비군코드...]) 형태로 한 사이트에
+  /// 여러 설비군이 속할 수 있어 평면 중복 없이 한 번에 표현한다.
+  /// 이 테이블 하나로 sites()/equipGroups()/equipUnits()를 모두 생성하므로
+  /// 매핑표 수정 시 이 한 곳만 고치면 된다(중복 정의 방지).
+  static const List<(String, String, String, List<String>)> _siteGroupMap = [
+    ('SEC', 'NRD_K', 'NRD_K', ['LR3', 'LR']),
+    ('SEC', 'P1F', 'P1F', ['MP', 'LR']),
+    ('SEC', 'P1D', 'P1D', ['LR']),
+    ('SEC', 'P2D', 'P2D', ['LR', 'LR2', 'LPO', 'RPNA']),
+    ('SEC', 'P2F', 'P2F', ['MP', 'LPO']),
+    ('SEC', 'P3F', 'P3F', ['MPn', 'LPO']),
+    ('SEC', 'P3D', 'P3D', ['LR', 'LR2', 'RPA2']),
+    ('SEC', 'P4H', 'P4H', ['LPO', 'MP', 'LR']),
+    ('SEC', 'P4D', 'P4D', ['LR', 'LR2']),
+    ('SEC', '15L', '15L', ['LR']),
+    ('SEC', '16L', '16L', ['SP', 'LR']),
+    ('SEC', '17L', '17L', ['LR']),
+    ('SKH', 'M14', 'M14', ['LPO', 'MP', 'RPNA']),
+    ('SKH', 'M16', 'M16', ['RPNA', 'MP', 'LPO']),
+    ('SKH', 'R4', 'R4', ['RPNA_1CH', 'LPO']),
+    ('SKH', 'M15X', 'M15X', ['RPNA', 'MP']),
+    ('SKH', 'P&T6', 'PT6', ['DGS']),
+    ('SKH', 'C2', 'C2', ['RPNA_2CH']),
+    ('SKH', 'C2F', 'C2F', ['RPNA_2CH']),
+    ('SCS', 'X1', 'X1', ['MP']),
+    ('SCS', 'X2', 'X2', ['MP']),
+    ('JHICC', 'JHICC', 'JHICC', ['LPRR', 'LPO']),
+    ('CXMT', '중국 허페이', 'HEFEI', ['LPRR']),
+    ('CXMT', '중국 베이징', 'BEIJING', ['LPRR']),
+    ('ATST', '타이싱', 'TAIXING', ['LPRR']),
+    ('CHJS', '중국 청두', 'CHENGDU', ['LPO']),
+    ('K', 'K社', 'K', ['RTH2_1CH']),
+    ('SST', 'S&S Tech', 'MAIN', ['RTP600']),
   ];
 
-  static List<EquipGroup> equipGroups() => [
-    EquipGroup(id: 'grp_lr', name: 'LR', code: 'LR'),
-    EquipGroup(id: 'grp_lprr', name: 'LPRR', code: 'LPRR'),
-    EquipGroup(id: 'grp_rpna', name: 'RPNA', code: 'RPNA'),
-    EquipGroup(id: 'grp_rpna2', name: 'RPNA2', code: 'RPNA2'),
-    EquipGroup(id: 'grp_lr2', name: 'LR2', code: 'LR2'),
-    EquipGroup(id: 'grp_lpo', name: 'LPO', code: 'LPO'),
-    EquipGroup(id: 'grp_mp', name: 'MP', code: 'MP'),
-    EquipGroup(id: 'grp_mpn', name: 'MPn', code: 'MPn'),
-  ];
+  static const Map<String, String> _customerCodeToId = {
+    'SEC': 'cust_sec',
+    'SKH': 'cust_skh',
+    'CXMT': 'cust_cxmt',
+    'JHICC': 'cust_jhicc',
+    'SST': 'cust_sst',
+    'SCS': 'cust_scs',
+    'ATST': 'cust_atst',
+    'CHJS': 'cust_chjs',
+    'K': 'cust_k',
+  };
 
-  static List<EquipUnit> equipUnits() => [
-    EquipUnit(
-      id: 'eq_1',
-      customerId: 'cust_sec',
-      siteId: 'site_sec_p3',
-      groupId: 'grp_lr',
-      serialNo: 'SKRT211013',
-      location: '1호기',
-      customerModel: 'P3D',
-    ),
-    EquipUnit(
-      id: 'eq_2',
-      customerId: 'cust_sec',
-      siteId: 'site_sec_p3',
-      groupId: 'grp_lr',
-      serialNo: 'SKRT211014',
-      location: '2호기',
-      customerModel: 'P3D',
-    ),
-    EquipUnit(
-      id: 'eq_3',
-      customerId: 'cust_skh',
-      siteId: 'site_skh_m16',
-      groupId: 'grp_mp',
-      serialNo: 'HXMP100321',
-      location: '1호기',
-      customerModel: 'M16',
-    ),
-    EquipUnit(
-      id: 'eq_4',
-      customerId: 'cust_cxmt',
-      siteId: 'site_cxmt_fab1',
-      groupId: 'grp_lprr',
-      serialNo: 'SKRT2112013',
-      location: '1호기',
-      customerModel: 'RTP-12LPRR',
-    ),
-  ];
+  /// 설비군 코드 → 화면에 보여줄 표시 이름. 매핑표 상의 코드(예: RPNA_1CH)와
+  /// 화면 표시 이름(예: RPNA(1CH))을 분리해 grp_(소문자 코드) id를 일관되게
+  /// 생성한다.
+  static const Map<String, String> _groupDisplayNames = {
+    'LR': 'LR',
+    'LR2': 'LR2',
+    'LR3': 'LR3',
+    'LPRR': 'LPRR',
+    'LPO': 'LPO',
+    'MP': 'MP',
+    'MPn': 'MPn',
+    'SP': 'SP',
+    'DGS': 'DGS',
+    'RPNA': 'RPNA',
+    'RPA2': 'RPA2',
+    'RPNA_1CH': 'RPNA(1CH)',
+    'RPNA_2CH': 'RPNA(2CH)',
+    'RTH2_1CH': 'RTH2(1CH)',
+    'RTP600': 'RTP600',
+  };
+
+  static String _groupId(String code) => 'grp_${code.toLowerCase()}';
+  static String _siteId(String customerCode, String siteCode) =>
+      'site_${customerCode.toLowerCase()}_${siteCode.toLowerCase()}';
+
+  static List<Site> sites() {
+    final seen = <String>{};
+    final result = <Site>[];
+    for (final (custCode, siteName, siteCode, _) in _siteGroupMap) {
+      final id = _siteId(custCode, siteCode);
+      if (!seen.add(id)) continue; // 동일 사이트가 매핑표에 중복 등장해도 1개만 생성
+      result.add(
+        Site(
+          id: id,
+          customerId: _customerCodeToId[custCode]!,
+          name: siteName,
+          code: siteCode,
+        ),
+      );
+    }
+    return result;
+  }
+
+  static List<EquipGroup> equipGroups() {
+    final seen = <String>{};
+    final result = <EquipGroup>[];
+    for (final (_, _, _, groupCodes) in _siteGroupMap) {
+      for (final gc in groupCodes) {
+        final id = _groupId(gc);
+        if (!seen.add(id)) continue;
+        result.add(
+          EquipGroup(id: id, name: _groupDisplayNames[gc]!, code: gc),
+        );
+      }
+    }
+    return result;
+  }
+
+  /// 매핑표상의 각 (사이트, 설비군) 조합이 "이 사이트에 이 설비군이 존재한다"는
+  /// 사실을 나타내도록 placeholder 설비 호기를 1대씩 생성한다. 현재 데이터
+  /// 모델에서는 Site↔EquipGroup 관계가 EquipUnit을 거쳐 간접 계산되므로
+  /// (DataService.groupsForSite), 실제 일련번호 정보가 없는 조합도 호기
+  /// 데이터 없이는 홈 화면 드롭다운에 노출되지 않는다. serialNo는 "등록
+  /// 대기"로 표시해 실제 설비호기 정보가 아직 입력되지 않았음을 명확히 한다.
+  /// 기존 데모용 실제 호기(eq_1~eq_4, 특히 eq_4는 테스트/관리자 데모 세션에서
+  /// 하드코딩 참조됨)는 절대 변경하지 않는다.
+  static List<EquipUnit> equipUnits() {
+    final result = <EquipUnit>[
+      EquipUnit(
+        id: 'eq_1',
+        customerId: 'cust_sec',
+        siteId: 'site_sec_p3d',
+        groupId: 'grp_lr',
+        serialNo: 'SKRT211013',
+        location: '1호기',
+        customerModel: 'P3D',
+      ),
+      EquipUnit(
+        id: 'eq_2',
+        customerId: 'cust_sec',
+        siteId: 'site_sec_p3d',
+        groupId: 'grp_lr',
+        serialNo: 'SKRT211014',
+        location: '2호기',
+        customerModel: 'P3D',
+      ),
+      EquipUnit(
+        id: 'eq_3',
+        customerId: 'cust_skh',
+        siteId: 'site_skh_m16',
+        groupId: 'grp_mp',
+        serialNo: 'HXMP100321',
+        location: '1호기',
+        customerModel: 'M16',
+      ),
+      EquipUnit(
+        id: 'eq_4',
+        customerId: 'cust_cxmt',
+        siteId: 'site_cxmt_hefei',
+        groupId: 'grp_lprr',
+        serialNo: 'SKRT2112013',
+        location: '1호기',
+        customerModel: 'RTP-12LPRR',
+      ),
+    ];
+    // eq_1~eq_4가 이미 점유한 (site, group) 조합은 placeholder를 또 만들지
+    // 않는다(중복 방지). eq_1/eq_2는 SEC/P3D/LR, eq_3는 SKH/M16/MP,
+    // eq_4는 CXMT/허페이/LPRR을 이미 커버한다.
+    final covered = <String>{
+      'site_sec_p3d|grp_lr',
+      'site_skh_m16|grp_mp',
+      'site_cxmt_hefei|grp_lprr',
+    };
+    for (final (custCode, _, siteCode, groupCodes) in _siteGroupMap) {
+      final siteId = _siteId(custCode, siteCode);
+      for (final gc in groupCodes) {
+        final groupId = _groupId(gc);
+        final key = '$siteId|$groupId';
+        if (!covered.add(key)) continue;
+        result.add(
+          EquipUnit(
+            id: 'eq_${key.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_')}',
+            customerId: _customerCodeToId[custCode]!,
+            siteId: siteId,
+            groupId: groupId,
+            serialNo: '등록 대기',
+            location: '',
+            customerModel: '',
+          ),
+        );
+      }
+    }
+    return result;
+  }
 
   /// 공통 항목 (모든 설비군에 공통 적용) - 예: ESD Label 확인
   static List<InspectionItemTemplate> commonItems() => [
