@@ -26,10 +26,41 @@ class SiteManageScreen extends StatefulWidget {
 class _SiteManageScreenState extends State<SiteManageScreen> {
   final Set<String> _expanded = {};
 
+  /// 요청(사이트 관리 화면 정렬): 주요 고객사를 지정된 순서로 상단에 먼저
+  /// 배치하고, 목록에 없는 나머지 고객사(CHJS, JHICC, SCS 등)는 모두 맨
+  /// 아래로 내린다. customer.code 기준으로 매칭하며, 우선순위 목록에 없는
+  /// 고객사끼리는 원래 등록 순서를 그대로 유지한다.
+  static const List<String> _priorityCodes = [
+    'SEC',
+    'SKH',
+    'SST', // S&S Tech
+    'CXMT',
+    'ATST',
+  ];
+
+  int _priorityIndex(Customer c) {
+    final idx = _priorityCodes.indexOf(c.code.toUpperCase());
+    return idx == -1 ? _priorityCodes.length : idx;
+  }
+
+  List<Customer> _sortedCustomers(List<Customer> source) {
+    final indexed = List<MapEntry<int, Customer>>.generate(
+      source.length,
+      (i) => MapEntry(i, source[i]),
+    );
+    indexed.sort((a, b) {
+      final pa = _priorityIndex(a.value);
+      final pb = _priorityIndex(b.value);
+      if (pa != pb) return pa.compareTo(pb);
+      return a.key.compareTo(b.key); // 동일 우선순위 내에서는 원래 순서 유지
+    });
+    return indexed.map((e) => e.value).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
-    final customers = data.customers;
+    final customers = _sortedCustomers(data.customers);
 
     return Scaffold(
       appBar: AppBar(
