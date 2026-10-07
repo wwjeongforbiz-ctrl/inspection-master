@@ -62,6 +62,10 @@ dependencies:
   # Share / save files
   share_plus: ^10.1.2
   web: ^1.1.0
+
+  # 회사 보안 정책상 파일 선택 다이얼로그(image_picker)가 막힌 웹 환경(데스크탑/
+  # 태블릿 브라우저)에서도 사진을 첨부할 수 있도록 드래그&드롭 지원 추가.
+  desktop_drop: ^0.8.4
   google_mlkit_text_recognition: ^0.16.0
   google_mlkit_digital_ink_recognition: ^0.15.0
   file_picker: ^11.0.3
