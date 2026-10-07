@@ -1283,7 +1283,7 @@ class SeedData {
       InspectionItemTemplate(
         id: 'rtp_1_9_clampring',
         order: 9,
-        title: 'Clamp Ring 가공 측정 확인 (OK/NG)',
+        title: '1.9 Clamp Ring 가공 측정 확인 (OK/NG)',
         shortTitle: 'Clamp Ring 측정',
         type: InspectionItemType.measurement,
         description: '①~⑫ 12개 포인트를 순서대로 측정하여 입력하세요.',

@@ -1377,7 +1377,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               else if (row.merged)
                 SizedBox(
                   width: _dataColWidth * cols.length,
-                  child: Center(child: _dataCellWidget(row, 0)),
+                  // EFEM/TM처럼 PM1/PM2/PM3 구분 없이 공통 1개 버튼인 행은
+                  // 기존 68x40 고정 크기로는 눈에 잘 안 띄어 작아 보인다는
+                  // 피드백에 따라, 병합된 데이터 열 전체 폭(PM1~PM3 영역)을
+                  // 꽉 채우는 가로로 긴 버튼으로 표시한다.
+                  child: _dataCellWidget(row, 0, fullWidth: true),
                 )
               else
                 ...List.generate(cols.length, (ci) {
@@ -2194,7 +2198,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     }
   }
 
-  Widget _dataCellWidget(TableRowResult row, int ci) {
+  Widget _dataCellWidget(TableRowResult row, int ci, {bool fullWidth = false}) {
     final cell = row.cells[ci];
     switch (row.cellKindStr) {
       case 'number':
@@ -2205,7 +2209,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         return _choiceCell(row, ci, cell);
       case 'okNg':
       default:
-        return _okNgCell(row, ci, cell);
+        return _okNgCell(row, ci, cell, fullWidth: fullWidth);
     }
   }
 
@@ -2273,7 +2277,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  Widget _okNgCell(TableRowResult row, int ci, TableCellResult cell) {
+  Widget _okNgCell(
+    TableRowResult row,
+    int ci,
+    TableCellResult cell, {
+    bool fullWidth = false,
+  }) {
     final color = switch (cell.judge) {
       JudgeResult.ok => AppColors.ok,
       JudgeResult.ng => AppColors.ng,
@@ -2308,7 +2317,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        width: 68,
+        // EFEM/TM 등 PM1/PM2/PM3 구분 없는 공통 항목(merged)은 fullWidth로
+        // 전달되어 데이터 열 전체 폭을 채우는 가로로 긴 버튼이 되고, 그 외
+        // 일반 셀은 기존과 동일한 68x40 고정 크기를 유지한다.
+        width: fullWidth ? double.infinity : 68,
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
