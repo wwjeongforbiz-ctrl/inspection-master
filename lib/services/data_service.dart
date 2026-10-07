@@ -1119,4 +1119,30 @@ class DataService extends ChangeNotifier {
     sites.add(s);
     notifyListeners();
   }
+
+  Future<void> updateSite(Site s) async {
+    await _sitesBox.put(s.id, s.toJson());
+    final idx = sites.indexWhere((e) => e.id == s.id);
+    if (idx >= 0) {
+      sites[idx] = s;
+    }
+    notifyListeners();
+  }
+
+  /// 사이트 하나를 삭제한다. 이 사이트를 참조하는 설비 호기(EquipUnit)가 있으면
+  /// 데이터 정합성이 깨지므로 삭제하지 않고 false를 반환한다(화면에서 안내).
+  bool canDeleteSite(String siteId) =>
+      !units.any((u) => u.siteId == siteId);
+
+  Future<bool> deleteSite(String siteId) async {
+    if (!canDeleteSite(siteId)) return false;
+    await _sitesBox.delete(siteId);
+    sites.removeWhere((s) => s.id == siteId);
+    notifyListeners();
+    return true;
+  }
+
+  /// 특정 고객사에 등록된 설비 호기 개수 (사이트 삭제 가능 여부 등 판단용)
+  int unitCountForSite(String siteId) =>
+      units.where((u) => u.siteId == siteId).length;
 }
