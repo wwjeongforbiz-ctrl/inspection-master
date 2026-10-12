@@ -1,11 +1,11 @@
 {
-    "name": "flutter_app",
-    "short_name": "flutter_app",
+    "name": "Inspection Master",
+    "short_name": "Inspection Master",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "설비 검수(Inspection) 체크리스트 작성 및 PDF/DOCX 보고서 생성 앱",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
