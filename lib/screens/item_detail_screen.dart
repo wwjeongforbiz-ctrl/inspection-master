@@ -217,8 +217,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               if (constraints.maxWidth < _previewBreakpoint) {
                 return bodyScroll;
               }
+              // stretch로 두어 왼쪽 표 영역/구분선/오른쪽 미리보기 패널의
+              // 높이를 서로 동일하게 맞춘다(start면 구분선이 내용 높이가
+              // 없어 찌그러지고, 오른쪽 패널 시작 위치가 틀어질 수 있음).
               return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(flex: 3, child: bodyScroll),
                   Container(width: 1, color: AppColors.cardBorder),
@@ -250,111 +253,78 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  // 요청(PC 와이드 화면 공백에 "다음 검수 항목" 표시): 현재 항목 오른쪽
-  // 여백에 다음 항목을 읽기 전용으로 미리 보여주는 패널. 카드를 누르면
-  // 바로 다음 항목으로 이동할 수 있어, 보고 있던 화면을 넘기지 않고도
-  // "다음에 뭘 봐야 하는지" 미리 파악할 수 있다. 실제 입력(버튼 탭, 텍스트
-  // 입력 등)은 IgnorePointer로 막아 현재 항목 작업 중 실수로 다음 항목
-  // 데이터를 건드리지 않도록 한다.
+  // 요청(PC 와이드 화면 공백에 "다음 검수 항목" 표시, 본문과 같은 높이로
+  // 정렬): 이전 버전은 "다음 검수 항목 미리보기" 라벨 줄 + 카드 제목 바가
+  // 미리보기 내용 위에 추가로 쌓여, 왼쪽 표보다 아래로 처져 보이는 문제가
+  // 있었다. 라벨/제목 바를 레이아웃에서 제거하고 대신 우측 상단에 작은
+  // 배지(Stack/Positioned)로 "다음 항목" 표시만 얹어, 실제 콘텐츠는 왼쪽
+  // 본문과 동일한 패딩(16)으로 같은 높이에서 시작하도록 한다. 카드를 누르면
+  // 바로 다음 항목으로 이동할 수 있고, 실제 입력(버튼 탭, 텍스트 입력 등)은
+  // IgnorePointer로 막아 현재 항목 작업 중 실수로 다음 항목 데이터를
+  // 건드리지 않도록 한다.
   Widget _nextItemPreviewPanel() {
     final nextIndex = widget.itemIndex + 1;
-    final nextItem = session.items[nextIndex];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 0, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.arrow_forward_rounded,
-                size: 16,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '다음 검수 항목 미리보기',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12.5,
-                  color: AppColors.primary,
-                  letterSpacing: 0.2,
+    return Material(
+      color: Colors.white,
+      child: InkWell(
+        onTap: () => _goToIndex(nextIndex),
+        child: Stack(
+          children: [
+            // 왼쪽 bodyScroll과 동일하게 EdgeInsets.all(16)을 사용해 표
+            // 헤더 행이 같은 Y 좌표에서 시작하도록 맞춘다.
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: IgnorePointer(
+                  child: SingleChildScrollView(
+                    child: ItemDetailScreen(
+                      key: ValueKey('preview_$nextIndex'),
+                      sessionId: widget.sessionId,
+                      itemIndex: nextIndex,
+                      previewOnly: true,
+                    ),
+                  ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => _goToIndex(nextIndex),
+            ),
+            // "다음 항목" 안내 배지. 레이아웃 흐름에 영향을 주지 않도록
+            // 절대 위치(Positioned)로 우측 상단에 얹어, 아래 콘텐츠가
+            // 밀려 내려가지 않게 한다.
+            Positioned(
+              top: 8,
+              right: 12,
+              child: IgnorePointer(
                 child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.cardBorder),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                        decoration: const BoxDecoration(
-                          color: AppColors.accentSoft,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(12),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                nextItem.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${nextIndex + 1} / ${session.items.length}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                          ],
-                        ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
                       ),
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: const BorderRadius.vertical(
-                            bottom: Radius.circular(12),
-                          ),
-                          // 실제 검사 폼(버튼/입력창 등)을 그대로 축소해서
-                          // 보여주되, 미리보기에서 탭이 먹지 않도록
-                          // IgnorePointer로 입력을 차단한다. FittedBox로
-                          // 패널 폭에 맞춰 축소해 "표가 스크롤 없이
-                          // 한눈에 보이는" 느낌을 준다.
-                          child: IgnorePointer(
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.all(10),
-                              child: ItemDetailScreen(
-                                key: ValueKey('preview_$nextIndex'),
-                                sessionId: widget.sessionId,
-                                itemIndex: nextIndex,
-                                previewOnly: true,
-                              ),
-                            ),
-                          ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 12,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '다음 항목 (${nextIndex + 1}/${session.items.length})',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -362,8 +332,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
