@@ -162,38 +162,6 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final type = itemTypeFromStr(item.typeStr);
-    final header = Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          bottom: BorderSide(color: AppColors.cardBorder),
-          left: BorderSide(color: AppColors.accentDark, width: 3),
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            item.title,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: AppColors.primary,
-              letterSpacing: 0.1,
-            ),
-          ),
-          if (item.description.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              item.description,
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-            ),
-          ],
-        ],
-      ),
-    );
 
     // previewOnly(다른 항목 안에 삽입된 "다음 항목 미리보기")일 때는 헤더/
     // 하단바 없이 본문 내용만 간결하게 반환한다. 자체적으로 "다음 항목
@@ -201,6 +169,36 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (widget.previewOnly) {
       return _buildBody(type);
     }
+
+    // 요청: 상단 제목 줄의 빈 오른쪽 공간에 "다음 검수 항목" 제목을 현재
+    // 항목 제목과 동일한 스타일로 함께 표시한다(화면이 넓을 때만). 아래
+    // 본문 영역의 좌:우 = 3:2 분할과 시각적으로 맞추기 위해 헤더도 동일한
+    // 비율로 나눈다.
+    final header = Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      child: _hasNextItem
+          ? LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < _previewBreakpoint) {
+                  return _currentTitleBlock();
+                }
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 3, child: _currentTitleBlock()),
+                      Container(width: 1, color: AppColors.cardBorder),
+                      Expanded(flex: 2, child: _nextTitleBlock()),
+                    ],
+                  ),
+                );
+              },
+            )
+          : _currentTitleBlock(),
+    );
 
     final bodyScroll = SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -253,13 +251,99 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  // 요청(PC 와이드 화면 공백에 "다음 검수 항목" 표시, 본문과 같은 높이로
-  // 정렬): 이전 버전은 "다음 검수 항목 미리보기" 라벨 줄 + 카드 제목 바가
-  // 미리보기 내용 위에 추가로 쌓여, 왼쪽 표보다 아래로 처져 보이는 문제가
-  // 있었다. 라벨/제목 바를 레이아웃에서 제거하고 대신 우측 상단에 작은
-  // 배지(Stack/Positioned)로 "다음 항목" 표시만 얹어, 실제 콘텐츠는 왼쪽
-  // 본문과 동일한 패딩(16)으로 같은 높이에서 시작하도록 한다. 카드를 누르면
-  // 바로 다음 항목으로 이동할 수 있고, 실제 입력(버튼 탭, 텍스트 입력 등)은
+  // 현재 항목 제목/설명 블록 (기존 헤더와 동일한 스타일/여백).
+  Widget _currentTitleBlock() {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        border: Border(
+          left: BorderSide(color: AppColors.accentDark, width: 3),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: AppColors.primary,
+              letterSpacing: 0.1,
+            ),
+          ),
+          if (item.description.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              item.description,
+              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // 요청(상단 제목 줄의 빈 오른쪽 공간에 "다음 검수 항목" 제목 표시): 현재
+  // 항목 제목 블록(_currentTitleBlock)과 동일한 글자 크기/굵기 스타일로
+  // 다음 항목의 제목을 보여준다. 위에는 "다음 검수 항목" 라벨을 작게
+  // 붙여 어떤 내용인지 구분하고, 탭하면 바로 다음 항목으로 이동한다.
+  Widget _nextTitleBlock() {
+    final nextIndex = widget.itemIndex + 1;
+    final nextItem = session.items[nextIndex];
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _goToIndex(nextIndex),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 13,
+                    color: Colors.grey,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '다음 검수 항목 (${nextIndex + 1}/${session.items.length})',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.grey.shade600,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                nextItem.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primary,
+                  letterSpacing: 0.1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 요청(PC 와이드 화면 공백에 "다음 검수 항목" 미리 보여주기): 현재 항목
+  // 오른쪽 여백에 다음 항목을 읽기 전용으로 미리 보여주는 패널. 제목은
+  // 위쪽 헤더 줄(_nextTitleBlock)에서 이미 표시하므로, 여기서는 표/입력
+  // 내용만 왼쪽 본문과 동일한 여백으로 보여준다. 카드를 누르면 바로 다음
+  // 항목으로 이동할 수 있고, 실제 입력(버튼 탭, 텍스트 입력 등)은
   // IgnorePointer로 막아 현재 항목 작업 중 실수로 다음 항목 데이터를
   // 건드리지 않도록 한다.
   Widget _nextItemPreviewPanel() {
@@ -268,71 +352,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       color: Colors.white,
       child: InkWell(
         onTap: () => _goToIndex(nextIndex),
-        child: Stack(
-          children: [
-            // 왼쪽 bodyScroll과 동일하게 EdgeInsets.all(16)을 사용해 표
-            // 헤더 행이 같은 Y 좌표에서 시작하도록 맞춘다.
-            Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: IgnorePointer(
-                  child: SingleChildScrollView(
-                    child: ItemDetailScreen(
-                      key: ValueKey('preview_$nextIndex'),
-                      sessionId: widget.sessionId,
-                      itemIndex: nextIndex,
-                      previewOnly: true,
-                    ),
-                  ),
-                ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: IgnorePointer(
+            child: SingleChildScrollView(
+              child: ItemDetailScreen(
+                key: ValueKey('preview_$nextIndex'),
+                sessionId: widget.sessionId,
+                itemIndex: nextIndex,
+                previewOnly: true,
               ),
             ),
-            // "다음 항목" 안내 배지. 레이아웃 흐름에 영향을 주지 않도록
-            // 절대 위치(Positioned)로 우측 상단에 얹어, 아래 콘텐츠가
-            // 밀려 내려가지 않게 한다.
-            Positioned(
-              top: 8,
-              right: 12,
-              child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.15),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 12,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '다음 항목 (${nextIndex + 1}/${session.items.length})',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
