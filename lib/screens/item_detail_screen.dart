@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import '../models/inspection_item_template.dart';
 import '../models/inspection_result.dart';
@@ -1606,7 +1607,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   // 기존 68x40 고정 크기로는 눈에 잘 안 띄어 작아 보인다는
                   // 피드백에 따라, 병합된 데이터 열 전체 폭(PM1~PM3 영역)을
                   // 꽉 채우는 가로로 긴 버튼으로 표시한다.
-                  child: _dataCellWidget(row, 0, fullWidth: true),
+                  // 단, 일반 PM1/PM2/PM3 버튼은 각자 _dataColWidth(96px) 슬롯
+                  // 안에서 68px 버튼이 가운데 정렬되어 좌우에 (96-68)/2=14px
+                  // 여백이 생긴다. merged 버튼을 슬롯 전체 폭(288px)으로 꽉
+                  // 채우면 그 좌우 테두리가 개별 버튼(PM1 시작선/PM3 끝선)보다
+                  // 바깥으로 삐져나와 보이므로, 동일한 좌우 여백을 적용해
+                  // 첫 번째(PM1) 시작선·세 번째(PM3) 끝선과 정확히 일치시킨다.
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: math.max(0, (_dataColWidth - 68) / 2),
+                    ),
+                    child: _dataCellWidget(row, 0, fullWidth: true),
+                  ),
                 )
               else
                 ...List.generate(cols.length, (ci) {
