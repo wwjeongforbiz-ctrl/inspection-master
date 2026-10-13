@@ -1116,8 +1116,25 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // -------------------- Data Table (PM1/PM2/PM3 등 다중 컬럼) --------------------
   // NG 사유는 해당 NG 행 바로 아래에 인라인으로 표시된다 (_dataTableRow의
   // _rowNgPanel 참고) — 한 화면에 여러 NG 행이 있어도 각자 독립적으로 표시됨.
+  //
+  // 요청(2024-10, PC 와이드 화면 공백 개선/B안): 표 폭이 화면보다 좁을 때
+  // 표만 가운데 두면 양옆에 빈 공간이 생긴다는 피드백에 따라, 화면이 넓을
+  // 때는(와이드 임계값 이상) "표(왼쪽) + 사진참조/참고사진(오른쪽)"을 좌우
+  // 2단으로 배치해 그 공간을 실제 콘텐츠로 채운다. 좁은 화면(모바일)에서는
+  // 기존처럼 세로로 쌓는다. 이를 통해 스크롤 없이 한 화면에 더 많은 정보가
+  // 보이도록 한다.
+  static const double _wideBreakpoint = 900;
+
   Widget _dataTableBody() {
     final cols = item.tableColumns;
+    // 사이드 패널 대상: 일반 참고사진(그래프/매뉴얼 캡처 등, fullWidthImage
+    // 제외) + 사진 참조(측정 결과 스크린샷). fullWidthImage(RTO Profile
+    // 그래프 등 원래 크게 봐야 하는 특수 항목)는 좁은 사이드 패널에 넣으면
+    // 가독성이 떨어지므로 항상 표 밑 전체 폭 영역에 별도로 표시한다.
+    final hasSidePanel =
+        item.photoSlots.isNotEmpty ||
+        _hasReferenceImages(excludeFullWidth: true);
+    final hasFullWidthImage = item.tableRows.any((r) => r.fullWidthImage);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1133,87 +1150,175 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, constraints) {
-            // 주의: 아래 SingleChildScrollView(가로)는 자식에게 '무한 폭' 제약을
-            // 전달한다. 이 안에 TextField(InputDecorator)처럼 명시적 폭이
-            // 필요한 위젯이 들어가면 "constraints.maxWidth < double.infinity"
-            // 어서션이 터지면서 화면 전체가 비어버리는 크래시가 발생한다
-            // (NG 사유 입력창에서 실제로 재현된 버그). 따라서 NG 사유 패널은
-            // 테이블(가로 스크롤) 영역 밖, 폭이 확정된(bounded) 세로 영역에
-            // 별도로 렌더링한다.
-            final ngRows = item.tableRows.where((r) => r.hasNg).toList();
+            final isWide =
+                hasSidePanel && constraints.maxWidth >= _wideBreakpoint;
+            final tableCard = _dataTableCard(cols, constrainedWidth: isWide);
+            final sidePanel = hasSidePanel ? _dataTableSidePanel() : null;
+            Widget mainArea;
+            if (isWide) {
+              // 넓은 화면: 표(좌) + 사진참조/참고사진(우) 좌우 배치.
+              // 표는 내용 폭만큼만 차지(Flexible)하고, 남는 공간을 오른쪽
+              // 패널이 모두 채워 좌우 공백을 없앤다.
+              mainArea = Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(child: tableCard),
+                  const SizedBox(width: 20),
+                  Expanded(child: sidePanel!),
+                ],
+              );
+            } else {
+              // 좁은 화면(모바일/태블릿 분할): 기존처럼 세로로 쌓는다.
+              mainArea = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  tableCard,
+                  if (sidePanel != null) ...[
+                    const SizedBox(height: 20),
+                    sidePanel,
+                  ],
+                ],
+              );
+            }
+            // fullWidthImage(RTO Profile 그래프 등)는 좌우 배치 여부와
+            // 무관하게 항상 전체 폭 하단에 별도로 표시한다.
+            if (!hasFullWidthImage) return mainArea;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                    // 요청(임원 보고용 개선): 표 내용 폭(Check Point/Spec/
-                    // PM1~3 등 고정 열 합계)이 화면보다 좁을 때, 예전에는
-                    // 바깥 ConstrainedBox가 Card를 화면 전체 폭으로 강제
-                    // 늘리고 그 안의 Column(기본 가운데 정렬)이 좁은 표를
-                    // 중앙으로 밀어넣으면서 좌우에 큰 공백이 생겼다. Center로
-                    // 감싸 "표 내용만큼의 폭으로 가운데 정렬"되게 하여 과도한
-                    // 여백 없이 공식 문서/보고서 느낌으로 정돈한다. 표 내용이
-                    // 화면보다 넓으면(열이 많은 항목) 이 Center는 아무 영향
-                    //없이 기존처럼 가로 스크롤이 그대로 동작한다.
-                    child: Center(
-                      child: Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          children: [
-                            _dataTableHeaderRow(cols),
-                            const Divider(height: 1),
-                            ...item.tableRows.asMap().entries.map((e) {
-                              // 원본에서 PM1/PM2/PM3 등 그룹 라벨이 여러 행에
-                              // 걸쳐 세로로 병합 표시되는 표(예: 2.14 Pyrometer
-                              // S/N Check)를 재현하기 위해, 바로 앞 행과 라벨이
-                              // 같으면 반복 표시하지 않는다(docx/PDF와 동일 로직).
-                              final showLabel =
-                                  e.key == 0 ||
-                                  item.tableRows[e.key - 1].label !=
-                                      e.value.label;
-                              return Column(
-                                children: [
-                                  _dataTableRow(
-                                    e.value,
-                                    cols,
-                                    showLabel: showLabel,
-                                  ),
-                                  if (e.key != item.tableRows.length - 1)
-                                    const Divider(height: 1),
-                                ],
-                              );
-                            }),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                ..._referenceImageBlocks(),
-                for (final row in ngRows)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: _rowNgPanel(row),
-                  ),
-                if (item.footnote.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text(
-                      item.footnote,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ),
+                mainArea,
+                for (final b in _referenceImageBlocks(onlyFullWidth: true))
+                  Padding(padding: const EdgeInsets.only(top: 14), child: b),
               ],
             );
           },
         ),
+      ],
+    );
+  }
+
+  bool _hasReferenceImages({bool excludeFullWidth = false}) => item.tableRows
+      .any(
+        (r) =>
+            r.referenceImageUrls.isNotEmpty || r.graphInput || r.fullWidthImage,
+      ) &&
+      (!excludeFullWidth ||
+          item.tableRows.any(
+            (r) =>
+                !r.fullWidthImage &&
+                (r.referenceImageUrls.isNotEmpty || r.graphInput),
+          ));
+
+  // 표(Check Result 입력) + NG 패널 + footnote를 담은 카드 영역.
+  // [constrainedWidth]가 true면(와이드 2단 레이아웃) 표가 왼쪽 패널 폭을
+  // 넘어서지 않도록 가로 스크롤만 허용하고 Center로 과도하게 늘어나지
+  // 않게 한다. false면(세로 배치) 기존처럼 화면 폭 기준으로 가운데 정렬.
+  Widget _dataTableCard(List<String> cols, {required bool constrainedWidth}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 주의: 아래 SingleChildScrollView(가로)는 자식에게 '무한 폭' 제약을
+        // 전달한다. 이 안에 TextField(InputDecorator)처럼 명시적 폭이
+        // 필요한 위젯이 들어가면 "constraints.maxWidth < double.infinity"
+        // 어서션이 터지면서 화면 전체가 비어버리는 크래시가 발생한다
+        // (NG 사유 입력창에서 실제로 재현된 버그). 따라서 NG 사유 패널은
+        // 테이블(가로 스크롤) 영역 밖, 폭이 확정된(bounded) 세로 영역에
+        // 별도로 렌더링한다.
+        final ngRows = item.tableRows.where((r) => r.hasNg).toList();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: constrainedWidth ? 0 : constraints.maxWidth,
+                ),
+                // 요청(임원 보고용 개선): 표 내용 폭(Check Point/Spec/
+                // PM1~3 등 고정 열 합계)이 화면보다 좁을 때, 예전에는
+                // 바깥 ConstrainedBox가 Card를 화면 전체 폭으로 강제
+                // 늘리고 그 안의 Column(기본 가운데 정렬)이 좁은 표를
+                // 중앙으로 밀어넣으면서 좌우에 큰 공백이 생겼다. Center로
+                // 감싸 "표 내용만큼의 폭으로 가운데 정렬"되게 하여 과도한
+                // 여백 없이 공식 문서/보고서 느낌으로 정돈한다. 표 내용이
+                // 화면보다 넓으면(열이 많은 항목) 이 Center는 아무 영향
+                // 없이 기존처럼 가로 스크롤이 그대로 동작한다. 와이드
+                // 2단 레이아웃(constrainedWidth=true)에서는 왼쪽 패널
+                // 폭에 맞춰 자연스러운 폭을 쓰도록 minWidth를 0으로 둔다.
+                child: Center(
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        _dataTableHeaderRow(cols),
+                        const Divider(height: 1),
+                        ...item.tableRows.asMap().entries.map((e) {
+                          // 원본에서 PM1/PM2/PM3 등 그룹 라벨이 여러 행에
+                          // 걸쳐 세로로 병합 표시되는 표(예: 2.14 Pyrometer
+                          // S/N Check)를 재현하기 위해, 바로 앞 행과 라벨이
+                          // 같으면 반복 표시하지 않는다(docx/PDF와 동일 로직).
+                          final showLabel =
+                              e.key == 0 ||
+                              item.tableRows[e.key - 1].label != e.value.label;
+                          return Column(
+                            children: [
+                              _dataTableRow(
+                                e.value,
+                                cols,
+                                showLabel: showLabel,
+                              ),
+                              if (e.key != item.tableRows.length - 1)
+                                const Divider(height: 1),
+                            ],
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // 일반 참고사진(fullWidthImage 제외)은 좁은 화면(세로 배치)
+            // 에서만 표 바로 아래에 둔다. 와이드 2단 레이아웃에서는 오른쪽
+            // 사이드 패널(_dataTableSidePanel)에서 표시하므로 여기서는
+            // 중복 표시하지 않는다. fullWidthImage는 항상 _dataTableBody()
+            // 하단에서 별도로 전체 폭으로 표시되므로 둘 다 제외한다.
+            if (!constrainedWidth)
+              ..._referenceImageBlocks(excludeFullWidth: true),
+            for (final row in ngRows)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: _rowNgPanel(row),
+              ),
+            if (item.footnote.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  item.footnote,
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  // 와이드 화면에서 표 오른쪽에 배치되는 패널: 참고사진(그래프/매뉴얼
+  // 캡처 등, fullWidthImage 제외) + 사진 참조(측정 결과 스크린샷 첨부)
+  // 섹션을 세로로 쌓는다. 표 옆 공백을 실제 콘텐츠로 채워 스크롤 없이
+  // 한 화면에 더 많은 정보가 보이도록 하기 위함이다(요청: "표 양옆 공백이
+  // 너무 많다").
+  Widget _dataTableSidePanel() {
+    final refBlocks = _referenceImageBlocks(excludeFullWidth: true);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (refBlocks.isNotEmpty) ...[
+          for (final b in refBlocks)
+            Padding(padding: const EdgeInsets.only(bottom: 4), child: b),
+        ],
         if (item.photoSlots.isNotEmpty) ...[
-          const SizedBox(height: 20),
+          if (refBlocks.isNotEmpty) const SizedBox(height: 16),
           Row(
             children: [
               const Text(
@@ -1246,11 +1351,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             _buildPhotoSlotTable(_itemPhotoGrid!)
           else
             // 요청(임원 보고용 개선): 사진 슬롯이 여러 개(예: Sticker 항목
-            // 7개)일 때 기존 최대 220px은 다소 느슨해 보였다. 180px로
-            // 낮춰 더 조밀하고 정돈된 밀도로 보이게 한다.
+            // 7개)일 때 기존 최대 220px은 다소 느슨해 보였다. 160px로
+            // 낮춰 좁아진 사이드 패널 폭 안에서도 조밀하고 정돈된 밀도로
+            // 보이게 한다.
             _photoSlotWrap(
               item.photoSlots,
-              maxTileSize: 180,
+              maxTileSize: 160,
               onPhotoChanged: (slot, v) async {
                 final i = item.photoSlots.indexOf(slot);
                 slot.base64Data = v;
@@ -1590,7 +1696,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 그래프 입력 버튼이 있는 행(graphInput)이나 fullWidthImage 행, 또는 한
   // 행에 이미지가 여러 장인 행은 페어링 대상에서 제외하고 기존처럼 단독으로
   // 세로 배치한다.
-  List<Widget> _referenceImageBlocks() {
+  // [excludeFullWidth]가 true면 fullWidthImage 행(RTO Profile 그래프 등
+  // 원래부터 화면 좌우로 꽉 차게 크게 봐야 하는 특수 항목)은 제외한다.
+  // 와이드 2단 레이아웃에서 이런 이미지를 좁은 사이드 패널에 욱여넣으면
+  // 세부 내용을 읽기 어려워지므로, 별도로 _fullWidthImageBlocks()를 통해
+  // 표 밑 전체 폭 영역에 따로 표시한다.
+  List<Widget> _referenceImageBlocks({
+    bool excludeFullWidth = false,
+    bool onlyFullWidth = false,
+  }) {
     final rows = item.tableRows
         .where(
           (r) =>
@@ -1598,6 +1712,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               r.graphInput ||
               r.fullWidthImage,
         )
+        .where((r) => !excludeFullWidth || !r.fullWidthImage)
+        .where((r) => !onlyFullWidth || r.fullWidthImage)
         .toList();
     final blocks = <Widget>[];
     var i = 0;
