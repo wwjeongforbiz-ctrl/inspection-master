@@ -199,19 +199,24 @@ Widget _brokenImageBox(double size) => Container(
   child: const Icon(Icons.image_not_supported_outlined),
 );
 
-/// 참고 사진(그래프, 측정 결과지 등)을 "좌우로 꽉 차게" 큰 사이즈로 보여주는
-/// 위젯. RTO Profile 그래프처럼 세부 내용을 판독해야 하는 참고 사진은 작은
-/// 썸네일로는 확인이 어렵기 때문에, 사용 가능한 가로 폭 전체를 채워서 크게
-/// 표시한다(원본 이미지 비율은 유지). 탭하면 추가로 전체화면(핀치 줌)으로도
-/// 볼 수 있다.
+/// 참고 사진(그래프, 측정 결과지 등)을 적당한 크기로 절제 있게 보여주는 위젯.
+/// 임원 보고 등 공식 문서에서 사용되므로 화면을 과도하게 차지하지 않도록
+/// 기본 높이를 컴팩트하게(340) 제한하고, 폭도 [maxWidth]로 제한해 표(Check
+/// Result 입력)와 동일한 폭으로 가운데 정렬되어 보이게 한다(요청: "참고 사진
+/// 크기가 너무 커서 임원 보고에 허접해 보임" 개선). 세부 내용은 탭하면
+/// 전체화면(핀치 줌)으로 확인할 수 있으므로 기본 표시 크기를 줄여도 정보
+/// 손실은 없다. fullWidthImage(RTO Profile 그래프 등 원래부터 크게 봐야
+/// 하는 특수 항목)만 [maxWidth]를 null로 넘겨 기존처럼 폭 전체를 사용한다.
 Widget referenceImageFull(
   String url, {
-  double maxHeight = 560,
+  double maxHeight = 340,
+  double? maxWidth = 560,
   bool fullScreenOnTap = true,
 }) {
   return _ReferenceImageFull(
     url: url,
     maxHeight: maxHeight,
+    maxWidth: maxWidth,
     fullScreenOnTap: fullScreenOnTap,
   );
 }
@@ -219,11 +224,13 @@ Widget referenceImageFull(
 class _ReferenceImageFull extends StatelessWidget {
   final String url;
   final double maxHeight;
+  final double? maxWidth;
   final bool fullScreenOnTap;
 
   const _ReferenceImageFull({
     required this.url,
     required this.maxHeight,
+    required this.maxWidth,
     required this.fullScreenOnTap,
   });
 
@@ -231,7 +238,10 @@ class _ReferenceImageFull extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget image = Container(
       width: double.infinity,
-      constraints: BoxConstraints(maxHeight: maxHeight),
+      constraints: BoxConstraints(
+        maxHeight: maxHeight,
+        maxWidth: maxWidth ?? double.infinity,
+      ),
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(10),
@@ -245,38 +255,49 @@ class _ReferenceImageFull extends StatelessWidget {
         errorBoxSize: 200,
       ),
     );
-
-    if (!fullScreenOnTap) return image;
-
-    return GestureDetector(
-      onTap: () => showFullScreenReferenceImage(context, url),
-      child: Stack(
-        children: [
-          image,
-          Positioned(
-            right: 10,
-            bottom: 10,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.zoom_in, color: Colors.white, size: 16),
-                  SizedBox(width: 4),
-                  Text(
-                    '확대',
-                    style: TextStyle(color: Colors.white, fontSize: 12),
-                  ),
-                ],
+    Widget result = image;
+    if (fullScreenOnTap) {
+      result = GestureDetector(
+        onTap: () => showFullScreenReferenceImage(context, url),
+        child: Stack(
+          // maxWidth가 지정된 경우 Stack이 불필요하게 넓어지지 않도록 콘텐츠
+          // 크기에 맞춘다(그렇지 않으면 확대 뱃지가 이미지가 아닌 부모 전체
+          // 폭의 우측 끝에 붙어버린다).
+          fit: maxWidth != null ? StackFit.passthrough : StackFit.loose,
+          children: [
+            image,
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.zoom_in, color: Colors.white, size: 16),
+                    SizedBox(width: 4),
+                    Text(
+                      '확대',
+                      style: TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    }
+    if (maxWidth != null) {
+      result = Center(child: result);
+    }
+    return result;
   }
 }

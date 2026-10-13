@@ -445,21 +445,26 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 10),
-        Card(
-          child: Column(
-            children: [
-              _checklistHeaderRow(),
-              const Divider(height: 1),
-              ...item.checklistRows.asMap().entries.map(
-                (e) => Column(
-                  children: [
-                    _checklistRow(e.value),
-                    if (e.key != item.checklistRows.length - 1)
-                      const Divider(height: 1),
-                  ],
+        // 요청(임원 보고용 개선): dataTable과 동일하게 네이비 헤더 +
+        // 내용 폭 기준 가운데 정렬로 통일한다.
+        Center(
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _checklistHeaderRow(),
+                const Divider(height: 1),
+                ...item.checklistRows.asMap().entries.map(
+                  (e) => Column(
+                    children: [
+                      _checklistRow(e.value),
+                      if (e.key != item.checklistRows.length - 1)
+                        const Divider(height: 1),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         if (item.photoSlots.isNotEmpty) ...[
@@ -477,30 +482,47 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   Widget _checklistHeaderRow() {
+    // 요청(임원 보고용 개선): dataTable과 동일하게 네이비 배경 + 흰 글씨로
+    // 통일하여 공식 문서 표 느낌을 강화한다.
     return Container(
-      color: AppColors.accentSoft.withValues(alpha: 0.35),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: const BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       child: const Row(
         children: [
           Expanded(
             flex: 3,
             child: Text(
               'Check Item',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: Colors.white,
+              ),
             ),
           ),
           Expanded(
             flex: 2,
             child: Text(
               '위치',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: Colors.white,
+              ),
             ),
           ),
           Expanded(
             flex: 3,
             child: Text(
               '결과',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: Colors.white,
+              ),
               textAlign: TextAlign.right,
             ),
           ),
@@ -1126,33 +1148,45 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   scrollDirection: Axis.horizontal,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                    child: Card(
-                      child: Column(
-                        children: [
-                          _dataTableHeaderRow(cols),
-                          const Divider(height: 1),
-                          ...item.tableRows.asMap().entries.map((e) {
-                            // 원본에서 PM1/PM2/PM3 등 그룹 라벨이 여러 행에
-                            // 걸쳐 세로로 병합 표시되는 표(예: 2.14 Pyrometer
-                            // S/N Check)를 재현하기 위해, 바로 앞 행과 라벨이
-                            // 같으면 반복 표시하지 않는다(docx/PDF와 동일 로직).
-                            final showLabel =
-                                e.key == 0 ||
-                                item.tableRows[e.key - 1].label !=
-                                    e.value.label;
-                            return Column(
-                              children: [
-                                _dataTableRow(
-                                  e.value,
-                                  cols,
-                                  showLabel: showLabel,
-                                ),
-                                if (e.key != item.tableRows.length - 1)
-                                  const Divider(height: 1),
-                              ],
-                            );
-                          }),
-                        ],
+                    // 요청(임원 보고용 개선): 표 내용 폭(Check Point/Spec/
+                    // PM1~3 등 고정 열 합계)이 화면보다 좁을 때, 예전에는
+                    // 바깥 ConstrainedBox가 Card를 화면 전체 폭으로 강제
+                    // 늘리고 그 안의 Column(기본 가운데 정렬)이 좁은 표를
+                    // 중앙으로 밀어넣으면서 좌우에 큰 공백이 생겼다. Center로
+                    // 감싸 "표 내용만큼의 폭으로 가운데 정렬"되게 하여 과도한
+                    // 여백 없이 공식 문서/보고서 느낌으로 정돈한다. 표 내용이
+                    // 화면보다 넓으면(열이 많은 항목) 이 Center는 아무 영향
+                    //없이 기존처럼 가로 스크롤이 그대로 동작한다.
+                    child: Center(
+                      child: Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            _dataTableHeaderRow(cols),
+                            const Divider(height: 1),
+                            ...item.tableRows.asMap().entries.map((e) {
+                              // 원본에서 PM1/PM2/PM3 등 그룹 라벨이 여러 행에
+                              // 걸쳐 세로로 병합 표시되는 표(예: 2.14 Pyrometer
+                              // S/N Check)를 재현하기 위해, 바로 앞 행과 라벨이
+                              // 같으면 반복 표시하지 않는다(docx/PDF와 동일 로직).
+                              final showLabel =
+                                  e.key == 0 ||
+                                  item.tableRows[e.key - 1].label !=
+                                      e.value.label;
+                              return Column(
+                                children: [
+                                  _dataTableRow(
+                                    e.value,
+                                    cols,
+                                    showLabel: showLabel,
+                                  ),
+                                  if (e.key != item.tableRows.length - 1)
+                                    const Divider(height: 1),
+                                ],
+                              );
+                            }),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -1211,8 +1245,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           if (_itemPhotoGrid != null)
             _buildPhotoSlotTable(_itemPhotoGrid!)
           else
+            // 요청(임원 보고용 개선): 사진 슬롯이 여러 개(예: Sticker 항목
+            // 7개)일 때 기존 최대 220px은 다소 느슨해 보였다. 180px로
+            // 낮춰 더 조밀하고 정돈된 밀도로 보이게 한다.
             _photoSlotWrap(
               item.photoSlots,
+              maxTileSize: 180,
               onPhotoChanged: (slot, v) async {
                 final i = item.photoSlots.indexOf(slot);
                 slot.base64Data = v;
@@ -1241,16 +1279,25 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Widget _dataTableHeaderRow(List<String> cols) {
     final showMakerModel = _hasMakerModelCols;
+    // 요청(임원 보고용 개선): 헤더를 연한 하늘색 대신 브랜드 네이비 배경 +
+    // 흰 글씨로 바꿔 공식 문서/보고서 표 느낌을 강화한다.
     return Container(
-      color: AppColors.accentSoft.withValues(alpha: 0.35),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: const BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       child: Row(
         children: [
           SizedBox(
             width: _labelColWidth,
             child: Text(
               item.checkPointColumnHeader,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: Colors.white,
+              ),
             ),
           ),
           if (!item.hideSpecColumn)
@@ -1261,6 +1308,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -1270,7 +1318,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               child: Text(
                 'Maker',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  color: Colors.white,
+                ),
               ),
             ),
             const SizedBox(
@@ -1278,7 +1330,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               child: Text(
                 'Model',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
@@ -1291,6 +1347,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -1621,9 +1678,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                           ),
                         ),
                       ),
+                    // 요청(임원 보고용 개선): 참고 사진이 화면을 과도하게
+                    // 차지하지 않도록 기본 크기를 컴팩트하게 제한한다.
+                    // fullWidthImage(RTO Profile 그래프 등 원래 크게 봐야
+                    // 하는 특수 항목)만 예외적으로 폭 제한 없이 크게 표시.
                     referenceImageFull(
                       row.referenceImageUrls[i],
-                      maxHeight: 620,
+                      maxHeight: row.fullWidthImage ? 480 : 300,
+                      maxWidth: row.fullWidthImage ? null : 520,
                     ),
                   ],
                 ),
@@ -1676,7 +1738,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
           ),
           const SizedBox(height: 8),
-          referenceImageFull(url, maxHeight: 320),
+          referenceImageFull(url, maxHeight: 260, maxWidth: null),
           if (row.imageNote.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
