@@ -1310,6 +1310,38 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             // 테이블(가로 스크롤) 영역 밖, 폭이 확정된(bounded) 세로 영역에
             // 별도로 렌더링한다.
             final ngRows = item.tableRows.where((r) => r.hasNg).toList();
+            // 요청(스크롤 최소화): 검수 항목 행이 많아(예: ELEC SETTING/JUMPER
+            // CONNECTOR CHECK, WIRE CONNECTION CHECK) 표가 세로로 아주 길어져
+            // 스크롤 부담이 큰 경우, 1열로 쭉 나열하는 대신 화면 폭에 여유가
+            // 있으면 2~3열로 가로 배치해 전체 스크롤 길이를 줄인다. 특정
+            // 항목에 한정하지 않고 "행(그룹) 수가 많은 모든 dataTable 항목"에
+            // 일반화해 적용한다. 행이 적은 대부분의 항목은 기존과 동일하게
+            // 1열로 표시되어 시각적 변화가 없다.
+            final groups = _dataTableRowGroups();
+            final Widget tableContent;
+            if (groups.length < _multiColumnGroupThreshold) {
+              tableContent = _dataTableSingleColumnCard(cols);
+            } else {
+              const gap = 16.0;
+              final colContentWidth = _dataTableContentWidth;
+              final maxFit = (((constraints.maxWidth + gap) /
+                          (colContentWidth + gap))
+                      .floor())
+                  .clamp(1, 3);
+              final target = groups.length >= 24 ? 3 : 2;
+              final columnCount = math.min(target, maxFit);
+              final columns = _splitGroupsIntoColumns(groups, columnCount);
+              tableContent = Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < columns.length; i++) ...[
+                    if (i != 0) const SizedBox(width: gap),
+                    _dataTableColumnCard(columns[i], cols),
+                  ],
+                ],
+              );
+            }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1326,38 +1358,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     // 여백 없이 공식 문서/보고서 느낌으로 정돈한다. 표 내용이
                     // 화면보다 넓으면(열이 많은 항목) 이 Center는 아무 영향
                     //없이 기존처럼 가로 스크롤이 그대로 동작한다.
-                    child: Center(
-                      child: Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          children: [
-                            _dataTableHeaderRow(cols),
-                            const Divider(height: 1),
-                            ...item.tableRows.asMap().entries.map((e) {
-                              // 원본에서 PM1/PM2/PM3 등 그룹 라벨이 여러 행에
-                              // 걸쳐 세로로 병합 표시되는 표(예: 2.14 Pyrometer
-                              // S/N Check)를 재현하기 위해, 바로 앞 행과 라벨이
-                              // 같으면 반복 표시하지 않는다(docx/PDF와 동일 로직).
-                              final showLabel =
-                                  e.key == 0 ||
-                                  item.tableRows[e.key - 1].label !=
-                                      e.value.label;
-                              return Column(
-                                children: [
-                                  _dataTableRow(
-                                    e.value,
-                                    cols,
-                                    showLabel: showLabel,
-                                  ),
-                                  if (e.key != item.tableRows.length - 1)
-                                    const Divider(height: 1),
-                                ],
-                              );
-                            }),
-                          ],
-                        ),
-                      ),
-                    ),
+                    child: Center(child: tableContent),
                   ),
                 ),
                 ..._referenceImageBlocks(),
@@ -1445,6 +1446,124 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   double get _labelColWidth => 130 * item.labelColumnScale;
   double get _specColWidth => 90 * item.specColumnScale;
   double get _dataColWidth => 96 * item.dataColumnScale;
+
+  // 요청(스크롤 최소화): dataTable의 행(체크포인트) 그룹 수가 이 값 이상이면
+  // 표가 1열로는 지나치게 길어진다고 판단해 2~3열 가로 배치로 전환한다.
+  // ELEC SETTING/JUMPER(30그룹), MFC S/N(29그룹), WIRE CONNECTION
+  // CHECK(431그룹) 등은 전환 대상이고, 대부분의 짧은 표(15그룹 이하)는
+  // 기존처럼 1열로 유지되어 시각적 변화가 없다.
+  static const int _multiColumnGroupThreshold = 16;
+
+  // 같은 label이 연속되는 행들(예: Pyrometer S/N Check의 PM 그룹)을 하나의
+  // 단위로 묶는다. 다열 배치 시 이 단위가 열 경계에서 쪼개지지 않도록 하기
+  // 위함이며, 1열 표시일 때의 "showLabel 반복 생략" 로직과도 동일한 기준이다.
+  List<List<TableRowResult>> _dataTableRowGroups() {
+    final rows = item.tableRows;
+    final groups = <List<TableRowResult>>[];
+    for (final row in rows) {
+      if (groups.isNotEmpty && groups.last.first.label == row.label) {
+        groups.last.add(row);
+      } else {
+        groups.add([row]);
+      }
+    }
+    return groups;
+  }
+
+  // 다열 배치 시 열 1개가 차지할 대략적인 폭(Check Point/Spec/Maker·Model/
+  // 데이터 열 합계 + 좌우 패딩). 실제 Card 렌더링은 이 값에 맞춰 강제
+  // 리사이즈되지 않고 기존처럼 내용물 기준으로 자연스럽게 크기가 잡히며,
+  // 이 값은 오직 "화면 폭에 몇 열이 들어갈지" 판단하는 용도로만 사용한다.
+  double get _dataTableContentWidth {
+    var w = _labelColWidth;
+    if (!item.hideSpecColumn) w += _specColWidth;
+    if (_hasMakerModelCols) w += 70 + 110;
+    w += _dataColWidth * item.tableColumns.length;
+    return w + 28; // _dataTableRow의 좌우 padding(14*2)
+  }
+
+  // 그룹들을 행 개수 기준으로 열 사이에 최대한 균등하게 분배한다(그룹 자체는
+  // 절대 쪼개지 않음). 예: Pyrometer S/N Check처럼 여러 행이 한 그룹으로
+  // 묶인 경우에도 그 그룹 전체가 하나의 열에 온전히 들어간다.
+  List<List<List<TableRowResult>>> _splitGroupsIntoColumns(
+    List<List<TableRowResult>> groups,
+    int columnCount,
+  ) {
+    if (columnCount <= 1) return [groups];
+    final totalRows = groups.fold<int>(0, (s, g) => s + g.length);
+    final target = totalRows / columnCount;
+    final columns = <List<List<TableRowResult>>>[];
+    var current = <List<TableRowResult>>[];
+    var currentRows = 0;
+    for (final g in groups) {
+      if (columns.length < columnCount - 1 &&
+          current.isNotEmpty &&
+          currentRows >= target) {
+        columns.add(current);
+        current = [];
+        currentRows = 0;
+      }
+      current.add(g);
+      currentRows += g.length;
+    }
+    if (current.isNotEmpty) columns.add(current);
+    return columns;
+  }
+
+  // 기존(1열) 표 카드. 행 개수가 적어 다열 배치가 불필요한 대다수 항목은
+  // 이 메서드로 렌더링되어 기존과 시각적으로 완전히 동일하다.
+  Widget _dataTableSingleColumnCard(List<String> cols) {
+    final rows = item.tableRows;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          _dataTableHeaderRow(cols),
+          const Divider(height: 1),
+          ...rows.asMap().entries.map((e) {
+            final showLabel =
+                e.key == 0 || rows[e.key - 1].label != e.value.label;
+            return Column(
+              children: [
+                _dataTableRow(e.value, cols, showLabel: showLabel),
+                if (e.key != rows.length - 1) const Divider(height: 1),
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  // 다열 배치의 열 1개에 해당하는 표 카드. 헤더(Check Point/Spec/PM1~3 등)를
+  // 각 열마다 반복 표시해 어느 열만 보더라도 의미를 바로 알 수 있게 한다.
+  Widget _dataTableColumnCard(
+    List<List<TableRowResult>> groups,
+    List<String> cols,
+  ) {
+    final flatRows = <TableRowResult>[];
+    final showLabelFlags = <bool>[];
+    for (final g in groups) {
+      for (var i = 0; i < g.length; i++) {
+        flatRows.add(g[i]);
+        showLabelFlags.add(i == 0);
+      }
+    }
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _dataTableHeaderRow(cols),
+          const Divider(height: 1),
+          for (var i = 0; i < flatRows.length; i++) ...[
+            _dataTableRow(flatRows[i], cols, showLabel: showLabelFlags[i]),
+            if (i != flatRows.length - 1) const Divider(height: 1),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _dataTableHeaderRow(List<String> cols) {
     final showMakerModel = _hasMakerModelCols;
