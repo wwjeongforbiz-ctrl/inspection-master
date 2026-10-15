@@ -1217,4 +1217,108 @@ class DataService extends ChangeNotifier {
   /// 특정 고객사에 등록된 설비 호기 개수 (사이트 삭제 가능 여부 등 판단용)
   int unitCountForSite(String siteId) =>
       units.where((u) => u.siteId == siteId).length;
+
+  // ---------------- Admin: Customer/EquipGroup/EquipUnit 수정/삭제 ----------------
+  // 요청(설비군/사이트/고객사/설비 호기 관리에 수정·삭제 기능 추가): 기존에는
+  // addXxx()만 있고 updateXxx()/deleteXxx()가 없어 한 번 등록하면 수정하거나
+  // 지울 수 없었다. Site의 update/canDelete/delete 패턴을 그대로 따라
+  // Customer, EquipGroup, EquipUnit에도 동일하게 추가한다. 삭제는 항상 참조
+  // 무결성을 먼저 확인해 하위 데이터가 있으면 막고 화면에서 안내하도록 한다.
+
+  Future<void> updateCustomer(Customer c) async {
+    await _customersBox.put(c.id, c.toJson());
+    final idx = customers.indexWhere((e) => e.id == c.id);
+    if (idx >= 0) {
+      customers[idx] = c;
+    }
+    notifyListeners();
+  }
+
+  /// 특정 고객사에 등록된 사이트 개수 (고객사 삭제 가능 여부 판단/안내용)
+  int siteCountForCustomer(String customerId) =>
+      sites.where((s) => s.customerId == customerId).length;
+
+  /// 특정 고객사에 등록된 설비 호기 개수 (고객사 삭제 가능 여부 판단/안내용)
+  int unitCountForCustomer(String customerId) =>
+      units.where((u) => u.customerId == customerId).length;
+
+  /// 고객사 하나를 삭제한다. 이 고객사에 등록된 사이트/설비 호기, 또는 이
+  /// 고객사 전용 검사 양식이 하나라도 있으면 데이터 정합성이 깨지므로
+  /// 삭제하지 않고 false를 반환한다(화면에서 안내).
+  bool canDeleteCustomer(String customerId) =>
+      !sites.any((s) => s.customerId == customerId) &&
+      !units.any((u) => u.customerId == customerId) &&
+      !templateSets.any((t) => t.customerId == customerId);
+
+  Future<bool> deleteCustomer(String customerId) async {
+    if (!canDeleteCustomer(customerId)) return false;
+    await _customersBox.delete(customerId);
+    customers.removeWhere((c) => c.id == customerId);
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> updateEquipGroup(EquipGroup g) async {
+    await _groupsBox.put(g.id, g.toJson());
+    final idx = groups.indexWhere((e) => e.id == g.id);
+    if (idx >= 0) {
+      groups[idx] = g;
+    }
+    notifyListeners();
+  }
+
+  /// 특정 설비군에 등록된 설비 호기 개수 (설비군 삭제 가능 여부 판단/안내용)
+  int unitCountForGroup(String groupId) =>
+      units.where((u) => u.groupId == groupId).length;
+
+  /// 설비군 하나를 삭제한다. 이 설비군에 등록된 설비 호기가 있거나, 이
+  /// 설비군으로 진행된 검사 세션(이력)이 있으면 데이터 정합성이 깨지므로
+  /// 삭제하지 않고 false를 반환한다(화면에서 안내).
+  bool canDeleteEquipGroup(String groupId) =>
+      !units.any((u) => u.groupId == groupId) &&
+      !sessions.any((s) => s.groupId == groupId);
+
+  /// 설비군 삭제 시 함께 정리되는 검사 양식(공통 + 고객사별) 개수
+  int templateSetCountForGroup(String groupId) =>
+      templateSets.where((t) => t.groupId == groupId).length;
+
+  Future<bool> deleteEquipGroup(String groupId) async {
+    if (!canDeleteEquipGroup(groupId)) return false;
+    await _groupsBox.delete(groupId);
+    groups.removeWhere((g) => g.id == groupId);
+    // 설비군이 사라지면 그에 연결된 양식(공통/고객사별)도 함께 정리한다.
+    final relatedTemplateIds = templateSets
+        .where((t) => t.groupId == groupId)
+        .map((t) => t.id)
+        .toList();
+    for (final id in relatedTemplateIds) {
+      await _templatesBox.delete(id);
+    }
+    templateSets.removeWhere((t) => t.groupId == groupId);
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> updateEquipUnit(EquipUnit u) async {
+    await _unitsBox.put(u.id, u.toJson());
+    final idx = units.indexWhere((e) => e.id == u.id);
+    if (idx >= 0) {
+      units[idx] = u;
+    }
+    notifyListeners();
+  }
+
+  /// 설비 호기 하나를 삭제한다. 이 설비 호기로 진행된 검사 세션(이력)이
+  /// 있으면 데이터 정합성이 깨지므로 삭제하지 않고 false를 반환한다
+  /// (화면에서 안내).
+  bool canDeleteEquipUnit(String unitId) =>
+      !sessions.any((s) => s.equipUnitId == unitId);
+
+  Future<bool> deleteEquipUnit(String unitId) async {
+    if (!canDeleteEquipUnit(unitId)) return false;
+    await _unitsBox.delete(unitId);
+    units.removeWhere((u) => u.id == unitId);
+    notifyListeners();
+    return true;
+  }
 }

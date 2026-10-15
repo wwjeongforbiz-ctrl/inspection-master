@@ -58,7 +58,22 @@ class GroupListScreen extends StatelessWidget {
                             ? '등록된 양식 없음'
                             : '등록된 양식 $tplCount개 (공통/고객사별)',
                       ),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: '수정',
+                            icon: const Icon(Icons.edit, size: 20),
+                            onPressed: () => _editGroup(context, data, g),
+                          ),
+                          IconButton(
+                            tooltip: '삭제',
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            onPressed: () => _deleteGroup(context, data, g),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
@@ -125,6 +140,109 @@ class GroupListScreen extends StatelessWidget {
         items: [],
       );
       await data.addEquipGroup(group, emptySet);
+    }
+  }
+
+  Future<void> _editGroup(
+    BuildContext context,
+    DataService data,
+    EquipGroup g,
+  ) async {
+    final nameCtrl = TextEditingController(text: g.name);
+    final codeCtrl = TextEditingController(text: g.code);
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('설비군 수정'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: '설비군 이름 (예: Load Lock Robot)',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: codeCtrl,
+              decoration: const InputDecoration(labelText: '코드 (예: LR)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('저장'),
+          ),
+        ],
+      ),
+    );
+    if (result == true && nameCtrl.text.trim().isNotEmpty) {
+      await data.updateEquipGroup(
+        EquipGroup(
+          id: g.id,
+          name: nameCtrl.text.trim(),
+          code: codeCtrl.text.trim(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteGroup(
+    BuildContext context,
+    DataService data,
+    EquipGroup g,
+  ) async {
+    if (!data.canDeleteEquipGroup(g.id)) {
+      final unitCount = data.unitCountForGroup(g.id);
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('삭제할 수 없습니다'),
+          content: Text(
+            '"${g.name}" 설비군에 등록된 설비 호기 $unitCount대(또는 진행된 검사 이력)가 '
+            '있습니다.\n먼저 설비 호기 관리에서 해당 설비 호기를 정리한 뒤 다시 시도하세요.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('확인'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    final tplCount = data.templateSetCountForGroup(g.id);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('설비군 삭제'),
+        content: Text(
+          '"${g.name}" 설비군을 삭제하시겠습니까?'
+          '${tplCount > 0 ? '\n등록된 검사 양식 $tplCount개도 함께 삭제됩니다.' : ''}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('삭제', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await data.deleteEquipGroup(g.id);
     }
   }
 }

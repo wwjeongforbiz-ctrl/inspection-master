@@ -42,6 +42,21 @@ class CustomerManageScreen extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: Text('코드: ${c.code}'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: '수정',
+                            icon: const Icon(Icons.edit, size: 20),
+                            onPressed: () => _editCustomer(context, data, c),
+                          ),
+                          IconButton(
+                            tooltip: '삭제',
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            onPressed: () => _deleteCustomer(context, data, c),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -91,6 +106,105 @@ class CustomerManageScreen extends StatelessWidget {
         code: codeCtrl.text.trim(),
       );
       await data.addCustomer(customer);
+    }
+  }
+
+  Future<void> _editCustomer(
+    BuildContext context,
+    DataService data,
+    Customer c,
+  ) async {
+    final nameCtrl = TextEditingController(text: c.name);
+    final codeCtrl = TextEditingController(text: c.code);
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('고객사 수정'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: '고객사 이름'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: codeCtrl,
+              decoration: const InputDecoration(labelText: '코드'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('저장'),
+          ),
+        ],
+      ),
+    );
+    if (result == true && nameCtrl.text.trim().isNotEmpty) {
+      await data.updateCustomer(
+        Customer(
+          id: c.id,
+          name: nameCtrl.text.trim(),
+          code: codeCtrl.text.trim(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteCustomer(
+    BuildContext context,
+    DataService data,
+    Customer c,
+  ) async {
+    if (!data.canDeleteCustomer(c.id)) {
+      final siteCount = data.siteCountForCustomer(c.id);
+      final unitCount = data.unitCountForCustomer(c.id);
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('삭제할 수 없습니다'),
+          content: Text(
+            '"${c.name}" 고객사에 등록된 사이트 $siteCount개, 설비 호기 $unitCount대'
+            '${siteCount == 0 && unitCount == 0 ? '(또는 고객사 전용 검사 양식)' : ''}이(가) 있습니다.\n'
+            '먼저 사이트/설비 호기(또는 전용 양식)를 정리한 뒤 다시 시도하세요.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('확인'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('고객사 삭제'),
+        content: Text('"${c.name}" 고객사를 삭제하시겠습니까?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('삭제', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await data.deleteCustomer(c.id);
     }
   }
 }
