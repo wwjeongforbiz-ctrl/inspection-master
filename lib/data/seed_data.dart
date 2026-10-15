@@ -40,15 +40,15 @@ class SeedData {
     ('SEC', 'P4H', 'P4H', ['LPO', 'MP', 'LR']),
     ('SEC', 'P4D', 'P4D', ['LR', 'LR2']),
     ('SEC', '15L', '15L', ['LR']),
-    ('SEC', '16L', '16L', ['SP', 'LR']),
+    ('SEC', '16L', '16L', ['LR']),
     ('SEC', '17L', '17L', ['LR']),
     ('SKH', 'M14', 'M14', ['LPO', 'MP', 'RPNA']),
     ('SKH', 'M16', 'M16', ['RPNA', 'MP', 'LPO']),
-    ('SKH', 'R4', 'R4', ['RPNA_1CH', 'LPO']),
+    ('SKH', 'R4', 'R4', ['RPNA', 'LPO']),
     ('SKH', 'M15X', 'M15X', ['RPNA', 'MP']),
-    ('SKH', 'P&T6', 'PT6', ['DGS']),
-    ('SKH', 'C2', 'C2', ['RPNA_2CH']),
-    ('SKH', 'C2F', 'C2F', ['RPNA_2CH']),
+    ('SKH', 'P&T6', 'PT6', []),
+    ('SKH', 'C2', 'C2', ['RPNA']),
+    ('SKH', 'C2F', 'C2F', ['RPNA']),
     ('SCS', 'X1', 'X1', ['MP']),
     ('SCS', 'X2', 'X2', ['MP']),
     ('JHICC', 'JHICC', 'JHICC', ['LPRR', 'LPO']),
@@ -56,7 +56,7 @@ class SeedData {
     ('CXMT', '중국 베이징', 'BEIJING', ['LPRR']),
     ('ATST', '타이싱', 'TAIXING', ['LPRR']),
     ('CHJS', '중국 청두', 'CHENGDU', ['LPO']),
-    ('K', 'K社', 'K', ['RTH2_1CH']),
+    ('K', 'K社', 'K', ['RTH2']),
     ('SST', 'S&S Tech', 'MAIN', ['RTP600']),
   ];
 
@@ -72,9 +72,12 @@ class SeedData {
     'K': 'cust_k',
   };
 
-  /// 설비군 코드 → 화면에 보여줄 표시 이름. 매핑표 상의 코드(예: RPNA_1CH)와
-  /// 화면 표시 이름(예: RPNA(1CH))을 분리해 grp_(소문자 코드) id를 일관되게
-  /// 생성한다.
+  /// 설비군 코드 → 화면에 보여줄 표시 이름.
+  ///
+  /// [요청 반영] RPNA/RPNA(1CH)/RPNA(2CH)로 나뉘어 있던 설비군을 RPNA
+  /// 하나로 통일하고, RTH2(1CH)는 RTH2로 단순화했다. SP/DGS 설비군은
+  /// 요청에 따라 완전히 제거했다(해당 설비군만 있던 SEC/16L, SKH/P&T6
+  /// 사이트는 _siteGroupMap에서 그룹 목록만 비우거나 LR로 대체).
   static const Map<String, String> _groupDisplayNames = {
     'LR': 'LR',
     'LR2': 'LR2',
@@ -83,13 +86,9 @@ class SeedData {
     'LPO': 'LPO',
     'MP': 'MP',
     'MPn': 'MPn',
-    'SP': 'SP',
-    'DGS': 'DGS',
     'RPNA': 'RPNA',
     'RPA2': 'RPA2',
-    'RPNA_1CH': 'RPNA(1CH)',
-    'RPNA_2CH': 'RPNA(2CH)',
-    'RTH2_1CH': 'RTH2(1CH)',
+    'RTH2': 'RTH2',
     'RTP600': 'RTP600',
   };
 

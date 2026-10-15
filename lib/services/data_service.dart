@@ -157,7 +157,14 @@ class DataService extends ChangeNotifier {
     // (rtp_5_wire_connection_check_2, 그룹 64~121) 두 개의 검사 항목으로
     // 분리했다(기존 rtp_5_wire_connection_check id는 더 이상 사용 안 함).
     // seedVersion을 올려 _templatesBox를 재시딩해야 새 항목 2개가 반영된다.
-    const seedVersion = 21;
+    // v22: [요청 반영] 설비군 코드 정리. RPNA/RPNA(1CH)/RPNA(2CH)로 나뉘어
+    // 있던 설비군을 RPNA 하나로 통일하고, RTH2(1CH)는 RTH2로 단순화했다.
+    // SP(SEC/16L 전용), DGS(SKH/P&T6 전용) 설비군은 완전히 제거했다(16L은
+    // LR만 남고, P&T6은 설비군 없는 사이트로 남음). seed_data.dart의
+    // _siteGroupMap/_groupDisplayNames 변경에 맞춰 _groupsBox/_unitsBox도
+    // 재시딩해야 예전 grp_rpna_1ch/grp_rpna_2ch/grp_rth2_1ch/grp_sp/grp_dgs
+    // id가 남지 않는다.
+    const seedVersion = 22;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
