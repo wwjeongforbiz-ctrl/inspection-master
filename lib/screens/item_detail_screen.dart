@@ -361,14 +361,22 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 건드리지 않도록 한다.
   Widget _nextItemPreviewPanel() {
     final nextIndex = widget.itemIndex + 1;
+    // 주의(노트북 등 화면 높이가 낮은 환경에서 미리보기 하단이 잘려 보이는
+    // 문제 수정): 예전에는 IgnorePointer가 SingleChildScrollView 바깥을
+    // 감싸고 있어 스크롤 제스처 자체가 막혔다. 모니터처럼 화면이 넉넉해
+    // 내용이 패널 높이 안에 다 들어갈 때는 문제가 없었지만, 노트북처럼
+    // 세로 공간이 부족해 내용이 넘치는 경우 스크롤을 전혀 할 수 없어
+    // 아래쪽 내용이 그대로 잘려 보였다. SingleChildScrollView는
+    // IgnorePointer 바깥에 두어 스크롤은 항상 가능하게 하고, 실제 입력
+    // (버튼 탭 등)만 안쪽 IgnorePointer로 차단해 읽기 전용을 유지한다.
     return Material(
       color: Colors.white,
       child: InkWell(
         onTap: () => _goToIndex(nextIndex),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: IgnorePointer(
-            child: SingleChildScrollView(
+          child: SingleChildScrollView(
+            child: IgnorePointer(
               child: ItemDetailScreen(
                 key: ValueKey('preview_$nextIndex'),
                 sessionId: widget.sessionId,
@@ -1993,10 +2001,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     // 차지하지 않도록 기본 크기를 컴팩트하게 제한한다.
                     // fullWidthImage(RTO Profile 그래프 등 원래 크게 봐야
                     // 하는 특수 항목)만 예외적으로 폭 제한 없이 크게 표시.
+                    // item.referenceImageScale(기본 1.0)로 항목별 추가 축소
+                    // 가능 (예: ELEC SETTING/JUMPER는 0.7로 더 작게 표시).
                     referenceImageFull(
                       row.referenceImageUrls[i],
-                      maxHeight: row.fullWidthImage ? 480 : 300,
-                      maxWidth: row.fullWidthImage ? null : 520,
+                      maxHeight: row.fullWidthImage
+                          ? 480
+                          : 300 * item.referenceImageScale,
+                      maxWidth: row.fullWidthImage
+                          ? null
+                          : 520 * item.referenceImageScale,
                     ),
                   ],
                 ),
@@ -2049,7 +2063,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
           ),
           const SizedBox(height: 8),
-          referenceImageFull(url, maxHeight: 260, maxWidth: null),
+          referenceImageFull(
+            url,
+            maxHeight: 260 * item.referenceImageScale,
+            maxWidth: null,
+          ),
           if (row.imageNote.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),

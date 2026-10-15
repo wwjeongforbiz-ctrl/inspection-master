@@ -602,6 +602,7 @@ class SeedData {
     double labelColumnScale = 1.0,
     double specColumnScale = 1.0,
     double dataColumnScale = 1.0,
+    double referenceImageScale = 1.0,
   }) => InspectionItemTemplate(
     id: id,
     order: order,
@@ -620,6 +621,7 @@ class SeedData {
     labelColumnScale: labelColumnScale,
     specColumnScale: specColumnScale,
     dataColumnScale: dataColumnScale,
+    referenceImageScale: referenceImageScale,
   );
 
   // ---------------- PART IIIII WIRE CONNECTION CHECK (압축 재현) ----------------
@@ -2688,6 +2690,9 @@ class SeedData {
         shortTitle: 'ELEC Setting/Jumper',
         columns: const ['설정값/결과'],
         rows: _elecSettingJumperRows(),
+        // 요청: 표 하단 참고 사진(다이얼 설정/Jumper Connector 사진)이 다른
+        // 항목보다 크게 느껴진다는 피드백에 따라 70% 크기로 축소.
+        referenceImageScale: 0.7,
       ),
     ];
     // 주의: 원본 문서(CXMT LPRR Inspection Check Sheet)에는 "ESD Label 부착 확인"

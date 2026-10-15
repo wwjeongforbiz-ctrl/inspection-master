@@ -743,6 +743,10 @@ class DataService extends ChangeNotifier {
           item.dataColumnScale = t.dataColumnScale;
           changed = true;
         }
+        if (item.referenceImageScale != t.referenceImageScale) {
+          item.referenceImageScale = t.referenceImageScale;
+          changed = true;
+        }
         // 요청(Footnote 재배치): 2.13 Pyrometer Setting Check처럼 통합
         // item.footnote를 각 참고사진 행의 imageNote로 분리한 경우, 행
         // 개수는 그대로이므로 _resyncRowsByLabel(누락된 행 복원용)은
@@ -977,6 +981,7 @@ class DataService extends ChangeNotifier {
             labelColumnScale: t.labelColumnScale,
             specColumnScale: t.specColumnScale,
             dataColumnScale: t.dataColumnScale,
+            referenceImageScale: t.referenceImageScale,
             tableRows: t.tableRows
                 .map(
                   (r) => TableRowResult(

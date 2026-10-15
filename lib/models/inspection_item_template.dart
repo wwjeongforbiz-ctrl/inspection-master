@@ -276,6 +276,7 @@ class InspectionItemTemplate {
     this.labelColumnScale = 1.0,
     this.specColumnScale = 1.0,
     this.dataColumnScale = 1.0,
+    this.referenceImageScale = 1.0,
   });
 
   Map<String, dynamic> toJson() => {
@@ -296,6 +297,10 @@ class InspectionItemTemplate {
     'hideSpecColumn': hideSpecColumn,
     'checkPointColumnHeader': checkPointColumnHeader,
     'footnote': footnote,
+    'labelColumnScale': labelColumnScale,
+    'specColumnScale': specColumnScale,
+    'dataColumnScale': dataColumnScale,
+    'referenceImageScale': referenceImageScale,
   };
 
   factory InspectionItemTemplate.fromJson(
@@ -349,6 +354,11 @@ class InspectionItemTemplate {
     checkPointColumnHeader:
         j['checkPointColumnHeader'] as String? ?? 'Check Point',
     footnote: j['footnote'] as String? ?? '',
+    labelColumnScale: (j['labelColumnScale'] as num?)?.toDouble() ?? 1.0,
+    specColumnScale: (j['specColumnScale'] as num?)?.toDouble() ?? 1.0,
+    dataColumnScale: (j['dataColumnScale'] as num?)?.toDouble() ?? 1.0,
+    referenceImageScale:
+        (j['referenceImageScale'] as num?)?.toDouble() ?? 1.0,
   );
 }
 

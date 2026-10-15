@@ -391,6 +391,9 @@ class InspectionItemResult {
   double labelColumnScale;
   double specColumnScale;
   double dataColumnScale;
+  // 표 하단 참고 사진의 기본 최대 크기 배율 (템플릿의 동명 필드와 동일한
+  // 의미, 세션 생성 시 스냅샷으로 복사됨). 기본 1.0 = 기존과 동일한 크기.
+  double referenceImageScale;
   bool completed;
 
   InspectionItemResult({
@@ -416,6 +419,7 @@ class InspectionItemResult {
     this.labelColumnScale = 1.0,
     this.specColumnScale = 1.0,
     this.dataColumnScale = 1.0,
+    this.referenceImageScale = 1.0,
     this.completed = false,
   });
 
@@ -442,6 +446,7 @@ class InspectionItemResult {
     'labelColumnScale': labelColumnScale,
     'specColumnScale': specColumnScale,
     'dataColumnScale': dataColumnScale,
+    'referenceImageScale': referenceImageScale,
     'completed': completed,
   };
 
@@ -505,6 +510,8 @@ class InspectionItemResult {
     labelColumnScale: (j['labelColumnScale'] as num?)?.toDouble() ?? 1.0,
     specColumnScale: (j['specColumnScale'] as num?)?.toDouble() ?? 1.0,
     dataColumnScale: (j['dataColumnScale'] as num?)?.toDouble() ?? 1.0,
+    referenceImageScale:
+        (j['referenceImageScale'] as num?)?.toDouble() ?? 1.0,
     completed: j['completed'] as bool? ?? false,
   );
 
