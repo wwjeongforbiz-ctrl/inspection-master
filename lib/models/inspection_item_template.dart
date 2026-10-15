@@ -249,6 +249,11 @@ class InspectionItemTemplate {
   final double labelColumnScale; // Check Point(첫 열) 폭 배율
   final double specColumnScale; // Spec 열 폭 배율
   final double dataColumnScale; // PM1/PM2/PM3 등 데이터 열 폭 배율 (열마다 공통 적용)
+  // 표 하단 참고 사진(referenceImageUrls)의 기본 최대 크기(maxHeight/
+  // maxWidth)에 곱하는 배율(기본 1.0 = 기존과 동일). ELEC SETTING/JUMPER
+  // CONNECTOR CHECK처럼 사진이 다른 항목보다 다소 커 보인다는 피드백이 있는
+  // 항목만 1.0 미만으로 지정해 더 작게 표시할 수 있다.
+  final double referenceImageScale;
 
   InspectionItemTemplate({
     required this.id,
