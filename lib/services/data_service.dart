@@ -150,7 +150,14 @@ class DataService extends ChangeNotifier {
     // placeholder 호기를 1대씩 생성해 홈 화면 드롭다운에서 해당 사이트의
     // 설비군이 조회되도록 했다(EquipGroup↔Site 관계가 EquipUnit을 거쳐
     // 간접 계산되는 현재 구조 유지, 모델/쿼리 로직 변경 없음).
-    const seedVersion = 20;
+    // v21: [요청 반영] WIRE CONNECTION CHECK(427개 Check Point, 121개 구분
+    // 그룹)가 다열 배치를 적용해도 한 화면에 다 들어오지 않아 스크롤이
+    // 발생했다. 그룹을 쪼개지 않는 선에서 절반으로 나눠 "WIRE CONNECTION
+    // CHECK (1)"(rtp_5_wire_connection_check_1, 그룹 1~63)/"(2)"
+    // (rtp_5_wire_connection_check_2, 그룹 64~121) 두 개의 검사 항목으로
+    // 분리했다(기존 rtp_5_wire_connection_check id는 더 이상 사용 안 함).
+    // seedVersion을 올려 _templatesBox를 재시딩해야 새 항목 2개가 반영된다.
+    const seedVersion = 21;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

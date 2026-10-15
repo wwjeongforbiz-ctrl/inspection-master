@@ -628,7 +628,20 @@ class SeedData {
   // InspectionItemTemplate으로 압축 표시하되, tableRows에는 원본의 모든
   // 개별 Check Point를 "구분: N.체크포인트" 형태의 label로 인코딩하여
   // PDF/Word 출력 시 100% 전체 노출을 보장한다.
-  static List<TableRowTemplate> _wireConnectionCheckRows() {
+  // 요청(스크롤 제거): WIRE CONNECTION CHECK는 원본 구분 그룹이 121개,
+  // 개별 Check Point가 427개에 달해 2~3열 가로 배치를 적용해도 한 화면
+  // 안에 다 담기지 않고 세로 스크롤이 발생했다. 그룹을 쪼개지 않는 선에서
+  // 전체 그룹을 절반(part=1: 그룹 1~63, part=2: 그룹 64~121)으로 나눠
+  // "WIRE CONNECTION CHECK(1)", "WIRE CONNECTION CHECK(2)" 두 개의 검사
+  // 항목으로 분리, 각 항목이 스크롤 없이 한 화면에 들어오도록 한다.
+  static List<TableRowTemplate> _wireConnectionCheckRows({int part = 0}) {
+    final rows = _wireConnectionCheckRowsAll();
+    if (part == 0) return rows;
+    const splitAt = 218; // part 1: 그룹 누적 행 수 218개(그룹 1~63)
+    return part == 1 ? rows.sublist(0, splitAt) : rows.sublist(splitAt);
+  }
+
+  static List<TableRowTemplate> _wireConnectionCheckRowsAll() {
     // 구분 그룹명과 그 안의 Check Point 목록을 정의.
     final groups = <String, List<String>>{
       '-1Q1': ['부스바 체결상태 확인', '부스바 색상 확인'],
@@ -2652,16 +2665,25 @@ class SeedData {
           _choiceRow('CH#C', const ['K', 'W'], 'Type (K or W)'),
         ],
       ),
+      // 요청(스크롤 제거): 원본 1개 항목(427개 Check Point)을 그룹 단위로
+      // 쪼개 "WIRE CONNECTION CHECK(1)"/"(2)" 두 개의 검사 항목으로 분리.
       _tableItem(
-        id: 'rtp_5_wire_connection_check',
+        id: 'rtp_5_wire_connection_check_1',
         order: 60,
-        title: 'WIRE CONNECTION CHECK',
-        shortTitle: 'Wire Connection Check',
-        rows: _wireConnectionCheckRows(),
+        title: 'WIRE CONNECTION CHECK (1)',
+        shortTitle: 'Wire Connection Check (1)',
+        rows: _wireConnectionCheckRows(part: 1),
+      ),
+      _tableItem(
+        id: 'rtp_5_wire_connection_check_2',
+        order: 61,
+        title: 'WIRE CONNECTION CHECK (2)',
+        shortTitle: 'Wire Connection Check (2)',
+        rows: _wireConnectionCheckRows(part: 2),
       ),
       _tableItem(
         id: 'rtp_6_elec_setting_jumper',
-        order: 61,
+        order: 62,
         title: 'ELEC SETTING / JUMPER CONNECTOR CHECK',
         shortTitle: 'ELEC Setting/Jumper',
         columns: const ['설정값/결과'],

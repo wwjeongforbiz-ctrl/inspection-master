@@ -333,6 +333,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   letterSpacing: 0.1,
                 ),
               ),
+              // 요청: 현재 항목 제목 블록(_currentTitleBlock)처럼 다음
+              // 항목에도 설명(description)이 있으면 제목 바로 아래에
+              // 동일한 스타일로 표시한다(비어있는 항목은 기존처럼 생략).
+              if (nextItem.description.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  nextItem.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                ),
+              ],
             ],
           ),
         ),
