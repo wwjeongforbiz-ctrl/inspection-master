@@ -6,6 +6,8 @@ import '../../models/equip.dart';
 import '../../models/site.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shell.dart';
+import '../../widgets/responsive_layout.dart';
 
 /// 설비 호기 관리 화면.
 ///
@@ -21,56 +23,75 @@ class EquipUnitManageScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
-    return Scaffold(
-      appBar: AppBar(title: const Text('설비 호기 관리')),
-      body: SafeArea(
-        child: data.units.isEmpty
+
+    // [요청 반영] 넓은 화면(태블릿 가로/모니터)에서는 다른 관리 화면과 동일한
+    // 좌측 사이드바 + 카드 그리드 레이아웃을 쓰고, 좁은 화면(폰)에서는 기존
+    // AppBar + 세로 1열 리스트를 그대로 유지한다.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= kWideScreenBreakpoint;
+        final listBody = data.units.isEmpty
             ? const Center(child: Text('등록된 설비 호기가 없습니다.'))
-            : ListView.separated(
-                padding: const EdgeInsets.all(14),
-                itemCount: data.units.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final u = data.units[index];
-                  final customer = data.customerById(u.customerId);
-                  final site = data.siteById(u.siteId);
-                  final group = data.groupById(u.groupId);
-                  return Card(
-                    child: ListTile(
-                      leading: const CircleAvatar(
-                        backgroundColor: AppColors.bg,
-                        child: Icon(
-                          Icons.precision_manufacturing,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      title: Text(
-                        u.serialNo,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        '${customer?.name ?? "-"} > ${site?.name ?? "-"}  |  ${group?.name ?? "-"}'
-                        '${u.location.isEmpty ? "" : "  |  ${u.location}"}',
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: '수정',
-                            icon: const Icon(Icons.edit, size: 20),
-                            onPressed: () => _editUnit(context, data, u),
-                          ),
-                          IconButton(
-                            tooltip: '삭제',
-                            icon: const Icon(Icons.delete_outline, size: 20),
-                            onPressed: () => _deleteUnit(context, data, u),
-                          ),
-                        ],
-                      ),
-                    ),
+            : isWide
+                ? ResponsiveCardWrap(
+                    idealCardWidth: 400,
+                    children: data.units
+                        .map((u) => _unitCard(context, data, u))
+                        .toList(),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(14),
+                    itemCount: data.units.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) =>
+                        _unitCard(context, data, data.units[index]),
                   );
-                },
-              ),
+
+        if (isWide) {
+          return DesktopScaffold(
+            selected: AppSection.units,
+            title: '설비 호기 관리',
+            body: DesktopBody(maxWidth: 880, child: listBody),
+          );
+        }
+        return Scaffold(
+          appBar: AppBar(title: const Text('설비 호기 관리')),
+          body: SafeArea(child: listBody),
+        );
+      },
+    );
+  }
+
+  Widget _unitCard(BuildContext context, DataService data, EquipUnit u) {
+    final customer = data.customerById(u.customerId);
+    final site = data.siteById(u.siteId);
+    final group = data.groupById(u.groupId);
+    return Card(
+      child: ListTile(
+        leading: const CircleAvatar(
+          backgroundColor: AppColors.bg,
+          child: Icon(Icons.precision_manufacturing, color: AppColors.primary),
+        ),
+        title: Text(u.serialNo, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(
+          '${customer?.name ?? "-"} > ${site?.name ?? "-"}  |  ${group?.name ?? "-"}'
+          '${u.location.isEmpty ? "" : "  |  ${u.location}"}',
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: '수정',
+              icon: const Icon(Icons.edit, size: 20),
+              onPressed: () => _editUnit(context, data, u),
+            ),
+            IconButton(
+              tooltip: '삭제',
+              icon: const Icon(Icons.delete_outline, size: 20),
+              onPressed: () => _deleteUnit(context, data, u),
+            ),
+          ],
+        ),
       ),
     );
   }

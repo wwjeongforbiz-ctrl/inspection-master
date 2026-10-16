@@ -6,6 +6,8 @@ import '../../models/customer.dart';
 import '../../models/site.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shell.dart';
+import '../../widgets/responsive_layout.dart';
 
 /// 고객사 하위 사이트(라인) 관리 화면.
 /// 사이트는 검사 양식 내용에는 영향을 주지 않고, 설비 호기를 조직화하는 용도로만 사용된다.
@@ -62,28 +64,57 @@ class _SiteManageScreenState extends State<SiteManageScreen> {
     final data = context.watch<DataService>();
     final customers = _sortedCustomers(data.customers);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('사이트(라인) 관리'),
-        actions: [
-          IconButton(
-            tooltip: '사이트 추가',
-            icon: const Icon(Icons.add),
-            onPressed: () => _addSite(context, data),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: customers.isEmpty
+    // [요청 반영] 넓은 화면(태블릿 가로/모니터)에서는 다른 관리 화면과 동일한
+    // 좌측 사이드바 + 카드 그리드 레이아웃을 쓰고, 좁은 화면(폰)에서는 기존
+    // AppBar + 세로 1열 아코디언 리스트를 그대로 유지한다.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= kWideScreenBreakpoint;
+        final listBody = customers.isEmpty
             ? const Center(child: Text('등록된 고객사가 없습니다. 먼저 고객사를 등록하세요.'))
-            : ListView.separated(
-                padding: const EdgeInsets.all(14),
-                itemCount: customers.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) =>
-                    _customerSection(context, data, customers[index]),
+            : isWide
+                ? ResponsiveCardWrap(
+                    idealCardWidth: 420,
+                    children: customers
+                        .map((c) => _customerSection(context, data, c))
+                        .toList(),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(14),
+                    itemCount: customers.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) =>
+                        _customerSection(context, data, customers[index]),
+                  );
+
+        if (isWide) {
+          return DesktopScaffold(
+            selected: AppSection.sites,
+            title: '사이트(라인) 관리',
+            actions: [
+              IconButton(
+                tooltip: '사이트 추가',
+                icon: const Icon(Icons.add, color: AppColors.primary),
+                onPressed: () => _addSite(context, data),
               ),
-      ),
+            ],
+            body: DesktopBody(maxWidth: 900, child: listBody),
+          );
+        }
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('사이트(라인) 관리'),
+            actions: [
+              IconButton(
+                tooltip: '사이트 추가',
+                icon: const Icon(Icons.add),
+                onPressed: () => _addSite(context, data),
+              ),
+            ],
+          ),
+          body: SafeArea(child: listBody),
+        );
+      },
     );
   }
 

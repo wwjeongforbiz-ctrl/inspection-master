@@ -5,6 +5,8 @@ import 'package:uuid/uuid.dart';
 import '../../models/customer.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shell.dart';
+import '../../widgets/responsive_layout.dart';
 
 class CustomerManageScreen extends StatelessWidget {
   const CustomerManageScreen({super.key});
@@ -12,55 +14,84 @@ class CustomerManageScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('고객사 관리'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => _addCustomer(context, data),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: data.customers.isEmpty
+
+    // [요청 반영] 넓은 화면(태블릿 가로/모니터)에서는 다른 관리 화면과 동일한
+    // 좌측 사이드바 + 카드 그리드 레이아웃을 쓰고, 좁은 화면(폰)에서는 기존
+    // AppBar + 세로 1열 리스트를 그대로 유지한다.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= kWideScreenBreakpoint;
+        final listBody = data.customers.isEmpty
             ? const Center(child: Text('등록된 고객사가 없습니다.'))
-            : ListView.separated(
-                padding: const EdgeInsets.all(14),
-                itemCount: data.customers.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final c = data.customers[index];
-                  return Card(
-                    child: ListTile(
-                      leading: const CircleAvatar(
-                        backgroundColor: AppColors.bg,
-                        child: Icon(Icons.apartment, color: AppColors.primary),
-                      ),
-                      title: Text(
-                        c.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text('코드: ${c.code}'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: '수정',
-                            icon: const Icon(Icons.edit, size: 20),
-                            onPressed: () => _editCustomer(context, data, c),
-                          ),
-                          IconButton(
-                            tooltip: '삭제',
-                            icon: const Icon(Icons.delete_outline, size: 20),
-                            onPressed: () => _deleteCustomer(context, data, c),
-                          ),
-                        ],
-                      ),
-                    ),
+            : isWide
+                ? ResponsiveCardWrap(
+                    idealCardWidth: 360,
+                    children: data.customers
+                        .map((c) => _customerCard(context, data, c))
+                        .toList(),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(14),
+                    itemCount: data.customers.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) =>
+                        _customerCard(context, data, data.customers[index]),
                   );
-                },
+
+        if (isWide) {
+          return DesktopScaffold(
+            selected: AppSection.customers,
+            title: '고객사 관리',
+            actions: [
+              IconButton(
+                tooltip: '고객사 추가',
+                icon: const Icon(Icons.add, color: AppColors.primary),
+                onPressed: () => _addCustomer(context, data),
               ),
+            ],
+            body: DesktopBody(maxWidth: 820, child: listBody),
+          );
+        }
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('고객사 관리'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.add),
+                onPressed: () => _addCustomer(context, data),
+              ),
+            ],
+          ),
+          body: SafeArea(child: listBody),
+        );
+      },
+    );
+  }
+
+  Widget _customerCard(BuildContext context, DataService data, Customer c) {
+    return Card(
+      child: ListTile(
+        leading: const CircleAvatar(
+          backgroundColor: AppColors.bg,
+          child: Icon(Icons.apartment, color: AppColors.primary),
+        ),
+        title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('코드: ${c.code}'),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: '수정',
+              icon: const Icon(Icons.edit, size: 20),
+              onPressed: () => _editCustomer(context, data, c),
+            ),
+            IconButton(
+              tooltip: '삭제',
+              icon: const Icon(Icons.delete_outline, size: 20),
+              onPressed: () => _deleteCustomer(context, data, c),
+            ),
+          ],
+        ),
       ),
     );
   }

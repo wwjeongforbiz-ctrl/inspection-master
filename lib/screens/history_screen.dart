@@ -9,6 +9,8 @@ import '../models/inspection_result.dart';
 import '../services/data_service.dart';
 import '../services/document_export_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_shell.dart';
+import '../widgets/responsive_layout.dart';
 import 'checklist_screen.dart';
 import 'complete_screen.dart';
 
@@ -57,34 +59,63 @@ class HistoryScreen extends StatelessWidget {
     final data = context.watch<DataService>();
     final sessions = data.sessions;
 
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text('검사 이력'),
-        actions: [
-          IconButton(
-            tooltip: '다른 기기에서 검사한 파일 가져오기 (JSON)',
-            icon: const Icon(Icons.file_open),
-            onPressed: () => _importSessionFromFile(context),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: sessions.isEmpty
+    // [요청 반영] 태블릿 가로/모니터 등 넓은 화면에서는 다른 관리 화면과
+    // 동일한 좌측 사이드바를 공유해 일관된 전문 대시보드처럼 보이게 하고,
+    // 좁은 화면(폰)에서는 기존 AppBar 기반 모바일 레이아웃을 그대로 유지한다.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= kWideScreenBreakpoint;
+        final listBody = sessions.isEmpty
             ? Center(
                 child: Text(
                   '검사 이력이 없습니다.',
                   style: TextStyle(color: Colors.grey.shade600),
                 ),
               )
-            : ListView.separated(
-                padding: const EdgeInsets.all(14),
-                itemCount: sessions.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) =>
-                    _sessionCard(context, sessions[index], data),
+            : isWide
+                ? ResponsiveCardWrap(
+                    idealCardWidth: 380,
+                    children: sessions
+                        .map((s) => _sessionCard(context, s, data))
+                        .toList(),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(14),
+                    itemCount: sessions.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) =>
+                        _sessionCard(context, sessions[index], data),
+                  );
+
+        if (isWide) {
+          return DesktopScaffold(
+            selected: AppSection.history,
+            title: '검사 이력',
+            actions: [
+              IconButton(
+                tooltip: '다른 기기에서 검사한 파일 가져오기 (JSON)',
+                icon: const Icon(Icons.file_open, color: AppColors.primary),
+                onPressed: () => _importSessionFromFile(context),
               ),
-      ),
+            ],
+            body: DesktopBody(maxWidth: 820, child: listBody),
+          );
+        }
+        return Scaffold(
+          backgroundColor: AppColors.bg,
+          appBar: AppBar(
+            title: const Text('검사 이력'),
+            actions: [
+              IconButton(
+                tooltip: '다른 기기에서 검사한 파일 가져오기 (JSON)',
+                icon: const Icon(Icons.file_open),
+                onPressed: () => _importSessionFromFile(context),
+              ),
+            ],
+          ),
+          body: SafeArea(child: listBody),
+        );
+      },
     );
   }
 

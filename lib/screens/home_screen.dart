@@ -14,10 +14,7 @@ import 'checklist_screen.dart';
 import 'complete_screen.dart';
 import 'history_screen.dart';
 import 'admin/admin_home_screen.dart';
-import 'admin/customer_manage_screen.dart';
-import 'admin/equip_unit_manage_screen.dart';
-import 'admin/group_list_screen.dart';
-import 'admin/site_manage_screen.dart';
+import '../widgets/app_shell.dart';
 
 /// 넓은 화면(모니터/가로 태블릿) 판단 기준폭.
 ///
@@ -710,9 +707,7 @@ class _DesktopHomeBody extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Sidebar(onNavigate: (screen) => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => screen),
-            )),
+            const AppSidebar(selected: AppSection.home),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
@@ -722,6 +717,8 @@ class _DesktopHomeBody extends StatelessWidget {
                     _topBar(context),
                     const SizedBox(height: 20),
                     _heroBanner(),
+                    const SizedBox(height: 20),
+                    _quickActionRow(context),
                     const SizedBox(height: 24),
                     _mainGrid(context),
                   ],
@@ -813,6 +810,12 @@ class _DesktopHomeBody extends StatelessWidget {
     );
   }
 
+  // [요청 반영] 기존에는 이 4개 카드 중 3개("검사 이력 조회"/"양식 관리"/
+  // "관리자 모드")가 왼쪽 사이드바의 메뉴와 완전히 동일한 화면으로 이동하는
+  // 버튼이라, 같은 기능으로 가는 버튼이 한 화면 안에 두 군데(사이드바+카드)
+  // 겹쳐 보이는 문제가 있었다. 카드의 디자인(아이콘/색상/4개 가로 배치)은
+  // 그대로 유지하되, 클릭 시 이동하는 버튼 대신 현재 등록된 데이터 현황을
+  // 보여주는 요약 통계 카드로 바꿔 사이드바와 역할이 겹치지 않게 했다.
   Widget _quickActionRow(BuildContext context) {
     final items = <_QuickAction>[
       _QuickAction(
@@ -825,29 +828,23 @@ class _DesktopHomeBody extends StatelessWidget {
       _QuickAction(
         icon: Icons.history,
         iconBg: AppColors.accentDark,
-        title: '검사 이력 조회',
-        subtitle: '이전에 수행한\n검사 결과를 확인합니다.',
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const HistoryScreen()),
-        ),
+        title: '${data.sessions.length}건',
+        subtitle: '총 검사 이력\n(왼쪽 메뉴에서 조회)',
+        onTap: null,
       ),
       _QuickAction(
         icon: Icons.post_add,
         iconBg: AppColors.accentDark,
-        title: '양식 관리',
-        subtitle: '검사 양식 및 설비군을\n관리합니다.',
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const GroupListScreen()),
-        ),
+        title: '${data.groups.length}개',
+        subtitle: '등록된 설비군\n(왼쪽 메뉴에서 관리)',
+        onTap: null,
       ),
       _QuickAction(
-        icon: Icons.settings,
+        icon: Icons.apartment,
         iconBg: AppColors.accentDark,
-        title: '관리자 모드',
-        subtitle: '고객사·사이트·설비\n전체를 관리합니다.',
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AdminHomeScreen()),
-        ),
+        title: '${data.customers.length}개',
+        subtitle: '등록된 고객사\n(왼쪽 메뉴에서 관리)',
+        onTap: null,
       ),
     ];
     return LayoutBuilder(
@@ -1320,139 +1317,6 @@ class _QuickAction extends StatelessWidget {
   }
 }
 
-class _Sidebar extends StatelessWidget {
-  final void Function(Widget screen) onNavigate;
-  const _Sidebar({required this.onNavigate});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 220,
-      color: AppColors.darkSurface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 16, 20),
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.accent.withValues(alpha: 0.18),
-                    border: Border.all(color: AppColors.accent.withValues(alpha: 0.6)),
-                  ),
-                  child: const Icon(Icons.fact_check, color: AppColors.accent, size: 18),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        'Inspection Master',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        '설비 검수 시스템',
-                        style: TextStyle(color: AppColors.darkTextSecondary, fontSize: 10.5),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(color: AppColors.darkBorder, height: 1),
-          const SizedBox(height: 8),
-          _navItem(Icons.home, '홈', selected: true, onTap: null),
-          _navItem(
-            Icons.history,
-            '검사 이력',
-            onTap: () => onNavigate(const HistoryScreen()),
-          ),
-          _navItem(
-            Icons.post_add,
-            '양식 관리',
-            onTap: () => onNavigate(const GroupListScreen()),
-          ),
-          _navItem(
-            Icons.factory,
-            '사이트 관리',
-            onTap: () => onNavigate(const SiteManageScreen()),
-          ),
-          _navItem(
-            Icons.apartment,
-            '고객사 관리',
-            onTap: () => onNavigate(const CustomerManageScreen()),
-          ),
-          _navItem(
-            Icons.precision_manufacturing,
-            '설비 호기 관리',
-            onTap: () => onNavigate(const EquipUnitManageScreen()),
-          ),
-          const Spacer(),
-          const Divider(color: AppColors.darkBorder, height: 1),
-          _navItem(
-            Icons.settings,
-            '관리자 설정',
-            onTap: () => onNavigate(const AdminHomeScreen()),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
-    );
-  }
-
-  Widget _navItem(
-    IconData icon,
-    String label, {
-    bool selected = false,
-    required VoidCallback? onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.accent.withValues(alpha: 0.16) : null,
-            borderRadius: BorderRadius.circular(10),
-            border: selected
-                ? Border.all(color: AppColors.accent.withValues(alpha: 0.4))
-                : null,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 19,
-                color: selected ? AppColors.accent : AppColors.darkTextSecondary,
-              ),
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: TextStyle(
-                  color: selected ? Colors.white : AppColors.darkTextSecondary,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  fontSize: 13.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+// 사이드바는 lib/widgets/app_shell.dart의 AppSidebar로 공용화되어
+// 검사 이력/양식 관리/사이트·고객사·설비 호기 관리/관리자 모드 화면과
+// 디자인을 완전히 동일하게 공유한다 (중복 정의 제거).

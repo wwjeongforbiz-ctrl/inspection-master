@@ -6,6 +6,8 @@ import '../../models/equip.dart';
 import '../../models/inspection_item_template.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shell.dart';
+import '../../widgets/responsive_layout.dart';
 import 'group_template_folders_screen.dart';
 
 class GroupListScreen extends StatelessWidget {
@@ -14,78 +16,105 @@ class GroupListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('설비군 관리'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => _addGroup(context, data),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: data.groups.isEmpty
+
+    // [요청 반영] 넓은 화면(태블릿 가로/모니터)에서는 다른 관리 화면과 동일한
+    // 좌측 사이드바 + 카드 그리드 레이아웃을 쓰고, 좁은 화면(폰)에서는 기존
+    // AppBar + 세로 1열 리스트를 그대로 유지한다.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= kWideScreenBreakpoint;
+        final listBody = data.groups.isEmpty
             ? const Center(child: Text('등록된 설비군이 없습니다.'))
-            : ListView.separated(
-                padding: const EdgeInsets.all(14),
-                itemCount: data.groups.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final g = data.groups[index];
-                  final tplCount = data.templateSetsForGroup(g.id).length;
-                  return Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.primary.withValues(
-                          alpha: 0.1,
-                        ),
-                        child: Text(
-                          g.code,
-                          style: const TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ),
-                      title: Text(
-                        g.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        tplCount == 0
-                            ? '등록된 양식 없음'
-                            : '등록된 양식 $tplCount개 (공통/고객사별)',
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: '수정',
-                            icon: const Icon(Icons.edit, size: 20),
-                            onPressed: () => _editGroup(context, data, g),
-                          ),
-                          IconButton(
-                            tooltip: '삭제',
-                            icon: const Icon(Icons.delete_outline, size: 20),
-                            onPressed: () => _deleteGroup(context, data, g),
-                          ),
-                          const Icon(Icons.chevron_right),
-                        ],
-                      ),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                GroupTemplateFoldersScreen(group: g),
-                          ),
-                        );
-                      },
-                    ),
+            : isWide
+                ? ResponsiveCardWrap(
+                    idealCardWidth: 380,
+                    children: data.groups
+                        .map((g) => _groupCard(context, data, g))
+                        .toList(),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(14),
+                    itemCount: data.groups.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) =>
+                        _groupCard(context, data, data.groups[index]),
                   );
-                },
+
+        if (isWide) {
+          return DesktopScaffold(
+            selected: AppSection.templates,
+            title: '설비군 / 양식 관리',
+            actions: [
+              IconButton(
+                tooltip: '설비군 추가',
+                icon: const Icon(Icons.add, color: AppColors.primary),
+                onPressed: () => _addGroup(context, data),
               ),
+            ],
+            body: DesktopBody(maxWidth: 860, child: listBody),
+          );
+        }
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('설비군 관리'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.add),
+                onPressed: () => _addGroup(context, data),
+              ),
+            ],
+          ),
+          body: SafeArea(child: listBody),
+        );
+      },
+    );
+  }
+
+  Widget _groupCard(BuildContext context, DataService data, EquipGroup g) {
+    final tplCount = data.templateSetsForGroup(g.id).length;
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+          child: Text(
+            g.code,
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
+          ),
+        ),
+        title: Text(
+          g.name,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          tplCount == 0 ? '등록된 양식 없음' : '등록된 양식 $tplCount개 (공통/고객사별)',
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: '수정',
+              icon: const Icon(Icons.edit, size: 20),
+              onPressed: () => _editGroup(context, data, g),
+            ),
+            IconButton(
+              tooltip: '삭제',
+              icon: const Icon(Icons.delete_outline, size: 20),
+              onPressed: () => _deleteGroup(context, data, g),
+            ),
+            const Icon(Icons.chevron_right),
+          ],
+        ),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => GroupTemplateFoldersScreen(group: g),
+            ),
+          );
+        },
       ),
     );
   }
