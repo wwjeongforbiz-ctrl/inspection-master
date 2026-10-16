@@ -1,15 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/customer.dart';
 import '../models/site.dart';
 import '../models/equip.dart';
+import '../models/inspection_item_template.dart';
+import '../models/inspection_result.dart';
 import '../services/data_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/item_category.dart';
 import 'checklist_screen.dart';
+import 'complete_screen.dart';
 import 'history_screen.dart';
 import 'admin/admin_home_screen.dart';
+import 'admin/customer_manage_screen.dart';
+import 'admin/equip_unit_manage_screen.dart';
+import 'admin/group_list_screen.dart';
+import 'admin/site_manage_screen.dart';
+
+/// 넓은 화면(모니터/가로 태블릿) 판단 기준폭.
+///
+/// [요청 반영] 기존 홈 화면은 화면 크기와 무관하게 항상 세로 1단 모바일
+/// 레이아웃만 사용해, 모니터에서 보면 폭이 과도하게 늘어난 입력 폼만
+/// 덩그러니 있는 "모바일 앱 확대" 느낌이었다. 이 값 이상의 넓은 화면에서는
+/// 좌측 네비게이션 사이드바 + 히어로 배너 + 퀵 액션 카드 + 2단 그리드
+/// (빠른 검사 시작 폼/최근 검사 테이블)로 구성된 전문 업무용 대시보드
+/// 레이아웃(_DesktopHomeBody)을 사용하고, 그 미만(폰/세로 태블릿, 현장에서
+/// 실제 사용하는 폭)에서는 기존 모바일 레이아웃(_MobileHomeBody)을 한 글자도
+/// 바꾸지 않고 그대로 사용해 현장 사용성 회귀를 방지한다.
+const double kDesktopBreakpoint = 1000;
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -34,6 +54,40 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  void _resetFrom(_SelectLevel level) {
+    setState(() {
+      if (level == _SelectLevel.customer) {
+        _selectedSite = null;
+        _selectedGroup = null;
+      } else if (level == _SelectLevel.site) {
+        _selectedGroup = null;
+      }
+      _serialController.clear();
+      _locationController.clear();
+    });
+  }
+
+  void _startInspection(DataService data, InspectionTemplateSet templateSet) {
+    final unit = data.findOrCreateEquipUnit(
+      customerId: _selectedCustomer!.id,
+      siteId: _selectedSite!.id,
+      groupId: _selectedGroup!.id,
+      serialNo: _serialController.text.trim(),
+      location: _locationController.text.trim(),
+    );
+    final session = data.createSession(
+      customer: _selectedCustomer!,
+      site: _selectedSite,
+      group: _selectedGroup!,
+      unit: unit,
+      templateSet: templateSet,
+      inspectorName: _inspectorController.text.trim(),
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => ChecklistScreen(sessionId: session.id)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
@@ -56,6 +110,118 @@ class _HomeScreenState extends State<HomeScreen> {
         _serialController.text.trim().isNotEmpty &&
         _inspectorController.text.trim().isNotEmpty;
 
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
+        if (isDesktop) {
+          return _DesktopHomeBody(
+            data: data,
+            selectedCustomer: _selectedCustomer,
+            selectedSite: _selectedSite,
+            selectedGroup: _selectedGroup,
+            sites: sites,
+            groups: groups,
+            templateSet: templateSet,
+            canStart: canStart,
+            inspectorController: _inspectorController,
+            serialController: _serialController,
+            locationController: _locationController,
+            onCustomerChanged: (v) {
+              setState(() => _selectedCustomer = v);
+              _resetFrom(_SelectLevel.customer);
+            },
+            onSiteChanged: (v) {
+              setState(() => _selectedSite = v);
+              _resetFrom(_SelectLevel.site);
+            },
+            onGroupChanged: (v) {
+              setState(() => _selectedGroup = v);
+              _resetFrom(_SelectLevel.group);
+            },
+            onFieldChanged: () => setState(() {}),
+            onStart: templateSet == null
+                ? null
+                : () => _startInspection(data, templateSet),
+          );
+        }
+        return _MobileHomeBody(
+          data: data,
+          selectedCustomer: _selectedCustomer,
+          selectedSite: _selectedSite,
+          selectedGroup: _selectedGroup,
+          sites: sites,
+          groups: groups,
+          templateSet: templateSet,
+          canStart: canStart,
+          inspectorController: _inspectorController,
+          serialController: _serialController,
+          locationController: _locationController,
+          onCustomerChanged: (v) {
+            setState(() => _selectedCustomer = v);
+            _resetFrom(_SelectLevel.customer);
+          },
+          onSiteChanged: (v) {
+            setState(() => _selectedSite = v);
+            _resetFrom(_SelectLevel.site);
+          },
+          onGroupChanged: (v) {
+            setState(() => _selectedGroup = v);
+            _resetFrom(_SelectLevel.group);
+          },
+          onFieldChanged: () => setState(() {}),
+          onStart: templateSet == null
+              ? null
+              : () => _startInspection(data, templateSet),
+        );
+      },
+    );
+  }
+}
+
+enum _SelectLevel { customer, site, group }
+
+// =====================================================================
+// 모바일 레이아웃 (기존 UI를 그대로 유지, 현장 태블릿/폰 회귀 방지용)
+// =====================================================================
+class _MobileHomeBody extends StatelessWidget {
+  final DataService data;
+  final Customer? selectedCustomer;
+  final Site? selectedSite;
+  final EquipGroup? selectedGroup;
+  final List<Site> sites;
+  final List<EquipGroup> groups;
+  final InspectionTemplateSet? templateSet;
+  final bool canStart;
+  final TextEditingController inspectorController;
+  final TextEditingController serialController;
+  final TextEditingController locationController;
+  final ValueChanged<Customer?> onCustomerChanged;
+  final ValueChanged<Site?> onSiteChanged;
+  final ValueChanged<EquipGroup?> onGroupChanged;
+  final VoidCallback onFieldChanged;
+  final VoidCallback? onStart;
+
+  const _MobileHomeBody({
+    required this.data,
+    required this.selectedCustomer,
+    required this.selectedSite,
+    required this.selectedGroup,
+    required this.sites,
+    required this.groups,
+    required this.templateSet,
+    required this.canStart,
+    required this.inspectorController,
+    required this.serialController,
+    required this.locationController,
+    required this.onCustomerChanged,
+    required this.onSiteChanged,
+    required this.onGroupChanged,
+    required this.onFieldChanged,
+    required this.onStart,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -98,277 +264,22 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               _headerCard(),
               const SizedBox(height: 20),
-              Row(
-                children: [
-                  Container(
-                    width: 4,
-                    height: 16,
-                    decoration: BoxDecoration(
-                      color: AppColors.accentDark,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    '① 검사 대상 선택',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ],
-              ),
+              _sectionLabel('① 검사 대상 선택'),
               const SizedBox(height: 12),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _dropdownLabel('고객사'),
-                      DropdownButtonFormField<Customer>(
-                        initialValue: _selectedCustomer,
-                        hint: const Text('고객사를 선택하세요'),
-                        items: data.customers
-                            .map(
-                              (c) => DropdownMenuItem(
-                                value: c,
-                                child: Text(c.name),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) {
-                          setState(() {
-                            _selectedCustomer = v;
-                            _selectedSite = null;
-                            _selectedGroup = null;
-                            _serialController.clear();
-                            _locationController.clear();
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      _dropdownLabel('사이트(라인)'),
-                      DropdownButtonFormField<Site>(
-                        initialValue: _selectedSite,
-                        hint: Text(
-                          _selectedCustomer == null
-                              ? '고객사를 먼저 선택하세요'
-                              : '사이트(라인)를 선택하세요',
-                        ),
-                        items: sites
-                            .map(
-                              (s) => DropdownMenuItem(
-                                value: s,
-                                child: Text(s.name),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: _selectedCustomer == null
-                            ? null
-                            : (v) {
-                                setState(() {
-                                  _selectedSite = v;
-                                  _selectedGroup = null;
-                                  _serialController.clear();
-                                  _locationController.clear();
-                                });
-                              },
-                      ),
-                      const SizedBox(height: 14),
-                      _dropdownLabel('설비군'),
-                      DropdownButtonFormField<EquipGroup>(
-                        initialValue: _selectedGroup,
-                        hint: Text(
-                          _selectedSite == null
-                              ? '사이트를 먼저 선택하세요'
-                              : '설비군을 선택하세요',
-                        ),
-                        items: groups
-                            .map(
-                              (g) => DropdownMenuItem(
-                                value: g,
-                                child: Text(g.name),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: _selectedSite == null
-                            ? null
-                            : (v) => setState(() {
-                                _selectedGroup = v;
-                                _serialController.clear();
-                                _locationController.clear();
-                              }),
-                      ),
-                      const SizedBox(height: 14),
-                      _dropdownLabel('호기 (선택)'),
-                      TextField(
-                        controller: _locationController,
-                        enabled: _selectedGroup != null,
-                        decoration: InputDecoration(
-                          hintText: _selectedGroup == null
-                              ? '설비군을 먼저 선택하세요'
-                              : '호기를 입력하세요 (예: 1호기)',
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      _dropdownLabel('PJT No.'),
-                      TextField(
-                        controller: _serialController,
-                        enabled: _selectedGroup != null,
-                        decoration: InputDecoration(
-                          hintText: _selectedGroup == null
-                              ? '설비군을 먼저 선택하세요'
-                              : 'PJT No.를 입력하세요 (예: SKRT211013)',
-                        ),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                      const SizedBox(height: 14),
-                      _dropdownLabel('작업자명'),
-                      TextField(
-                        controller: _inspectorController,
-                        decoration: const InputDecoration(
-                          hintText: '작업자 이름을 입력하세요',
-                        ),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ],
-                  ),
+                  child: _selectionFormFields(context),
                 ),
               ),
               const SizedBox(height: 16),
-              if (_selectedGroup != null)
-                Container(
-                  decoration: BoxDecoration(
-                    color: templateSet == null
-                        ? const Color(0xFFEDEFF3)
-                        : AppColors.accentSoft.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: templateSet == null
-                          ? AppColors.na.withValues(alpha: 0.5)
-                          : AppColors.accentDark.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              templateSet == null
-                                  ? Icons.warning_amber
-                                  : Icons.assignment_turned_in,
-                              color: templateSet == null
-                                  ? AppColors.na
-                                  : AppColors.primary,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                templateSet == null
-                                    ? '이 설비군에 등록된 검사 양식이 없습니다. 관리자 모드에서 양식을 등록하세요.'
-                                    : '적용 양식: ${templateSet.name}  (총 ${templateSet.items.length}개 항목)',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (templateSet != null) ...[
-                          const SizedBox(height: 10),
-                          _categoryBreakdown(templateSet.items),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
+              if (selectedGroup != null) _templateStatusBanner(),
               const SizedBox(height: 22),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: Colors.grey.shade300,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: (!canStart || templateSet == null)
-                          ? BorderSide.none
-                          : const BorderSide(
-                              color: AppColors.accentDark,
-                              width: 1.2,
-                            ),
-                    ),
-                  ),
-                  onPressed: (!canStart || templateSet == null)
-                      ? null
-                      : () {
-                          final unit = data.findOrCreateEquipUnit(
-                            customerId: _selectedCustomer!.id,
-                            siteId: _selectedSite!.id,
-                            groupId: _selectedGroup!.id,
-                            serialNo: _serialController.text.trim(),
-                            location: _locationController.text.trim(),
-                          );
-                          final session = data.createSession(
-                            customer: _selectedCustomer!,
-                            site: _selectedSite,
-                            group: _selectedGroup!,
-                            unit: unit,
-                            templateSet: templateSet,
-                            inspectorName: _inspectorController.text.trim(),
-                          );
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  ChecklistScreen(sessionId: session.id),
-                            ),
-                          );
-                        },
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text(
-                    '검사 시작',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ),
-              ),
+              _startButton(),
               const SizedBox(height: 26),
-              Row(
-                children: [
-                  Container(
-                    width: 4,
-                    height: 16,
-                    decoration: BoxDecoration(
-                      color: AppColors.accentDark,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    '최근 검사',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ],
-              ),
+              _sectionLabel('최근 검사'),
               const SizedBox(height: 12),
-              ...data.sessions.take(3).map((s) => _recentSessionTile(s, data)),
+              ...data.sessions.take(3).map((s) => _recentSessionTile(context, s)),
               if (data.sessions.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 20),
@@ -386,40 +297,173 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _categoryBreakdown(List<dynamic> items) {
-    final counts = <ItemCategory, int>{};
-    for (final it in items) {
-      final cat = itemCategoryForTemplateId(it.id as String);
-      counts[cat] = (counts[cat] ?? 0) + 1;
-    }
-    final order = [
-      ItemCategory.appearance,
-      ItemCategory.hw,
-      ItemCategory.sw,
-      ItemCategory.process,
-    ];
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: order.where((c) => (counts[c] ?? 0) > 0).map((c) {
-        final color = itemCategoryColor(c);
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: color.withValues(alpha: 0.4)),
+  Widget _sectionLabel(String text) => Row(
+    children: [
+      Container(
+        width: 4,
+        height: 16,
+        decoration: BoxDecoration(
+          color: AppColors.accentDark,
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Text(
+        text,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
+          color: AppColors.primary,
+          letterSpacing: 0.2,
+        ),
+      ),
+    ],
+  );
+
+  Widget _selectionFormFields(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _dropdownLabel('고객사'),
+        DropdownButtonFormField<Customer>(
+          initialValue: selectedCustomer,
+          hint: const Text('고객사를 선택하세요'),
+          items: data.customers
+              .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
+              .toList(),
+          onChanged: onCustomerChanged,
+        ),
+        const SizedBox(height: 14),
+        _dropdownLabel('사이트(라인)'),
+        DropdownButtonFormField<Site>(
+          initialValue: selectedSite,
+          hint: Text(
+            selectedCustomer == null ? '고객사를 먼저 선택하세요' : '사이트(라인)를 선택하세요',
           ),
-          child: Text(
-            '${itemCategoryLabel(c)} ${counts[c]}',
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
+          items: sites
+              .map((s) => DropdownMenuItem(value: s, child: Text(s.name)))
+              .toList(),
+          onChanged: selectedCustomer == null ? null : onSiteChanged,
+        ),
+        const SizedBox(height: 14),
+        _dropdownLabel('설비군'),
+        DropdownButtonFormField<EquipGroup>(
+          initialValue: selectedGroup,
+          hint: Text(selectedSite == null ? '사이트를 먼저 선택하세요' : '설비군을 선택하세요'),
+          items: groups
+              .map((g) => DropdownMenuItem(value: g, child: Text(g.name)))
+              .toList(),
+          onChanged: selectedSite == null ? null : onGroupChanged,
+        ),
+        const SizedBox(height: 14),
+        _dropdownLabel('호기 (선택)'),
+        TextField(
+          controller: locationController,
+          enabled: selectedGroup != null,
+          decoration: InputDecoration(
+            hintText: selectedGroup == null ? '설비군을 먼저 선택하세요' : '호기를 입력하세요 (예: 1호기)',
+          ),
+        ),
+        const SizedBox(height: 14),
+        _dropdownLabel('PJT No.'),
+        TextField(
+          controller: serialController,
+          enabled: selectedGroup != null,
+          decoration: InputDecoration(
+            hintText: selectedGroup == null
+                ? '설비군을 먼저 선택하세요'
+                : 'PJT No.를 입력하세요 (예: SKRT211013)',
+          ),
+          onChanged: (_) => onFieldChanged(),
+        ),
+        const SizedBox(height: 14),
+        _dropdownLabel('작업자명'),
+        TextField(
+          controller: inspectorController,
+          decoration: const InputDecoration(hintText: '작업자 이름을 입력하세요'),
+          onChanged: (_) => onFieldChanged(),
+        ),
+      ],
+    );
+  }
+
+  Widget _templateStatusBanner() {
+    return Container(
+      decoration: BoxDecoration(
+        color: templateSet == null
+            ? const Color(0xFFEDEFF3)
+            : AppColors.accentSoft.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: templateSet == null
+              ? AppColors.na.withValues(alpha: 0.5)
+              : AppColors.accentDark.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  templateSet == null
+                      ? Icons.warning_amber
+                      : Icons.assignment_turned_in,
+                  color: templateSet == null ? AppColors.na : AppColors.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    templateSet == null
+                        ? '이 설비군에 등록된 검사 양식이 없습니다. 관리자 모드에서 양식을 등록하세요.'
+                        : '적용 양식: ${templateSet!.name}  (총 ${templateSet!.items.length}개 항목)',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ],
             ),
+            if (templateSet != null) ...[
+              const SizedBox(height: 10),
+              categoryBreakdown(templateSet!.items),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _startButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: Colors.grey.shade300,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: (!canStart || templateSet == null)
+                ? BorderSide.none
+                : const BorderSide(color: AppColors.accentDark, width: 1.2),
           ),
-        );
-      }).toList(),
+        ),
+        onPressed: (!canStart || templateSet == null) ? null : onStart,
+        icon: const Icon(Icons.play_arrow),
+        label: const Text(
+          '검사 시작',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ),
     );
   }
 
@@ -472,11 +516,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: 1.2,
               ),
             ),
-            child: const Icon(
-              Icons.fact_check,
-              color: AppColors.accent,
-              size: 26,
-            ),
+            child: const Icon(Icons.fact_check, color: AppColors.accent, size: 26),
           ),
           const SizedBox(width: 16),
           const Expanded(
@@ -495,10 +535,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 SizedBox(height: 5),
                 Text(
                   '고객사·설비군별 맞춤 검수 체크시트',
-                  style: TextStyle(
-                    color: AppColors.darkTextSecondary,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.darkTextSecondary, fontSize: 13),
                 ),
               ],
             ),
@@ -508,7 +545,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _recentSessionTile(dynamic s, DataService data) {
+  Widget _recentSessionTile(BuildContext context, InspectionSession s) {
     final bool completed = s.isCompleted;
     final statusColor = completed ? AppColors.ok : AppColors.na;
     return Card(
@@ -554,19 +591,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 2),
                     Text(
                       '${s.equipSerial}  |  ${s.inspectorName}  |  진행 ${s.doneCount}/${s.totalCount}',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: Colors.grey.shade600,
-                      ),
+                      style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
@@ -578,6 +609,862 @@ class _HomeScreenState extends State<HomeScreen> {
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 양 레이아웃이 공유하는 카테고리별 항목 개수 뱃지 (Wrap). 모바일/데스크탑
+/// 모두에서 동일한 디자인을 쓰도록 톱레벨 함수로 분리.
+Widget categoryBreakdown(List<dynamic> items) {
+  final counts = <ItemCategory, int>{};
+  for (final it in items) {
+    final cat = itemCategoryForTemplateId(it.id as String);
+    counts[cat] = (counts[cat] ?? 0) + 1;
+  }
+  final order = [
+    ItemCategory.appearance,
+    ItemCategory.hw,
+    ItemCategory.sw,
+    ItemCategory.process,
+  ];
+  return Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: order.where((c) => (counts[c] ?? 0) > 0).map((c) {
+      final color = itemCategoryColor(c);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withValues(alpha: 0.4)),
+        ),
+        child: Text(
+          '${itemCategoryLabel(c)} ${counts[c]}',
+          style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12),
+        ),
+      );
+    }).toList(),
+  );
+}
+
+// =====================================================================
+// 데스크탑 레이아웃 (모니터/가로 태블릿 전용 전문 대시보드)
+// =====================================================================
+//
+// [요청 반영] "표 양옆 공백이 크고 참고사진이 너무 커... 임원 보고용으로
+// 전문적"이라는 기존 요청과 같은 맥락으로, 홈 화면도 모니터/태블릿에서
+// 전문적인 업무 시스템처럼 보이도록 좌측 고정 네비게이션(Inspection
+// Master 로고 + 홈/검사 시작/검사 이력/양식 관리/설정 메뉴) + 우측
+// 메인 콘텐츠(히어로 배너, 퀵 액션 카드 4개, "빠른 검사 시작" 폼과 "최근
+// 검사 이력" 테이블을 2열로 나란히 배치)로 구성했다. 데이터/로직은 상위
+// HomeScreen의 상태를 그대로 공유하며 변경하지 않는다.
+class _DesktopHomeBody extends StatelessWidget {
+  final DataService data;
+  final Customer? selectedCustomer;
+  final Site? selectedSite;
+  final EquipGroup? selectedGroup;
+  final List<Site> sites;
+  final List<EquipGroup> groups;
+  final InspectionTemplateSet? templateSet;
+  final bool canStart;
+  final TextEditingController inspectorController;
+  final TextEditingController serialController;
+  final TextEditingController locationController;
+  final ValueChanged<Customer?> onCustomerChanged;
+  final ValueChanged<Site?> onSiteChanged;
+  final ValueChanged<EquipGroup?> onGroupChanged;
+  final VoidCallback onFieldChanged;
+  final VoidCallback? onStart;
+
+  const _DesktopHomeBody({
+    required this.data,
+    required this.selectedCustomer,
+    required this.selectedSite,
+    required this.selectedGroup,
+    required this.sites,
+    required this.groups,
+    required this.templateSet,
+    required this.canStart,
+    required this.inspectorController,
+    required this.serialController,
+    required this.locationController,
+    required this.onCustomerChanged,
+    required this.onSiteChanged,
+    required this.onGroupChanged,
+    required this.onFieldChanged,
+    required this.onStart,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: SafeArea(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Sidebar(onNavigate: (screen) => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => screen),
+            )),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _topBar(context),
+                    const SizedBox(height: 20),
+                    _heroBanner(),
+                    const SizedBox(height: 20),
+                    _quickActionRow(context),
+                    const SizedBox(height: 24),
+                    _mainGrid(context),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _topBar(BuildContext context) {
+    return Row(
+      children: [
+        const Text(
+          '홈',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primary,
+          ),
+        ),
+        const Spacer(),
+        IconButton(
+          tooltip: '검사 이력',
+          icon: const Icon(Icons.history, color: AppColors.primary),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const HistoryScreen()),
+          ),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          tooltip: '관리자 모드',
+          icon: const Icon(Icons.settings, color: AppColors.primary),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AdminHomeScreen()),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _heroBanner() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        height: 190,
+        decoration: const BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage('assets/images/home_hero_banner.jpg'),
+            fit: BoxFit.cover,
+          ),
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                AppColors.primaryDark.withValues(alpha: 0.92),
+                AppColors.primaryDark.withValues(alpha: 0.55),
+                AppColors.primaryDark.withValues(alpha: 0.15),
+              ],
+              stops: const [0.0, 0.55, 1.0],
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(32, 0, 32, 0),
+          alignment: Alignment.centerLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'INSPECTION MASTER',
+                style: TextStyle(
+                  color: AppColors.accent,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 2.2,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                '정확한 검수가\n안정적인 장비를 만듭니다.',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w800,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '설비별 검사 양식을 확인하고, 빠르고 정확하게 검사를 진행해 보세요.',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  fontSize: 13.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _quickActionRow(BuildContext context) {
+    final items = <_QuickAction>[
+      _QuickAction(
+        icon: Icons.assignment_turned_in_outlined,
+        iconBg: AppColors.primary,
+        title: '검사 시작',
+        subtitle: '설비군을 선택하여\n검사를 시작합니다.',
+        onTap: null, // 바로 아래 폼에서 바로 진행하므로 별도 네비게이션 없음
+      ),
+      _QuickAction(
+        icon: Icons.history,
+        iconBg: AppColors.accentDark,
+        title: '검사 이력 조회',
+        subtitle: '이전에 수행한\n검사 결과를 확인합니다.',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const HistoryScreen()),
+        ),
+      ),
+      _QuickAction(
+        icon: Icons.post_add,
+        iconBg: AppColors.accentDark,
+        title: '양식 관리',
+        subtitle: '검사 양식 및 설비군을\n관리합니다.',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const GroupListScreen()),
+        ),
+      ),
+      _QuickAction(
+        icon: Icons.settings,
+        iconBg: AppColors.accentDark,
+        title: '관리자 모드',
+        subtitle: '고객사·사이트·설비\n전체를 관리합니다.',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AdminHomeScreen()),
+        ),
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = (constraints.maxWidth - 3 * 14) / 4;
+        return Wrap(
+          spacing: 14,
+          runSpacing: 14,
+          children: items
+              .map((it) => SizedBox(width: cardWidth < 180 ? 180 : cardWidth, child: it))
+              .toList(),
+        );
+      },
+    );
+  }
+
+  Widget _mainGrid(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isSplit = constraints.maxWidth >= 760;
+        final left = _quickStartCard(context);
+        final right = _recentHistoryCard(context);
+        if (!isSplit) {
+          return Column(
+            children: [left, const SizedBox(height: 16), right],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 5, child: left),
+              const SizedBox(width: 16),
+              Expanded(flex: 4, child: right),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _quickStartCard(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _cardTitle(Icons.flash_on, '빠른 검사 시작'),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _fieldLabel('고객사'),
+                      DropdownButtonFormField<Customer>(
+                        initialValue: selectedCustomer,
+                        hint: const Text('선택하세요'),
+                        items: data.customers
+                            .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
+                            .toList(),
+                        onChanged: onCustomerChanged,
+                      ),
+                      const SizedBox(height: 12),
+                      _fieldLabel('사이트(라인)'),
+                      DropdownButtonFormField<Site>(
+                        initialValue: selectedSite,
+                        hint: Text(selectedCustomer == null ? '고객사 먼저 선택' : '선택하세요'),
+                        items: sites
+                            .map((s) => DropdownMenuItem(value: s, child: Text(s.name)))
+                            .toList(),
+                        onChanged: selectedCustomer == null ? null : onSiteChanged,
+                      ),
+                      const SizedBox(height: 12),
+                      _fieldLabel('설비군'),
+                      DropdownButtonFormField<EquipGroup>(
+                        initialValue: selectedGroup,
+                        hint: Text(selectedSite == null ? '사이트 먼저 선택' : '선택하세요'),
+                        items: groups
+                            .map((g) => DropdownMenuItem(value: g, child: Text(g.name)))
+                            .toList(),
+                        onChanged: selectedSite == null ? null : onGroupChanged,
+                      ),
+                      const SizedBox(height: 12),
+                      _fieldLabel('호기 (선택)'),
+                      TextField(
+                        controller: locationController,
+                        enabled: selectedGroup != null,
+                        decoration: InputDecoration(
+                          hintText: selectedGroup == null ? '설비군 먼저 선택' : '예: 1호기',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _fieldLabel('PJT No.'),
+                      TextField(
+                        controller: serialController,
+                        enabled: selectedGroup != null,
+                        decoration: InputDecoration(
+                          hintText: selectedGroup == null ? '설비군 먼저 선택' : '예: SKRT211013',
+                        ),
+                        onChanged: (_) => onFieldChanged(),
+                      ),
+                      const SizedBox(height: 12),
+                      _fieldLabel('작업자명'),
+                      TextField(
+                        controller: inspectorController,
+                        decoration: const InputDecoration(hintText: '작업자 이름을 입력하세요'),
+                        onChanged: (_) => onFieldChanged(),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 20),
+                _equipPreviewPanel(),
+              ],
+            ),
+            const SizedBox(height: 18),
+            if (selectedGroup != null) ...[
+              _templateStatusBanner(),
+              const SizedBox(height: 16),
+            ],
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: Colors.grey.shade300,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: (!canStart || templateSet == null) ? null : onStart,
+                icon: const Icon(Icons.play_arrow),
+                label: const Text(
+                  '검사 시작하기',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _equipPreviewPanel() {
+    return Container(
+      width: 170,
+      height: 240,
+      decoration: BoxDecoration(
+        color: AppColors.bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.precision_manufacturing,
+            size: 56,
+            color: AppColors.primary.withValues(alpha: 0.35),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            selectedGroup?.name ?? '설비군 미선택',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              color: AppColors.primary.withValues(alpha: 0.7),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _templateStatusBanner() {
+    return Container(
+      decoration: BoxDecoration(
+        color: templateSet == null
+            ? const Color(0xFFEDEFF3)
+            : AppColors.accentSoft.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: templateSet == null
+              ? AppColors.na.withValues(alpha: 0.5)
+              : AppColors.accentDark.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  templateSet == null ? Icons.warning_amber : Icons.assignment_turned_in,
+                  color: templateSet == null ? AppColors.na : AppColors.primary,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    templateSet == null
+                        ? '이 설비군에 등록된 검사 양식이 없습니다.'
+                        : '적용 양식: ${templateSet!.name} (총 ${templateSet!.items.length}개 항목)',
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+            if (templateSet != null) ...[
+              const SizedBox(height: 10),
+              categoryBreakdown(templateSet!.items),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _recentHistoryCard(BuildContext context) {
+    final recent = data.sessions.take(8).toList();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: _cardTitle(Icons.receipt_long, '최근 검사 이력')),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const HistoryScreen()),
+                  ),
+                  child: const Text('더보기 ›'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (recent.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 30),
+                child: Center(
+                  child: Text('진행한 검사가 없습니다.', style: TextStyle(color: Colors.grey.shade600)),
+                ),
+              )
+            else
+              _historyTable(context, recent),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _historyTable(BuildContext context, List<InspectionSession> sessions) {
+    final dateFmt = DateFormat('MM-dd HH:mm');
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: const [
+              Expanded(flex: 3, child: _ThTxt('고객사')),
+              Expanded(flex: 3, child: _ThTxt('설비군')),
+              Expanded(flex: 2, child: _ThTxt('상태')),
+              Expanded(flex: 3, child: _ThTxt('일시')),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        ...sessions.map((s) {
+          final completed = s.isCompleted;
+          final statusColor = completed ? AppColors.ok : AppColors.na;
+          return InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => completed
+                    ? CompleteScreen(sessionId: s.id)
+                    : ChecklistScreen(sessionId: s.id),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      s.customerName,
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      s.groupName,
+                      style: const TextStyle(fontSize: 13),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        completed ? '합격' : '진행중',
+                        style: TextStyle(color: statusColor, fontWeight: FontWeight.w700, fontSize: 11.5),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      dateFmt.format(s.startedAt),
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _cardTitle(IconData icon, String text) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 16,
+          decoration: BoxDecoration(
+            color: AppColors.accentDark,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          text,
+          style: const TextStyle(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _fieldLabel(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 5),
+    child: Text(
+      text,
+      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: Colors.black54),
+    ),
+  );
+}
+
+class _ThTxt extends StatelessWidget {
+  final String text;
+  const _ThTxt(this.text);
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey.shade500),
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  final IconData icon;
+  final Color iconBg;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  const _QuickAction({
+    required this.icon,
+    required this.iconBg,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final highlighted = iconBg == AppColors.primary;
+    return Card(
+      color: highlighted ? AppColors.primary : AppColors.surface,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: highlighted
+                      ? Colors.white.withValues(alpha: 0.18)
+                      : iconBg.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  icon,
+                  color: highlighted ? Colors.white : iconBg,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        color: highlighted ? Colors.white : AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.3,
+                        color: highlighted
+                            ? Colors.white.withValues(alpha: 0.75)
+                            : Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: highlighted ? Colors.white70 : Colors.grey.shade400,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  final void Function(Widget screen) onNavigate;
+  const _Sidebar({required this.onNavigate});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 220,
+      color: AppColors.darkSurface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 16, 20),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.accent.withValues(alpha: 0.18),
+                    border: Border.all(color: AppColors.accent.withValues(alpha: 0.6)),
+                  ),
+                  child: const Icon(Icons.fact_check, color: AppColors.accent, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Inspection Master',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        '설비 검수 시스템',
+                        style: TextStyle(color: AppColors.darkTextSecondary, fontSize: 10.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(color: AppColors.darkBorder, height: 1),
+          const SizedBox(height: 8),
+          _navItem(Icons.home, '홈', selected: true, onTap: null),
+          _navItem(
+            Icons.history,
+            '검사 이력',
+            onTap: () => onNavigate(const HistoryScreen()),
+          ),
+          _navItem(
+            Icons.post_add,
+            '양식 관리',
+            onTap: () => onNavigate(const GroupListScreen()),
+          ),
+          _navItem(
+            Icons.factory,
+            '사이트 관리',
+            onTap: () => onNavigate(const SiteManageScreen()),
+          ),
+          _navItem(
+            Icons.apartment,
+            '고객사 관리',
+            onTap: () => onNavigate(const CustomerManageScreen()),
+          ),
+          _navItem(
+            Icons.precision_manufacturing,
+            '설비 호기 관리',
+            onTap: () => onNavigate(const EquipUnitManageScreen()),
+          ),
+          const Spacer(),
+          const Divider(color: AppColors.darkBorder, height: 1),
+          _navItem(
+            Icons.settings,
+            '관리자 설정',
+            onTap: () => onNavigate(const AdminHomeScreen()),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _navItem(
+    IconData icon,
+    String label, {
+    bool selected = false,
+    required VoidCallback? onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.accent.withValues(alpha: 0.16) : null,
+            borderRadius: BorderRadius.circular(10),
+            border: selected
+                ? Border.all(color: AppColors.accent.withValues(alpha: 0.4))
+                : null,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 19,
+                color: selected ? AppColors.accent : AppColors.darkTextSecondary,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? Colors.white : AppColors.darkTextSecondary,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 13.5,
                 ),
               ),
             ],
