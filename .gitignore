@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# 임시 스크린샷/검증용 파일 (git에 포함하지 않음)
+desktop_screenshot*.png
