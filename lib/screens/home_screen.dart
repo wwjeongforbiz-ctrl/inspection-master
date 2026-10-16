@@ -722,8 +722,6 @@ class _DesktopHomeBody extends StatelessWidget {
                     _topBar(context),
                     const SizedBox(height: 20),
                     _heroBanner(),
-                    const SizedBox(height: 20),
-                    _quickActionRow(context),
                     const SizedBox(height: 24),
                     _mainGrid(context),
                   ],
@@ -736,34 +734,18 @@ class _DesktopHomeBody extends StatelessWidget {
     );
   }
 
+  // [요청 반영] 상단바에 '검사 이력'/'관리자 모드' 아이콘 버튼이 있었으나
+  // 좌측 사이드바에 동일한 메뉴가 이미 있어 같은 화면으로 이동하는 버튼이
+  // 중복으로 존재했다. 내비게이션은 사이드바로 일원화하고 상단바는 현재
+  // 위치를 알려주는 제목만 남긴다.
   Widget _topBar(BuildContext context) {
-    return Row(
-      children: [
-        const Text(
-          '홈',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: AppColors.primary,
-          ),
-        ),
-        const Spacer(),
-        IconButton(
-          tooltip: '검사 이력',
-          icon: const Icon(Icons.history, color: AppColors.primary),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const HistoryScreen()),
-          ),
-        ),
-        const SizedBox(width: 4),
-        IconButton(
-          tooltip: '관리자 모드',
-          icon: const Icon(Icons.settings, color: AppColors.primary),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const AdminHomeScreen()),
-          ),
-        ),
-      ],
+    return const Text(
+      '홈',
+      style: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
+        color: AppColors.primary,
+      ),
     );
   }
 
