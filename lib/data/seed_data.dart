@@ -1275,8 +1275,24 @@ class SeedData {
           _okRow('Cable 곡률반경', '설명 참조'),
           _okRow('Cable 분리 정리', '설명 참조'),
           _okRow('Cable 길이 최적화 시공', '설명 참조'),
+          TableRowTemplate(
+            label: '사진 참조',
+            specText: '원본 문서 사진',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/cable_fixation.jpg',
+              'assets/reference/cable_length_optimize.jpg',
+              'assets/reference/cable_bend_radius.jpg',
+              'assets/reference/cable_separation.jpg',
+            ],
+            referenceImageLabels: const [
+              'Cable 고정도',
+              '길이 최적화 시공',
+              'Cable 곡률반경',
+              'Cable 분리 정리',
+            ],
+          ),
         ],
-        photos: ['Cable 고정도', '길이 최적화 시공', 'Cable 곡률반경', 'Cable 분리 정리'],
       ),
       _tableItem(
         id: 'rtp_1_7_processkit',

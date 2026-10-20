@@ -1967,6 +1967,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   Widget _rowReferenceImages(TableRowResult row) {
+    // 요청("사진크기는 좀 줄여줘 스크롤 최대한 안해도 되도록"): 한 행에
+    // 사진이 여러 장(예: Sticker 7장, I-Mark 15장, Cable 4장)인 경우 기존
+    // 처럼 세로로 하나씩 쌓으면 스크롤이 매우 길어진다. 화면 폭에 맞춰
+    // 여러 장을 한 줄에 나란히 배치하는 Wrap 격자로 바꿔 스크롤 길이를
+    // 최소화한다. 사진이 1장뿐인 행은 기존처럼 단독 표시하되 기본 크기를
+    // 조금 더 줄인다.
+    final multiImage = row.referenceImageUrls.length > 1 && !row.fullWidthImage;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
       child: Column(
@@ -1978,43 +1985,46 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
             ),
             const SizedBox(height: 8),
-            for (var i = 0; i < row.referenceImageUrls.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (i < row.referenceImageLabels.length &&
-                        row.referenceImageLabels[i].isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text(
-                          '<${row.referenceImageLabels[i]}>',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.grey.shade700,
+            if (multiImage)
+              _referenceImageGrid(row)
+            else
+              for (var i = 0; i < row.referenceImageUrls.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (i < row.referenceImageLabels.length &&
+                          row.referenceImageLabels[i].isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            '<${row.referenceImageLabels[i]}>',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.grey.shade700,
+                            ),
                           ),
                         ),
+                      // 요청(임원 보고용 개선): 참고 사진이 화면을 과도하게
+                      // 차지하지 않도록 기본 크기를 컴팩트하게 제한한다.
+                      // fullWidthImage(RTO Profile 그래프 등 원래 크게 봐야
+                      // 하는 특수 항목)만 예외적으로 폭 제한 없이 크게 표시.
+                      // item.referenceImageScale(기본 1.0)로 항목별 추가
+                      // 축소 가능 (예: ELEC SETTING/JUMPER는 0.7).
+                      referenceImageFull(
+                        row.referenceImageUrls[i],
+                        maxHeight: row.fullWidthImage
+                            ? 480
+                            : 240 * item.referenceImageScale,
+                        maxWidth: row.fullWidthImage
+                            ? null
+                            : 420 * item.referenceImageScale,
                       ),
-                    // 요청(임원 보고용 개선): 참고 사진이 화면을 과도하게
-                    // 차지하지 않도록 기본 크기를 컴팩트하게 제한한다.
-                    // fullWidthImage(RTO Profile 그래프 등 원래 크게 봐야
-                    // 하는 특수 항목)만 예외적으로 폭 제한 없이 크게 표시.
-                    // item.referenceImageScale(기본 1.0)로 항목별 추가 축소
-                    // 가능 (예: ELEC SETTING/JUMPER는 0.7로 더 작게 표시).
-                    referenceImageFull(
-                      row.referenceImageUrls[i],
-                      maxHeight: row.fullWidthImage
-                          ? 480
-                          : 300 * item.referenceImageScale,
-                      maxWidth: row.fullWidthImage
-                          ? null
-                          : 520 * item.referenceImageScale,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             // 요청(Footnote 재배치): 이 참고 사진에 대한 개별 설명은 표
             // 하단 footnote가 아니라 사진 바로 아래에 표시한다(예: Cavity
             // Factor Table 사진 아래 Excel 붙여넣기 설명).
@@ -2048,6 +2058,66 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
+  // 한 행에 참고 사진이 여러 장(2장 이상)인 경우 LayoutBuilder로 가용 폭을
+  // 확인해 한 줄에 2~4장씩 나란히 배치하는 Wrap 격자로 표시한다. 사진 장수가
+  // 많은 항목(예: I-Mark 15장)도 세로 스크롤 없이 몇 줄로 압축되어 스크롤
+  // 길이를 최대한 줄인다. 사진 사이 간격은 12px, 캡션은 각 사진 바로 위에
+  // 작게 표시한다.
+  Widget _referenceImageGrid(TableRowResult row) {
+    const spacing = 10.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        // 화면 폭에 따라 한 줄에 표시할 사진 장수를 조절(좁으면 2장, 넓으면
+        // 최대 4장)해 각 사진이 너무 작아지지 않게 한다.
+        int columns;
+        if (width >= 760) {
+          columns = 4;
+        } else if (width >= 520) {
+          columns = 3;
+        } else {
+          columns = 2;
+        }
+        final tileWidth = (width - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (var i = 0; i < row.referenceImageUrls.length; i++)
+              SizedBox(
+                width: tileWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (i < row.referenceImageLabels.length &&
+                        row.referenceImageLabels[i].isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '<${row.referenceImageLabels[i]}>',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.grey.shade700,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    referenceImageFull(
+                      row.referenceImageUrls[i],
+                      maxHeight: 150 * item.referenceImageScale,
+                      maxWidth: tileWidth,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   // 참고 사진이 1장뿐인 행 2개를 가로로 나란히 배치한다(각각 화면 폭의 절반씩
   // 사용). 좁은 화면(모바일 폭)에서는 한 장의 폭이 너무 작아지지 않도록
   // LayoutBuilder로 가용 폭을 확인해 일정 폭 이하면 세로 배치로 되돌린다.
@@ -2065,7 +2135,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           const SizedBox(height: 8),
           referenceImageFull(
             url,
-            maxHeight: 260 * item.referenceImageScale,
+            maxHeight: 220 * item.referenceImageScale,
             maxWidth: null,
           ),
           if (row.imageNote.isNotEmpty)

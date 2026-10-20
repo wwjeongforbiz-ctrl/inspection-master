@@ -170,7 +170,11 @@ class DataService extends ChangeNotifier {
     // 원본 검수 문서에서 크롭한 고정 참고 이미지(referenceImageUrls)로
     // 전환했다. seedVersion을 올려 _templatesBox를 재시딩해야 새 "사진
     // 참조" 행이 반영된다(_resyncMaglevReferenceRows가 기존 세션도 보정).
-    const seedVersion = 23;
+    // v24: [요청 반영] "1.6 Cable 고정상태 확인" 항목도 동일하게 photos
+    // 촬영 슬롯 → referenceImageUrls 고정 참고사진("사진 참조" 행)으로
+    // 전환. 원본 문서 12페이지에서 크롭한 4장(Cable 고정도/길이 최적화
+    // 시공/Cable 곡률반경/Cable 분리 정리)을 고정 표시한다.
+    const seedVersion = 24;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -313,9 +317,12 @@ class DataService extends ChangeNotifier {
   // 이 목록에 추가했다. 사용자가 "사진찍는게 아니라 참고 사진이 필요한
   // 것"이라고 명확히 요청하여, 원본 검수 문서(5/6/7/8페이지)에서 정밀
   // 크롭한 원본 사진을 고정 참고 이미지로 표시한다.
+  // v24: 1.6 Cable 고정상태 확인도 동일한 전환(원본 문서 12페이지 4장)을
+  // 적용해 이 목록에 추가했다.
   static const List<String> _kMaglevReferenceRowTemplateIds = [
     'rtp_1_1_sticker',
     'rtp_1_2_imark',
+    'rtp_1_6_cable',
     'rtp_2_11_maglev',
     'rtp_2_11a_maglev_gain_check',
     'rtp_2_11b_maglev_motor_gain',
