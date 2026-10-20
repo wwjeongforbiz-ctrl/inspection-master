@@ -136,6 +136,9 @@ class TableRowResult {
   String imageNote; // 참고 사진 바로 아래에 표시되는 행 전용 설명 문구 (템플릿에서 복사)
   bool graphInput; // true면 "그래프 데이터 입력" 기능 표시 (예: RTO Profile)
   bool fullWidthImage; // true면 referenceImageUrls(1개)를 페이지 좌우 폭 꽉 채워 표시 (버튼 없음)
+  // true면 실제 검사 항목이 아니라 참고 사진 전용 행 (OK/NG 판정 버튼 없음,
+  // 완료/NG 체크 대상에서 제외). 템플릿에서 복사됨.
+  bool displayOnly;
   String? chartDataJson; // graphInput 행에 입력된 숫자 데이터(재수정용, ChartInputData.toJson())
 
   TableRowResult({
@@ -165,6 +168,7 @@ class TableRowResult {
     this.imageNote = '',
     this.graphInput = false,
     this.fullWidthImage = false,
+    this.displayOnly = false,
     this.chartDataJson,
   });
 
@@ -187,9 +191,10 @@ class TableRowResult {
       ? cellSpecMax![ci]
       : specMax;
 
-  bool get isComplete => cells.every((c) => c.isFilled);
+  bool get isComplete => displayOnly || cells.every((c) => c.isFilled);
 
   bool get hasNg {
+    if (displayOnly) return false;
     if (cellKindStr == 'okNg') {
       return cells.any((c) => c.judge == JudgeResult.ng);
     }
@@ -236,6 +241,7 @@ class TableRowResult {
     'imageNote': imageNote,
     'graphInput': graphInput,
     'fullWidthImage': fullWidthImage,
+    'displayOnly': displayOnly,
     'chartDataJson': chartDataJson,
   };
 
@@ -293,6 +299,7 @@ class TableRowResult {
     imageNote: j['imageNote'] as String? ?? '',
     graphInput: j['graphInput'] as bool? ?? false,
     fullWidthImage: j['fullWidthImage'] as bool? ?? false,
+    displayOnly: j['displayOnly'] as bool? ?? false,
     chartDataJson: j['chartDataJson'] as String?,
   );
 }

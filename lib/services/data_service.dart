@@ -174,7 +174,11 @@ class DataService extends ChangeNotifier {
     // 촬영 슬롯 → referenceImageUrls 고정 참고사진("사진 참조" 행)으로
     // 전환. 원본 문서 12페이지에서 크롭한 4장(Cable 고정도/길이 최적화
     // 시공/Cable 곡률반경/Cable 분리 정리)을 고정 표시한다.
-    const seedVersion = 24;
+    // v25: [버그 수정] "사진 참조"/"Stator Align"/"SCB Check"/"Power Control
+    // Boards Information" 등 참고사진 전용 행에 불필요한 OK/NG 판정 버튼이
+    // 표시되던 문제를 수정(displayOnly 플래그 추가). _resyncDisplayOnlyRows가
+    // 기존 세션도 보정한다.
+    const seedVersion = 25;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -246,6 +250,7 @@ class DataService extends ChangeNotifier {
     _resyncItemPhotoSlots();
     _cleanupStaleEsdItems();
     _resyncMaglevReferenceRows();
+    _resyncDisplayOnlyRows();
     _resyncGasFlowRows();
     _resyncMfcSnRowOrder();
     _resyncMfcSnMakerPnSnFields();
@@ -396,12 +401,44 @@ class DataService extends ChangeNotifier {
                 choiceOptions: tmplRow.choiceOptions,
                 graphInput: tmplRow.graphInput,
                 fullWidthImage: tmplRow.fullWidthImage,
+                displayOnly: tmplRow.displayOnly,
               ),
             );
           }
         }
         item.tableRows = rebuilt;
         _sessionsBox.put(session.id, session.toJson());
+      }
+    }
+  }
+
+  /// 요청("사진 참조" 행 OK/NG 버튼 제거 버그 수정): 기존 세션은 "사진 참조"
+  /// 등 참고사진 전용 행이 displayOnly=false로 저장되어 있어 OK/NG 버튼이
+  /// 그대로 남아있고 완료 조건에도 포함된다. 최신 템플릿 기준으로 라벨이
+  /// 일치하는 행만 displayOnly를 강제 동기화한다(입력값 변경 없음).
+  void _resyncDisplayOnlyRows() {
+    final byLabel = <String, bool>{};
+    for (final set in templateSets) {
+      for (final t in set.items) {
+        for (final r in t.tableRows) {
+          if (r.displayOnly) byLabel[r.label] = true;
+        }
+      }
+    }
+    if (byLabel.isEmpty) return;
+    for (final session in sessions) {
+      for (final item in session.items) {
+        var changed = false;
+        for (final row in item.tableRows) {
+          final shouldBe = byLabel[row.label] ?? false;
+          if (shouldBe && !row.displayOnly) {
+            row.displayOnly = true;
+            changed = true;
+          }
+        }
+        if (changed) {
+          _sessionsBox.put(session.id, session.toJson());
+        }
       }
     }
   }
@@ -1033,6 +1070,7 @@ class DataService extends ChangeNotifier {
                     imageNote: r.imageNote,
                     graphInput: r.graphInput,
                     fullWidthImage: r.fullWidthImage,
+                    displayOnly: r.displayOnly,
                     cells: List.generate(
                       r.merged ? 1 : t.tableColumns.length,
                       (_) => TableCellResult(),

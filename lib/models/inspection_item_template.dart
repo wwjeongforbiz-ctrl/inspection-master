@@ -63,6 +63,15 @@ class TableRowTemplate {
   // 달리 "그래프 값 입력" 버튼은 표시하지 않는다(예: Mux Board Power
   // Control Boards Information처럼 항상 표시되는 고정 참고 사진).
   final bool fullWidthImage;
+  // true면 이 행은 실제 검사 항목이 아니라 참고 사진만 보여주기 위한 행이다
+  // (예: "사진 참조", "Stator Align", "Power Control Boards Information").
+  // cellKind의 기본값(okNg)을 그대로 두면 불필요한 OK/NG 판정 버튼이 함께
+  // 표시되고, 판정을 해야만 항목이 "완료" 처리되는 문제가 있었다(사용자
+  // 스크린샷으로 지적됨: "이 란은 갑자기 왜 만든거야 지워줘"). 이 플래그가
+  // true인 행은 화면에서 OK/NG 셀을 아예 그리지 않고, 완료 조건(isComplete)
+  // 및 NG 판정(hasNg)에서도 제외하며, PDF/Word 출력 시에도 데이터 셀을
+  // 비워둔다(사진만 별도 블록으로 표시).
+  final bool displayOnly;
 
   TableRowTemplate({
     required this.label,
@@ -87,6 +96,7 @@ class TableRowTemplate {
     this.imageNote = '',
     this.graphInput = false,
     this.fullWidthImage = false,
+    this.displayOnly = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -112,6 +122,7 @@ class TableRowTemplate {
     'imageNote': imageNote,
     'graphInput': graphInput,
     'fullWidthImage': fullWidthImage,
+    'displayOnly': displayOnly,
   };
 
   factory TableRowTemplate.fromJson(
@@ -153,6 +164,7 @@ class TableRowTemplate {
     imageNote: j['imageNote'] as String? ?? '',
     graphInput: j['graphInput'] as bool? ?? false,
     fullWidthImage: j['fullWidthImage'] as bool? ?? false,
+    displayOnly: j['displayOnly'] as bool? ?? false,
   );
 }
 

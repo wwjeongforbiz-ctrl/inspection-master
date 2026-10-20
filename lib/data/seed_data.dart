@@ -1125,6 +1125,7 @@ class SeedData {
             label: '사진 참조',
             specText: '원본 문서 사진',
             merged: true,
+            displayOnly: true,
             referenceImageUrls: const [
               'assets/reference/sticker_efem_front.jpg',
               'assets/reference/sticker_efem_side.jpg',
@@ -1163,6 +1164,7 @@ class SeedData {
             label: '사진 참조',
             specText: '원본 문서 사진',
             merged: true,
+            displayOnly: true,
             referenceImageUrls: const [
               'assets/reference/imark_heater_side.jpg',
               'assets/reference/imark_chamber_bottom1.jpg',
@@ -1279,6 +1281,7 @@ class SeedData {
             label: '사진 참조',
             specText: '원본 문서 사진',
             merged: true,
+            displayOnly: true,
             referenceImageUrls: const [
               'assets/reference/cable_fixation.jpg',
               'assets/reference/cable_length_optimize.jpg',
@@ -1733,6 +1736,7 @@ class SeedData {
             label: 'Stator Align',
             specText: '사진 참조',
             merged: true,
+            displayOnly: true,
             referenceImageUrls: const [
               'assets/reference/maglev_stator_align.jpg',
             ],
@@ -1741,6 +1745,7 @@ class SeedData {
             label: 'SCB Check',
             specText: '사진 참조',
             merged: true,
+            displayOnly: true,
             referenceImageUrls: const [
               'assets/reference/maglev_scb_check.jpg',
             ],
@@ -2271,6 +2276,7 @@ class SeedData {
           TableRowTemplate(
             label: 'Power Control Boards Information',
             specText: '사진 참조',
+            displayOnly: true,
             referenceImageUrls: const [
               'assets/reference/mux_power_control_boards.jpg',
             ],

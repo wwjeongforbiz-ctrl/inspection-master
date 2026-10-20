@@ -1734,7 +1734,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ),
                 ),
               ],
-              if (row.makerPnSn)
+              if (row.displayOnly)
+                SizedBox(width: _dataColWidth * cols.length)
+              else if (row.makerPnSn)
                 SizedBox(
                   width: _dataColWidth * cols.length,
                   child: _makerPnSnCell(row, cols.length),
