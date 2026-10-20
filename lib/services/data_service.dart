@@ -195,7 +195,14 @@ class DataService extends ChangeNotifier {
     // 행도 제거한다(2.11 Maglev의 Stator Align/SCB Check, 2.19 Mux Power의
     // Power Control Boards Information 행은 사용자가 지적한 "사진 참조"라는
     // 이름이 아니며 원본 대조 검증이 안 된 상태라 이번 정정 대상에서 제외).
-    const seedVersion = 27;
+    // v28: 1.7 Process Kit에 Edge Ring 고정 참고사진(합격 시편, 원본 그대로
+    // 삽입, referenceImageUrls)과 Edge Ring 실측 촬영 슬롯(PM1/PM2/PM3,
+    // 항목 레벨 photoSlotLabels)을 추가. 사용자가 명확히 확인: "사진 참조"
+    // 행 문제는 K-Maglev(Stator Align/SCB Check)나 Mux Power(Power Control
+    // Boards Information)와 무관하며, 오직 라벨 "사진 참조"+Spec "원본 문서
+    // 사진"+비활성 "-" 버튼으로 구성된 더미 행만을 가리킴(v27에서 이미 제거
+    // 완료). 해당 행들은 수정하지 않는다.
+    const seedVersion = 28;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

@@ -1322,6 +1322,14 @@ class SeedData {
           _okRow('Quartz Plate', '파손 / Scratch / 오염'),
           _okRow('Quartz Cover', '파손 / Scratch / 오염'),
         ],
+        // 고정 참고사진(합격 시편) - 원본 그대로 삽입, 촬영 슬롯 아님
+        referenceImageUrls: const [
+          'assets/reference/processkit_edge_ring_pass_1.jpg',
+          'assets/reference/processkit_edge_ring_pass_2.jpg',
+        ],
+        referenceImageLabels: const ['합격 시편', '합격 시편'],
+        // Edge Ring 실측 촬영 슬롯 (PM1/PM2/PM3)
+        photos: const ['Edge Ring PM1', 'Edge Ring PM2', 'Edge Ring PM3'],
       ),
       InspectionItemTemplate(
         id: 'rtp_1_8_heaterblock',
