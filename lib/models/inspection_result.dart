@@ -389,6 +389,11 @@ class InspectionItemResult {
   List<MeasurementTabResult> measurementTabs;
   List<String> tableColumns; // dataTable 컬럼명 (예: PM1/PM2/PM3)
   List<TableRowResult> tableRows; // dataTable 결과
+  // 항목(섹션) 전체 하단에 표시되는 고정 참고 사진. 원본 문서에서 표
+  // 아래 "사진 참조)" 텍스트와 함께 배치된 사진들(특정 Check Point 행에
+  // 속하지 않음)을 재현한다. 세션 생성 시 템플릿에서 스냅샷으로 복사됨.
+  List<String> referenceImageUrls;
+  List<String> itemReferenceImageLabels;
   String specColumnHeader; // dataTable "Spec" 열 제목 커스터마이징 (예: "Pyro. No")
   bool hideSpecColumn; // true면 Spec 열 자체를 표시하지 않음
   String checkPointColumnHeader; // dataTable 첫 열(Check Point) 제목 커스터마이징
@@ -419,6 +424,8 @@ class InspectionItemResult {
     this.measurementTabs = const [],
     this.tableColumns = const [],
     this.tableRows = const [],
+    this.referenceImageUrls = const [],
+    this.itemReferenceImageLabels = const [],
     this.specColumnHeader = 'Spec',
     this.hideSpecColumn = false,
     this.checkPointColumnHeader = 'Check Point',
@@ -446,6 +453,8 @@ class InspectionItemResult {
     'measurementTabs': measurementTabs.map((e) => e.toJson()).toList(),
     'tableColumns': tableColumns,
     'tableRows': tableRows.map((e) => e.toJson()).toList(),
+    'referenceImageUrls': referenceImageUrls,
+    'itemReferenceImageLabels': itemReferenceImageLabels,
     'specColumnHeader': specColumnHeader,
     'hideSpecColumn': hideSpecColumn,
     'checkPointColumnHeader': checkPointColumnHeader,
@@ -507,6 +516,14 @@ class InspectionItemResult {
               (e) =>
                   TableRowResult.fromJson(Map<dynamic, dynamic>.from(e as Map)),
             )
+            .toList() ??
+        [],
+    referenceImageUrls:
+        (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
+        [],
+    itemReferenceImageLabels:
+        (j['itemReferenceImageLabels'] as List?)
+            ?.map((e) => e.toString())
             .toList() ??
         [],
     specColumnHeader: j['specColumnHeader'] as String? ?? 'Spec',

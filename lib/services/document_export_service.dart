@@ -103,8 +103,10 @@ class DocumentExportService {
     // 조용히 생략한다.
     final referenceImageUrls = <String>{
       for (final item in session.items)
-        if (itemTypeFromStr(item.typeStr) == InspectionItemType.dataTable)
+        if (itemTypeFromStr(item.typeStr) == InspectionItemType.dataTable) ...[
           for (final row in item.tableRows) ...row.referenceImageUrls,
+          ...item.referenceImageUrls,
+        ],
       for (final item in session.items)
         if (itemTypeFromStr(item.typeStr) == InspectionItemType.measurement)
           for (final tab in item.measurementTabs)
@@ -1368,6 +1370,68 @@ class DocumentExportService {
               refIdx++;
             }
           }
+          // 항목(섹션) 전체 하단 고정 참고 사진(item.referenceImageUrls).
+          // 표의 특정 행에 속하지 않고 원본 문서의 "사진 참조)" 텍스트
+          // 헤딩과 동일하게 표 바로 아래에 한 번만 표시한다.
+          {
+            final itemImgs = item.referenceImageUrls
+                .map((u) => referenceImages[u])
+                .whereType<Uint8List>()
+                .toList();
+            if (itemImgs.isNotEmpty) {
+              widgets.add(pw.SizedBox(height: 6));
+              widgets.add(
+                pw.Text(
+                  '사진 참조) (원본 문서)',
+                  style: pw.TextStyle(
+                    font: fontData,
+                    fontSize: 9,
+                    color: PdfColors.grey700,
+                  ),
+                ),
+              );
+              widgets.add(pw.SizedBox(height: 3));
+              widgets.add(
+                pw.Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (var ii = 0; ii < itemImgs.length; ii++)
+                      pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          if (ii < item.itemReferenceImageLabels.length &&
+                              item.itemReferenceImageLabels[ii].isNotEmpty)
+                            pw.Padding(
+                              padding: const pw.EdgeInsets.only(bottom: 2),
+                              child: pw.Text(
+                                '<${item.itemReferenceImageLabels[ii]}>',
+                                style: pw.TextStyle(
+                                  font: fontData,
+                                  fontSize: 8,
+                                  fontWeight: pw.FontWeight.bold,
+                                  color: PdfColors.grey700,
+                                ),
+                              ),
+                            ),
+                          pw.Container(
+                            width: 160,
+                            height: 160,
+                            decoration: pw.BoxDecoration(
+                              border: pw.Border.all(color: PdfColors.grey400),
+                            ),
+                            child: pw.Image(
+                              pw.MemoryImage(itemImgs[ii]),
+                              fit: pw.BoxFit.contain,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              );
+            }
+          }
           // 행별 NG 사유 (한 화면에 NG 행이 여러 개일 수 있으므로 각 행마다 표시)
           for (final r in item.tableRows) {
             if (!r.hasNg) continue;
@@ -1855,8 +1919,10 @@ class DocumentExportService {
   }) async {
     final referenceImageUrls = <String>{
       for (final item in session.items)
-        if (itemTypeFromStr(item.typeStr) == InspectionItemType.dataTable)
+        if (itemTypeFromStr(item.typeStr) == InspectionItemType.dataTable) ...[
           for (final row in item.tableRows) ...row.referenceImageUrls,
+          ...item.referenceImageUrls,
+        ],
       for (final item in session.items)
         if (itemTypeFromStr(item.typeStr) == InspectionItemType.measurement)
           for (final tab in item.measurementTabs)

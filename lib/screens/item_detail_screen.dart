@@ -1382,6 +1382,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ),
                 ),
                 ..._referenceImageBlocks(),
+                ..._itemReferenceImageBlock(),
                 for (final row in ngRows)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
@@ -1911,6 +1912,83 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 그래프 입력 버튼이 있는 행(graphInput)이나 fullWidthImage 행, 또는 한
   // 행에 이미지가 여러 장인 행은 페어링 대상에서 제외하고 기존처럼 단독으로
   // 세로 배치한다.
+  // 항목(섹션) 전체 하단에 표시되는 고정 참고 사진. 원본 문서에서는 표
+  // (Check Point)와 무관하게 표 아래에 "사진 참조)" 텍스트 헤딩과 사진
+  // 그리드가 별도로 배치되어 있다(예: 1.1 Sticker 부착 확인). 과거에는
+  // 이를 표현하기 위해 "사진 참조"라는 이름의 더미 행(판정 없음)을 표에
+  // 끼워 넣었으나, 사용자 지적대로 표에는 실제 Check Point 행만 있어야
+  // 하므로 행과 무관한 item.referenceImageUrls로 전환해 여기서 표
+  // 바로 아래에 원본과 동일한 형태로 표시한다.
+  List<Widget> _itemReferenceImageBlock() {
+    if (item.referenceImageUrls.isEmpty) return [];
+    const spacing = 10.0;
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '사진 참조) (원본 문서, 눌러서 확대)',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 8),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                int columns;
+                if (width >= 760) {
+                  columns = 4;
+                } else if (width >= 520) {
+                  columns = 3;
+                } else {
+                  columns = 2;
+                }
+                final tileWidth =
+                    (width - spacing * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: spacing,
+                  runSpacing: spacing,
+                  children: [
+                    for (var i = 0; i < item.referenceImageUrls.length; i++)
+                      SizedBox(
+                        width: tileWidth,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (i < item.itemReferenceImageLabels.length &&
+                                item.itemReferenceImageLabels[i].isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Text(
+                                  '<${item.itemReferenceImageLabels[i]}>',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            referenceImageFull(
+                              item.referenceImageUrls[i],
+                              maxHeight: 150 * item.referenceImageScale,
+                              maxWidth: tileWidth,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
   List<Widget> _referenceImageBlocks() {
     final rows = item.tableRows
         .where(

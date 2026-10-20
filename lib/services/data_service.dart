@@ -181,7 +181,21 @@ class DataService extends ChangeNotifier {
     // v26: 1.3 Cover류 부착/1.4 외관 도색/1.5 표시 Label 부착도 1.1/1.2/1.6과
     // 동일하게 photos(촬영 슬롯) → referenceImageUrls(고정 참고사진, 원본
     // 문서 8~11페이지에서 정밀 크롭) 전환. displayOnly=true로 OK/NG 버튼 없음.
-    const seedVersion = 26;
+    // v27: [정정, 중요] v25의 displayOnly 접근 자체가 설계 오류였음을
+    // 사용자가 명확히 정정: "사진 참조 행 자체가 있으면 안 된다"(버튼만
+    // 숨기는 게 아니라 행을 완전히 제거해야 함). 원본 문서를 재확인한 결과
+    // "사진 참조)"는 표의 행이 아니라 표(Check Point) 아래에 별도로 배치된
+    // 텍스트 헤딩 + 사진 그리드였다. 1.1~1.6 템플릿에서 "사진 참조" 더미
+    // 행(TableRowTemplate)을 완전히 삭제하고, 해당 사진들을
+    // InspectionItemTemplate.referenceImageUrls(항목/섹션 레벨, 신규 필드)로
+    // 이전했다. 화면에서는 표 바로 아래에 "사진 참조)" 텍스트와 함께 사진
+    // 그리드로 표시되며(_itemReferenceImageBlock), PDF/Word 출력도 동일하게
+    // 반영했다. seedVersion을 올려 _templatesBox를 재시딩하고,
+    // _removeLegacyPhotoReferenceRows()로 기존 세션에 남은 "사진 참조" 더미
+    // 행도 제거한다(2.11 Maglev의 Stator Align/SCB Check, 2.19 Mux Power의
+    // Power Control Boards Information 행은 사용자가 지적한 "사진 참조"라는
+    // 이름이 아니며 원본 대조 검증이 안 된 상태라 이번 정정 대상에서 제외).
+    const seedVersion = 27;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -252,6 +266,7 @@ class DataService extends ChangeNotifier {
     _resyncItemTextFromTemplates();
     _resyncItemPhotoSlots();
     _cleanupStaleEsdItems();
+    _removeLegacyPhotoReferenceRows();
     _resyncMaglevReferenceRows();
     _resyncDisplayOnlyRows();
     _resyncGasFlowRows();
@@ -328,12 +343,6 @@ class DataService extends ChangeNotifier {
   // v24: 1.6 Cable 고정상태 확인도 동일한 전환(원본 문서 12페이지 4장)을
   // 적용해 이 목록에 추가했다.
   static const List<String> _kMaglevReferenceRowTemplateIds = [
-    'rtp_1_1_sticker',
-    'rtp_1_2_imark',
-    'rtp_1_3_cover',
-    'rtp_1_4_paint',
-    'rtp_1_5_label',
-    'rtp_1_6_cable',
     'rtp_2_11_maglev',
     'rtp_2_11a_maglev_gain_check',
     'rtp_2_11b_maglev_motor_gain',
@@ -414,6 +423,43 @@ class DataService extends ChangeNotifier {
         }
         item.tableRows = rebuilt;
         _sessionsBox.put(session.id, session.toJson());
+      }
+    }
+  }
+
+  /// [버그 수정, 정정] "사진 참조" 행 자체를 표에서 완전히 제거해야 한다는
+  /// 사용자 정정에 따라, 1.1~1.6(rtp_1_1_sticker~rtp_1_6_cable)의 템플릿은
+  /// 더 이상 "사진 참조"라는 이름의 더미 행을 갖지 않고 item.referenceImageUrls
+  /// (항목 레벨)로 전환되었다. 그러나 이미 세션이 생성되어 저장된 기존
+  /// 사용자 데이터에는 과거 세션 생성 시점에 스냅샷으로 복사된 "사진 참조"
+  /// 더미 행(TableRowResult, displayOnly=true)이 여전히 tableRows 배열에
+  /// 남아있을 수 있다. 이 더미 행들을 라벨로 식별해 제거하고, 그 사진들은
+  /// 최신 템플릿의 item.referenceImageUrls로 이미 동기화된다
+  /// (_resyncItemTextFromTemplates에서 처리).
+  // 2.11 Maglev(Stator Align/SCB Check)/2.19 Mux Power(Power Control Boards
+  // Information)는 "사진 참조"라는 이름이 아니고 이번 정정의 검증 대상이
+  // 아니므로 제외(targetTemplateIds로 1.1~1.6만 범위를 한정).
+  static const Set<String> _kLegacyPhotoReferenceRowLabels = {'사진 참조'};
+
+  void _removeLegacyPhotoReferenceRows() {
+    const targetTemplateIds = {
+      'rtp_1_1_sticker',
+      'rtp_1_2_imark',
+      'rtp_1_3_cover',
+      'rtp_1_4_paint',
+      'rtp_1_5_label',
+      'rtp_1_6_cable',
+    };
+    for (final session in sessions) {
+      for (final item in session.items) {
+        if (!targetTemplateIds.contains(item.templateId)) continue;
+        final before = item.tableRows.length;
+        item.tableRows = item.tableRows
+            .where((r) => !_kLegacyPhotoReferenceRowLabels.contains(r.label))
+            .toList();
+        if (item.tableRows.length != before) {
+          _sessionsBox.put(session.id, session.toJson());
+        }
       }
     }
   }
@@ -817,6 +863,16 @@ class DataService extends ChangeNotifier {
           item.referenceImageScale = t.referenceImageScale;
           changed = true;
         }
+        if (item.referenceImageUrls.join(',') !=
+            t.referenceImageUrls.join(',')) {
+          item.referenceImageUrls = t.referenceImageUrls;
+          changed = true;
+        }
+        if (item.itemReferenceImageLabels.join(',') !=
+            t.itemReferenceImageLabels.join(',')) {
+          item.itemReferenceImageLabels = t.itemReferenceImageLabels;
+          changed = true;
+        }
         // 요청(Footnote 재배치): 2.13 Pyrometer Setting Check처럼 통합
         // item.footnote를 각 참고사진 행의 imageNote로 분리한 경우, 행
         // 개수는 그대로이므로 _resyncRowsByLabel(누락된 행 복원용)은
@@ -1044,6 +1100,8 @@ class DataService extends ChangeNotifier {
                 )
                 .toList(),
             tableColumns: t.tableColumns,
+            referenceImageUrls: t.referenceImageUrls,
+            itemReferenceImageLabels: t.itemReferenceImageLabels,
             specColumnHeader: t.specColumnHeader,
             hideSpecColumn: t.hideSpecColumn,
             checkPointColumnHeader: t.checkPointColumnHeader,

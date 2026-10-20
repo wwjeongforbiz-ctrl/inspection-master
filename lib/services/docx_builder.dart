@@ -967,6 +967,55 @@ class DocxBuilder {
             buf.write('</w:tr></w:tbl><w:p/>');
           }
         }
+        // 항목(섹션) 전체 하단 고정 참고 사진(item.referenceImageUrls). 표의
+        // 특정 행에 속하지 않고 원본 문서의 "사진 참조)" 텍스트 헤딩과
+        // 동일하게 표 바로 아래에 한 번만 표시한다.
+        {
+          final itemImgs = item.referenceImageUrls
+              .map((u) => referenceImages[u])
+              .whereType<Uint8List>()
+              .toList();
+          if (itemImgs.isNotEmpty) {
+            buf.write(_para('사진 참조) (원본 문서)', size: 18, color: '666666'));
+            const perRow = 3;
+            buf.write(
+              '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+              '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
+              '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr>',
+            );
+            for (var gi = 0; gi < itemImgs.length; gi += perRow) {
+              final chunk = itemImgs.sublist(
+                gi,
+                (gi + perRow > itemImgs.length) ? itemImgs.length : gi + perRow,
+              );
+              final cellPct = (5000 / chunk.length).round();
+              buf.write('<w:tr>');
+              for (var ci = 0; ci < chunk.length; ci++) {
+                final bytes = chunk[ci];
+                final labelIdx = gi + ci;
+                final caption = labelIdx < item.itemReferenceImageLabels.length
+                    ? item.itemReferenceImageLabels[labelIdx]
+                    : '';
+                final imgRef = _registerImageBytes(images, bytes);
+                buf.write(
+                  '<w:tc><w:tcPr><w:tcW w:w="$cellPct" w:type="pct"/></w:tcPr>',
+                );
+                if (caption.isNotEmpty) {
+                  buf.write(
+                    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>'
+                    '<w:r><w:rPr><w:b/><w:sz w:val="16"/></w:rPr>'
+                    '<w:t>&lt;$caption&gt;</w:t></w:r></w:p>',
+                  );
+                }
+                buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
+                buf.write(_drawingXml(imgRef, 200, 200));
+                buf.write('</w:p></w:tc>');
+              }
+              buf.write('</w:tr>');
+            }
+            buf.write('</w:tbl><w:p/>');
+          }
+        }
         for (final r in item.tableRows) {
           if (!r.hasNg) continue;
           if (r.ngCauses.isEmpty && r.ngDetail.isEmpty) continue;

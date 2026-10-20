@@ -247,6 +247,12 @@ class InspectionItemTemplate {
   final List<MeasurementTabTemplate> measurementTabs; // measurement용
   final List<String> photoSlotLabels; // photoLog / simpleOkNg 참고 사진 라벨
   final List<String> referenceImageUrls; // 참고(모범) 사진 URL
+  // referenceImageUrls와 1:1 대응되는 사진별 개별 캡션(예: "EFEM Front").
+  // 원본 문서에서 표(Check Point) 하단에 "사진 참조)" 텍스트와 함께
+  // 배치된 참고 사진들(표의 행이 아님)을 항목(섹션) 레벨에서 그대로
+  // 재현하기 위한 필드. 행(TableRowTemplate)별 referenceImageUrls와 달리
+  // 특정 Check Point 행에 속하지 않고 항목 전체 하단에 한 번만 표시된다.
+  final List<String> itemReferenceImageLabels;
   final List<String> tableColumns; // dataTable용 컬럼명 (예: [PM1, PM2, PM3])
   final List<TableRowTemplate> tableRows; // dataTable용 행 정의
   final String specColumnHeader; // dataTable "Spec" 열 제목 커스터마이징 (예: "Pyro. No")
@@ -279,6 +285,7 @@ class InspectionItemTemplate {
     this.measurementTabs = const [],
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
+    this.itemReferenceImageLabels = const [],
     this.tableColumns = const [],
     this.tableRows = const [],
     this.specColumnHeader = 'Spec',
@@ -303,6 +310,7 @@ class InspectionItemTemplate {
     'measurementTabs': measurementTabs.map((e) => e.toJson()).toList(),
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
+    'itemReferenceImageLabels': itemReferenceImageLabels,
     'tableColumns': tableColumns,
     'tableRows': tableRows.map((e) => e.toJson()).toList(),
     'specColumnHeader': specColumnHeader,
@@ -349,6 +357,11 @@ class InspectionItemTemplate {
         [],
     referenceImageUrls:
         (j['referenceImageUrls'] as List?)?.map((e) => e.toString()).toList() ??
+        [],
+    itemReferenceImageLabels:
+        (j['itemReferenceImageLabels'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
         [],
     tableColumns:
         (j['tableColumns'] as List?)?.map((e) => e.toString()).toList() ?? [],
