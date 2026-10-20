@@ -164,7 +164,13 @@ class DataService extends ChangeNotifier {
     // _siteGroupMap/_groupDisplayNames 변경에 맞춰 _groupsBox/_unitsBox도
     // 재시딩해야 예전 grp_rpna_1ch/grp_rpna_2ch/grp_rth2_1ch/grp_sp/grp_dgs
     // id가 남지 않는다.
-    const seedVersion = 22;
+    // v23: [요청 반영] "1.1 Sticker 부착 확인"/"1.2 I-Mark 확인" 항목 하단
+    // 사진이 작업자가 매번 촬영해야 하는 슬롯(photos)으로 돼 있었는데,
+    // 실제로는 "사진찍는게 아니라 참고 사진이 필요한 것"이라는 요청에 따라
+    // 원본 검수 문서에서 크롭한 고정 참고 이미지(referenceImageUrls)로
+    // 전환했다. seedVersion을 올려 _templatesBox를 재시딩해야 새 "사진
+    // 참조" 행이 반영된다(_resyncMaglevReferenceRows가 기존 세션도 보정).
+    const seedVersion = 23;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -302,7 +308,14 @@ class DataService extends ChangeNotifier {
   /// tableRows는 자동으로 늘어나지 않으므로, 여기서 최신 템플릿 rows를
   /// 기준으로 기존 세션에 누락된 참고사진 행을 복원한다(_resyncGasFlowRows
   /// 와 동일한 라벨 매칭 방식으로 이미 입력된 값은 보존).
+  // v23: 1.1 Sticker 부착 확인/1.2 I-Mark 확인도 동일한 문제(photos 촬영
+  // 슬롯 → referenceImageUrls 고정 참고사진 "사진 참조" 행 추가)가 있어
+  // 이 목록에 추가했다. 사용자가 "사진찍는게 아니라 참고 사진이 필요한
+  // 것"이라고 명확히 요청하여, 원본 검수 문서(5/6/7/8페이지)에서 정밀
+  // 크롭한 원본 사진을 고정 참고 이미지로 표시한다.
   static const List<String> _kMaglevReferenceRowTemplateIds = [
+    'rtp_1_1_sticker',
+    'rtp_1_2_imark',
     'rtp_2_11_maglev',
     'rtp_2_11a_maglev_gain_check',
     'rtp_2_11b_maglev_motor_gain',
