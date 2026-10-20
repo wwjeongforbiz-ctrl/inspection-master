@@ -178,7 +178,10 @@ class DataService extends ChangeNotifier {
     // Boards Information" 등 참고사진 전용 행에 불필요한 OK/NG 판정 버튼이
     // 표시되던 문제를 수정(displayOnly 플래그 추가). _resyncDisplayOnlyRows가
     // 기존 세션도 보정한다.
-    const seedVersion = 25;
+    // v26: 1.3 Cover류 부착/1.4 외관 도색/1.5 표시 Label 부착도 1.1/1.2/1.6과
+    // 동일하게 photos(촬영 슬롯) → referenceImageUrls(고정 참고사진, 원본
+    // 문서 8~11페이지에서 정밀 크롭) 전환. displayOnly=true로 OK/NG 버튼 없음.
+    const seedVersion = 26;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -327,6 +330,9 @@ class DataService extends ChangeNotifier {
   static const List<String> _kMaglevReferenceRowTemplateIds = [
     'rtp_1_1_sticker',
     'rtp_1_2_imark',
+    'rtp_1_3_cover',
+    'rtp_1_4_paint',
+    'rtp_1_5_label',
     'rtp_1_6_cable',
     'rtp_2_11_maglev',
     'rtp_2_11a_maglev_gain_check',
