@@ -127,6 +127,9 @@ class TableRowResult {
   List<String> ngCauses;
   String ngDetail;
   List<String> ngPhotos;
+  // NG 개선 완료일 (고객 보고용 문서 맨 뒤 "NG 이력 요약" 표에 표시).
+  // null이면 "미개선"으로 간주한다.
+  DateTime? ngResolvedDate;
   // 행 전용 사진 슬롯 (예: He Leak Check의 PM별 Pre/Post 사진)
   List<PhotoSlotResult> photoSlots;
   List<String> photoSlotLabels; // 템플릿에서 복사된 슬롯 라벨 목록
@@ -160,6 +163,7 @@ class TableRowResult {
     this.ngCauses = const [],
     this.ngDetail = '',
     this.ngPhotos = const [],
+    this.ngResolvedDate,
     this.photoSlots = const [],
     this.photoSlotLabels = const [],
     this.referenceImageUrls = const [],
@@ -233,6 +237,7 @@ class TableRowResult {
     'ngCauses': ngCauses,
     'ngDetail': ngDetail,
     'ngPhotos': ngPhotos,
+    'ngResolvedDate': ngResolvedDate?.toIso8601String(),
     'photoSlots': photoSlots.map((e) => e.toJson()).toList(),
     'photoSlotLabels': photoSlotLabels,
     'referenceImageUrls': referenceImageUrls,
@@ -276,6 +281,9 @@ class TableRowResult {
     ngCauses: (j['ngCauses'] as List?)?.map((e) => e.toString()).toList() ?? [],
     ngDetail: j['ngDetail'] as String? ?? '',
     ngPhotos: (j['ngPhotos'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    ngResolvedDate: j['ngResolvedDate'] == null
+        ? null
+        : DateTime.tryParse(j['ngResolvedDate'] as String),
     photoSlots:
         (j['photoSlots'] as List?)
             ?.map(
@@ -384,6 +392,9 @@ class InspectionItemResult {
   List<String> ngCauses; // 다중 선택 사유 (체크박스)
   String ngDetail; // 상세 사유 / 조치 내용
   List<String> ngPhotos; // NG 근거 사진 (복수, base64)
+  // NG 개선 완료일 (고객 보고용 문서 맨 뒤 "NG 이력 요약" 표에 표시).
+  // null이면 "미개선"으로 간주한다.
+  DateTime? ngResolvedDate;
   List<PhotoSlotResult> photoSlots; // 라벨별 사진 슬롯
   List<ChecklistRowResult> checklistRows;
   List<MeasurementTabResult> measurementTabs;
@@ -419,6 +430,7 @@ class InspectionItemResult {
     this.ngCauses = const [],
     this.ngDetail = '',
     this.ngPhotos = const [],
+    this.ngResolvedDate,
     this.photoSlots = const [],
     this.checklistRows = const [],
     this.measurementTabs = const [],
@@ -448,6 +460,7 @@ class InspectionItemResult {
     'ngCauses': ngCauses,
     'ngDetail': ngDetail,
     'ngPhotos': ngPhotos,
+    'ngResolvedDate': ngResolvedDate?.toIso8601String(),
     'photoSlots': photoSlots.map((e) => e.toJson()).toList(),
     'checklistRows': checklistRows.map((e) => e.toJson()).toList(),
     'measurementTabs': measurementTabs.map((e) => e.toJson()).toList(),
@@ -481,6 +494,9 @@ class InspectionItemResult {
     ngCauses: (j['ngCauses'] as List?)?.map((e) => e.toString()).toList() ?? [],
     ngDetail: j['ngDetail'] as String? ?? '',
     ngPhotos: (j['ngPhotos'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    ngResolvedDate: j['ngResolvedDate'] == null
+        ? null
+        : DateTime.tryParse(j['ngResolvedDate'] as String),
     photoSlots:
         (j['photoSlots'] as List?)
             ?.map(

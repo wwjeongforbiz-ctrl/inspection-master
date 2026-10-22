@@ -104,6 +104,15 @@ class DocxBuilder {
       bodyXml.write(_itemSection(item, images, referenceImages));
     }
 
+    // 요청: 문서 맨 마지막 장(서명 페이지 바로 앞)에 NG 이력 요약 표를
+    // 추가한다(PDF 쪽과 동일). NG 이력이 하나도 없으면 빈 문자열이 반환되어
+    // 페이지 자체가 추가되지 않는다.
+    final ngHistoryXml = _ngHistorySection(session);
+    if (ngHistoryXml.isNotEmpty) {
+      bodyXml.write(_pageBreak());
+      bodyXml.write(ngHistoryXml);
+    }
+
     // 요청 #3: 원본 문서(orig_lastpage-62.png) 마지막 페이지 "Acceptance of
     // the Test" 서명 확인 페이지를 본문 마지막에 추가한다. PDF 쪽
     // (document_export_service.dart의 acceptanceField 등)과 동일한 구성
@@ -582,6 +591,75 @@ class DocxBuilder {
         '${_tcell(item.completed ? s.inspectorName : "-", widthPct: 500)}</w:tr>',
       );
     }
+    buf.write('</w:tbl><w:p/>');
+    return buf.toString();
+  }
+
+  // ============================= NG 이력 요약 (사내 전용, 문서 맨 마지막 장) =============================
+  // 요청: 고객에게 전달되는 문서 본문은 모두 OK로 마무리되어야 하므로(검수
+  // 완료 시 NG였던 항목도 개선 후 재검사를 거쳐 최종적으로는 OK로 바뀌어
+  // 나간다는 현업 관행), 본문 각 항목에는 NG 당시의 판정을 그대로 남겨두되,
+  // "NG가 있었다는 이력"과 "언제 개선되었는지"는 본문에 섞지 않고 문서 맨
+  // 마지막 장에 별도 표로 모아 정리한다(PDF 쪽과 동일한 구성).
+  /// NG 이력이 하나도 없으면 빈 문자열을 반환해, 호출 측에서 페이지 자체를
+  /// 건너뛸 수 있게 한다.
+  static String _ngHistorySection(InspectionSession s) {
+    final dateOnlyFmt = DateFormat('yyyy-MM-dd');
+    final rows = StringBuffer();
+
+    String row(String category, String checkPoint, List<String> causes, String detail, DateTime? resolvedDate) {
+      final causeText = causes.isNotEmpty ? causes.join(', ') : '-';
+      final detailText = detail.isNotEmpty ? detail : '-';
+      final resolvedText = resolvedDate != null ? dateOnlyFmt.format(resolvedDate) : '미개선';
+      final resolvedColor = resolvedDate != null ? '28A745' : 'DC3545';
+      return '<w:tr>${_tcell(category, widthPct: 900, align: "left")}'
+          '${_tcell(checkPoint, widthPct: 1600, align: "left")}'
+          '${_tcell(causeText, widthPct: 1200, color: "DC3545", align: "left")}'
+          '${_tcell(detailText, widthPct: 1700, align: "left")}'
+          '${_tcell(resolvedText, widthPct: 900, color: resolvedColor)}</w:tr>';
+    }
+
+    for (final item in s.items) {
+      final partLabel = partLabelForTemplateId(item.templateId);
+      final cat = itemCategoryForTemplateId(item.templateId);
+      final categoryText = partLabel == null
+          ? itemCategoryLabel(cat)
+          : '$partLabel ${itemCategoryLabel(cat)}';
+      if (item.ngCauses.isNotEmpty || item.ngDetail.isNotEmpty) {
+        rows.write(row(categoryText, item.title, item.ngCauses, item.ngDetail, item.ngResolvedDate));
+      }
+      for (final r in item.tableRows) {
+        if (!r.hasNg) continue;
+        if (r.ngCauses.isEmpty && r.ngDetail.isEmpty) continue;
+        rows.write(row(categoryText, '${item.title} - ${r.label}', r.ngCauses, r.ngDetail, r.ngResolvedDate));
+      }
+    }
+
+    if (rows.isEmpty) return '';
+
+    final buf = StringBuffer();
+    buf.write(
+      '<w:p><w:pPr><w:spacing w:after="80"/></w:pPr>${_run("NG 이력 요약 (사내 관리용)", bold: true, size: 26, color: "1B365D")}</w:p>',
+    );
+    buf.write(
+      '<w:p><w:pPr><w:spacing w:after="160"/></w:pPr>'
+      '${_run("검사 중 NG로 판정되었던 항목의 사유/조치내용/개선완료일을 기록합니다. 본문의 최종 판정 결과와 무관하게, 검사 과정에서 발생했던 전체 NG 이력을 보존합니다.", size: 16, color: "666666")}</w:p>',
+    );
+    buf.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
+      '<w:top w:val="single" w:sz="4" w:color="CCCCCC"/><w:left w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:bottom w:val="single" w:sz="4" w:color="CCCCCC"/><w:right w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '<w:insideH w:val="single" w:sz="4" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:color="CCCCCC"/>'
+      '</w:tblBorders></w:tblPr>',
+    );
+    buf.write(
+      '<w:tr>${_tcell("구분", header: true, widthPct: 900)}'
+      '${_tcell("Check Point", header: true, widthPct: 1600)}'
+      '${_tcell("NG 사유", header: true, widthPct: 1200)}'
+      '${_tcell("상세 내용", header: true, widthPct: 1700)}'
+      '${_tcell("개선 완료일", header: true, widthPct: 900)}</w:tr>',
+    );
+    buf.write(rows.toString());
     buf.write('</w:tbl><w:p/>');
     return buf.toString();
   }

@@ -1700,6 +1700,106 @@ class DocumentExportService {
       ),
     );
 
+    // ===================== NG 이력 요약 (사내 전용, 문서 맨 마지막 장) =====================
+    // 요청: 고객에게 전달되는 문서 본문은 모두 OK로 마무리되어야 하므로
+    // (검수 완료 시 NG였던 항목도 개선 후 재검사를 거쳐 최종적으로는 OK로
+    // 바뀌어 나간다는 현업 관행), 본문 각 항목에는 NG 당시의 판정을 그대로
+    // 남겨두되, "NG가 있었다는 이력"과 "언제 개선되었는지"는 본문에 섞지
+    // 않고 문서 맨 마지막 장에 별도 표로 모아 정리한다. 이렇게 하면 고객은
+    // 본문만 보고, 사내 담당자는 마지막 장에서 전체 NG 이력(사유/상세/
+    // 개선일자)을 한눈에 확인할 수 있다.
+    final dateOnlyFmt = DateFormat('yyyy-MM-dd');
+    final ngHistoryRows = <pw.TableRow>[];
+    for (final item in session.items) {
+      final partLabel = partLabelForTemplateId(item.templateId);
+      final cat = itemCategoryForTemplateId(item.templateId);
+      final categoryText = partLabel == null
+          ? itemCategoryLabel(cat)
+          : '$partLabel ${itemCategoryLabel(cat)}';
+      void addRow(String checkPoint, List<String> causes, String detail, DateTime? resolvedDate) {
+        if (causes.isEmpty && detail.isEmpty) return;
+        ngHistoryRows.add(
+          pw.TableRow(
+            children: [
+              _cell(categoryText, fontData, align: pw.TextAlign.left),
+              _cell(checkPoint, fontData, align: pw.TextAlign.left),
+              _cell(
+                causes.isNotEmpty ? causes.join(', ') : '-',
+                fontData,
+                align: pw.TextAlign.left,
+                color: ngColor,
+              ),
+              _cell(detail.isNotEmpty ? detail : '-', fontData, align: pw.TextAlign.left),
+              _cell(
+                resolvedDate != null ? dateOnlyFmt.format(resolvedDate) : '미개선',
+                fontData,
+                color: resolvedDate != null ? okColor : ngColor,
+              ),
+            ],
+          ),
+        );
+      }
+
+      // simpleOkNg / checklistTable 등 항목 단위 NG
+      addRow(item.title, item.ngCauses, item.ngDetail, item.ngResolvedDate);
+      // dataTable 행 단위 NG (행별로 각각 기록)
+      for (final r in item.tableRows) {
+        if (!r.hasNg) continue;
+        addRow('${item.title} - ${r.label}', r.ngCauses, r.ngDetail, r.ngResolvedDate);
+      }
+    }
+
+    if (ngHistoryRows.isNotEmpty) {
+      doc.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.fromLTRB(28, 20, 28, 24),
+          header: (context) => pw.Column(
+            children: [originHeaderBlock(context), pw.SizedBox(height: 8)],
+          ),
+          footer: (context) =>
+              originFooterBlock(footerModel: 'KORONA™ RTP-12LPRR'),
+          build: (context) => [
+            pw.Text(
+              'NG 이력 요약 (사내 관리용)',
+              style: pw.TextStyle(font: fontBold, fontSize: 14, color: primaryColor),
+            ),
+            pw.SizedBox(height: 4),
+            pw.Text(
+              '검사 중 NG로 판정되었던 항목의 사유/조치내용/개선완료일을 기록합니다. '
+              '본문의 최종 판정 결과와 무관하게, 검사 과정에서 발생했던 전체 NG 이력을 보존합니다.',
+              style: pw.TextStyle(font: fontData, fontSize: 8.5, color: PdfColors.grey700),
+            ),
+            pw.SizedBox(height: 10),
+            pw.Table(
+              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
+              columnWidths: const {
+                0: pw.FlexColumnWidth(1.3),
+                1: pw.FlexColumnWidth(2.4),
+                2: pw.FlexColumnWidth(1.8),
+                3: pw.FlexColumnWidth(2.6),
+                4: pw.FlexColumnWidth(1.3),
+              },
+              children: [
+                pw.TableRow(
+                  decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                  children: [
+                    _cell('구분', fontBold, isHeader: true),
+                    _cell('Check Point', fontBold, isHeader: true),
+                    _cell('NG 사유', fontBold, isHeader: true),
+                    _cell('상세 내용', fontBold, isHeader: true),
+                    _cell('개선 완료일', fontBold, isHeader: true),
+                  ],
+                ),
+                ...ngHistoryRows,
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     // ===================== Acceptance of the Test (최종 서명 페이지) =====================
     // 요청 #3: 원본 문서(orig_lastpage-62.png)의 마지막 페이지를 그대로
     // 재현한다. 표지/본문과 동일한 3행 머리글 및 바닥글을 사용하고, 중앙에

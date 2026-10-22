@@ -600,6 +600,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             onEditingComplete: _save,
           ),
           const SizedBox(height: 12),
+          _ngResolvedDatePicker(
+            value: item.ngResolvedDate,
+            onChanged: (d) {
+              setState(() => item.ngResolvedDate = d);
+              _save();
+            },
+          ),
+          const SizedBox(height: 12),
           const Text(
             '사진 첨부 (필수)',
             style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
@@ -614,6 +622,71 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// NG 개선 완료일 선택 위젯. 고객 보고용 문서 맨 마지막 페이지의
+  /// "NG 이력 요약" 표에 표시되는 값을 입력받는다 (요청: 개선하면 개선
+  /// 날짜가 나오도록). 미선택 시 null(=미개선)로 취급된다.
+  Widget _ngResolvedDatePicker({
+    required DateTime? value,
+    required ValueChanged<DateTime?> onChanged,
+  }) {
+    final text = value == null
+        ? '미개선 (개선 완료 시 날짜 선택)'
+        : '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')} 개선 완료';
+    return Row(
+      children: [
+        const Icon(Icons.event_available, size: 16, color: AppColors.ng),
+        const SizedBox(width: 6),
+        const Text(
+          '개선 완료일',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: GestureDetector(
+            onTap: () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: value ?? DateTime.now(),
+                firstDate: DateTime(2020),
+                lastDate: DateTime(2100),
+              );
+              if (picked != null) onChanged(picked);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: value == null ? Colors.white : AppColors.ok.withValues(alpha: 0.08),
+                border: Border.all(
+                  color: value == null ? AppColors.cardBorder : AppColors.ok,
+                ),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: value == null ? AppColors.pendingText : AppColors.ok,
+                      ),
+                    ),
+                  ),
+                  if (value != null)
+                    GestureDetector(
+                      onTap: () => onChanged(null),
+                      child: const Icon(Icons.close, size: 16, color: AppColors.pendingText),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -2566,6 +2639,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ),
             onChanged: (v) => row.ngDetail = v,
             onEditingComplete: _save,
+          ),
+          const SizedBox(height: 8),
+          _ngResolvedDatePicker(
+            value: row.ngResolvedDate,
+            onChanged: (d) {
+              setState(() => row.ngResolvedDate = d);
+              _save();
+            },
           ),
           const SizedBox(height: 8),
           _ngPhotoListWrap(
