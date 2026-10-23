@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -722,8 +720,6 @@ class _DesktopHomeBody extends StatelessWidget {
                     const SizedBox(height: 20),
                     _quickActionRow(context),
                     const SizedBox(height: 24),
-                    _defectRateCard(context),
-                    const SizedBox(height: 24),
                     _mainGrid(context),
                   ],
                 ),
@@ -862,123 +858,6 @@ class _DesktopHomeBody extends StatelessWidget {
               .toList(),
         );
       },
-    );
-  }
-
-  // [요청 반영] 불량률 통계는 "고객에게 전달되는 검사 문서"에는 절대 노출하지
-  // 않고(검수 완료 시 결국 OK로 정리해서 내보내므로), 사내에서만 확인하는
-  // 태블릿/모니터 대시보드(이 데스크톱 레이아웃)에서만 추이를 볼 수 있게 한다.
-  // 모바일 레이아웃(_MobileHomeBody)에는 추가하지 않는다.
-  Widget _defectRateCard(BuildContext context) {
-    final completed = data.sessions.where((s) => s.isCompleted).toList();
-    const maxPoints = 7;
-    // sessions는 최신순 정렬 -> 최근 N건을 뽑아 시간순(과거→최근)으로 뒤집는다.
-    final recent = completed.take(maxPoints).toList().reversed.toList();
-    final rates = recent
-        .map((s) => s.doneCount == 0 ? 0.0 : (s.ngCount / s.doneCount) * 100)
-        .toList();
-    final avgRate = rates.isEmpty
-        ? 0.0
-        : rates.reduce((a, b) => a + b) / rates.length;
-    final lastRate = rates.isEmpty ? 0.0 : rates.last;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: _cardTitle(
-                    Icons.show_chart,
-                    '불량률 추이 (최근 ${recent.length}건)',
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentSoft.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    '사내 전용 · 고객 문서 미노출',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (recent.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: Text(
-                    '완료된 검사 이력이 없습니다.',
-                    style: TextStyle(color: Colors.grey.shade600),
-                  ),
-                ),
-              )
-            else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: SizedBox(
-                      height: 110,
-                      child: CustomPaint(
-                        painter: _DefectTrendPainter(rates: rates),
-                        size: Size.infinite,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 24),
-                  SizedBox(
-                    width: 150,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '최근 불량률',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${lastRate.toStringAsFixed(1)}%',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            color: lastRate > 0 ? AppColors.ng : AppColors.ok,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          '평균 ${avgRate.toStringAsFixed(1)}%',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1339,101 +1218,6 @@ class _DesktopHomeBody extends StatelessWidget {
       style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: Colors.black54),
     ),
   );
-}
-
-/// 불량률(%) 추이를 그리는 가벼운 라인 차트.
-/// 외부 차트 패키지(fl_chart 등) 의존성 없이 CustomPainter로 직접 그려
-/// 신규 의존성 추가 없이 최소 코드로 구현한다.
-class _DefectTrendPainter extends CustomPainter {
-  final List<double> rates;
-  _DefectTrendPainter({required this.rates});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (rates.isEmpty) return;
-    final maxVal = rates.reduce((a, b) => a > b ? a : b);
-    final topBound = maxVal <= 0 ? 10.0 : maxVal * 1.25;
-    const leftPad = 4.0;
-    const rightPad = 4.0;
-    const topPad = 6.0;
-    const bottomPad = 18.0;
-    final chartW = size.width - leftPad - rightPad;
-    final chartH = size.height - topPad - bottomPad;
-
-    double xAt(int i) => rates.length == 1
-        ? leftPad + chartW / 2
-        : leftPad + chartW * (i / (rates.length - 1));
-    double yAt(double v) => topPad + chartH * (1 - (v / topBound).clamp(0.0, 1.0));
-
-    // 기준선(0%)
-    final axisPaint = Paint()
-      ..color = Colors.grey.shade300
-      ..strokeWidth = 1;
-    final baseY = yAt(0);
-    canvas.drawLine(Offset(leftPad, baseY), Offset(size.width - rightPad, baseY), axisPaint);
-
-    final points = [for (var i = 0; i < rates.length; i++) Offset(xAt(i), yAt(rates[i]))];
-
-    // 영역 채우기 (그라디언트 느낌의 반투명 fill)
-    if (points.length > 1) {
-      final fillPath = Path()..moveTo(points.first.dx, baseY);
-      for (final p in points) {
-        fillPath.lineTo(p.dx, p.dy);
-      }
-      fillPath.lineTo(points.last.dx, baseY);
-      fillPath.close();
-      final fillPaint = Paint()..color = AppColors.ng.withValues(alpha: 0.08);
-      canvas.drawPath(fillPath, fillPaint);
-    }
-
-    // 추이 라인
-    final linePaint = Paint()
-      ..color = AppColors.ng.withValues(alpha: 0.85)
-      ..strokeWidth = 2.4
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-    if (points.length > 1) {
-      final linePath = Path()..moveTo(points.first.dx, points.first.dy);
-      for (final p in points.skip(1)) {
-        linePath.lineTo(p.dx, p.dy);
-      }
-      canvas.drawPath(linePath, linePaint);
-    }
-
-    // 데이터 포인트(원)
-    final dotFillPaint = Paint()..color = Colors.white;
-    final dotStrokePaint = Paint()
-      ..color = AppColors.ng
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-    for (final p in points) {
-      canvas.drawCircle(p, 3.6, dotFillPaint);
-      canvas.drawCircle(p, 3.6, dotStrokePaint);
-    }
-
-    // x축 라벨(처음/마지막만, "오래전"/"최근")
-    if (points.length > 1) {
-      _drawLabel(canvas, '이전', Offset(points.first.dx, size.height - bottomPad + 2));
-      _drawLabel(canvas, '최근', Offset(points.last.dx, size.height - bottomPad + 2), alignRight: true);
-    }
-  }
-
-  void _drawLabel(Canvas canvas, String text, Offset anchor, {bool alignRight = false}) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
-      ),
-      textDirection: ui.TextDirection.ltr,
-    )..layout();
-    final dx = alignRight ? anchor.dx - tp.width : anchor.dx;
-    tp.paint(canvas, Offset(dx, anchor.dy));
-  }
-
-  @override
-  bool shouldRepaint(covariant _DefectTrendPainter oldDelegate) =>
-      oldDelegate.rates != rates;
 }
 
 class _ThTxt extends StatelessWidget {

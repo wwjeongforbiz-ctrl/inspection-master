@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/responsive_layout.dart';
 import '../checklist_screen.dart';
+import '../defect_rate_screen.dart';
 import 'group_list_screen.dart';
 import 'equip_unit_manage_screen.dart';
 import 'customer_manage_screen.dart';
@@ -150,6 +151,23 @@ class AdminHomeScreen extends StatelessWidget {
                       color: AppColors.primary,
                       fontWeight: FontWeight.w700,
                     ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionTitle('통계'),
+                _menuCard(
+                  context,
+                  icon: Icons.show_chart,
+                  title: '불량률 통계',
+                  subtitle: '완료된 검사의 불량률 추이 확인 (사내 전용, 고객 문서 미노출)',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const DefectRateScreen(),
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 16),

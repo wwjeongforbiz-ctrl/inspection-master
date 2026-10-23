@@ -5,6 +5,7 @@ import '../screens/admin/customer_manage_screen.dart';
 import '../screens/admin/equip_unit_manage_screen.dart';
 import '../screens/admin/group_list_screen.dart';
 import '../screens/admin/site_manage_screen.dart';
+import '../screens/defect_rate_screen.dart';
 import '../screens/history_screen.dart';
 import '../theme/app_theme.dart';
 import 'responsive_layout.dart';
@@ -17,7 +18,16 @@ import 'responsive_layout.dart';
 /// 파일로 추출해 6개 화면 전부가 동일한 사이드바를 공유하도록 한다. 좁은
 /// 화면(폰/세로 태블릿)에서는 기존 AppBar 기반 모바일 레이아웃을 그대로
 /// 유지해 현장 사용성 회귀를 방지한다.
-enum AppSection { home, history, templates, sites, customers, units, admin }
+enum AppSection {
+  home,
+  history,
+  templates,
+  sites,
+  customers,
+  units,
+  admin,
+  defectRate,
+}
 
 /// 좌측 고정 네비게이션 사이드바 (홈 화면 디자인을 그대로 공용화).
 class AppSidebar extends StatelessWidget {
@@ -128,6 +138,12 @@ class AppSidebar extends StatelessWidget {
             '관리자 설정',
             section: AppSection.admin,
           ),
+          _navItem(
+            context,
+            Icons.show_chart,
+            '불량률 통계',
+            section: AppSection.defectRate,
+          ),
           const SizedBox(height: 16),
         ],
       ),
@@ -201,6 +217,7 @@ void navigateToSection(BuildContext context, AppSection section) {
     AppSection.customers => const CustomerManageScreen(),
     AppSection.units => const EquipUnitManageScreen(),
     AppSection.admin => const AdminHomeScreen(),
+    AppSection.defectRate => const DefectRateScreen(),
   };
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 }
