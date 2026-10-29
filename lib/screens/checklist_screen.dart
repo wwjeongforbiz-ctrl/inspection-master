@@ -15,7 +15,15 @@ const double kTabletBreakpoint = 780;
 
 class ChecklistScreen extends StatefulWidget {
   final String sessionId;
-  const ChecklistScreen({super.key, required this.sessionId});
+  // [수정] 완료된 이력을 "검수 화면 보기"로 들어올 때는 다음 미완료 항목이
+  // 없어(전부 완료) 항상 마지막 항목이 선택되어 버리는 문제가 있었다.
+  // true로 전달하면 완료 여부와 무관하게 첫 번째 항목부터 보여준다.
+  final bool startFromFirst;
+  const ChecklistScreen({
+    super.key,
+    required this.sessionId,
+    this.startFromFirst = false,
+  });
 
   @override
   State<ChecklistScreen> createState() => _ChecklistScreenState();
@@ -186,9 +194,16 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       return const Scaffold(body: Center(child: Text('검사 세션을 찾을 수 없습니다.')));
     }
 
-    // 현재 진행중(다음에 수행할) 항목의 인덱스
-    int activeIndex = session.items.indexWhere((e) => !e.completed);
-    if (activeIndex == -1) activeIndex = session.items.length - 1;
+    // 현재 진행중(다음에 수행할) 항목의 인덱스. 단, [startFromFirst]가 true면
+    // (완료된 이력을 "검수 화면 보기"로 열 때) 모든 항목이 이미 완료되어 있어
+    // indexWhere가 -1(=마지막 항목)을 반환하므로, 항상 첫 항목(0)부터 보여준다.
+    int activeIndex;
+    if (widget.startFromFirst) {
+      activeIndex = 0;
+    } else {
+      activeIndex = session.items.indexWhere((e) => !e.completed);
+      if (activeIndex == -1) activeIndex = session.items.length - 1;
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {

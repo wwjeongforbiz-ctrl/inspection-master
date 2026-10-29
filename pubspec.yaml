@@ -56,8 +56,9 @@ dependencies:
   pdf: ^3.11.1
   printing: ^5.13.1
 
-  # Word (docx) export
+  # Word (docx) export/미리보기 파싱
   archive: ^3.6.1
+  xml: ^6.5.0
 
   # Share / save files
   share_plus: ^10.1.2

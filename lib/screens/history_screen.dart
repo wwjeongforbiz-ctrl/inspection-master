@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/responsive_layout.dart';
 import 'checklist_screen.dart';
+import 'complete_screen.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
@@ -172,13 +173,16 @@ class HistoryScreen extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () {
-                      // [수정] 완료된 이력도 요약/서명 화면(CompleteScreen)이 아니라
-                      // 전체 체크리스트 화면(ChecklistScreen)으로 들어가도록 통일한다.
-                      // 이렇게 해야 사진/측정값/체크표 등 실제 검사 내용을 모두 볼 수 있고,
-                      // 필요하면 화면 안에서 완료 정보/서명 화면으로도 이동할 수 있다.
+                      // 완료된 이력은 결과 요약/서명 화면(CompleteScreen)을 보여주고,
+                      // 그 화면 안에 있는 "검수 화면 보기" 버튼을 통해 전체 체크리스트로
+                      // 이동할 수 있다(그 경우 첫 항목부터 보이도록 ChecklistScreen에서
+                      // startFromFirst 옵션을 전달한다). 진행중 이력은 기존처럼 바로
+                      // 체크리스트(이어하기)로 들어간다.
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => ChecklistScreen(sessionId: s.id),
+                          builder: (_) => completed
+                              ? CompleteScreen(sessionId: s.id)
+                              : ChecklistScreen(sessionId: s.id),
                         ),
                       );
                     },

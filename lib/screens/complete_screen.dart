@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../services/data_service.dart';
 import '../services/document_export_service.dart';
 import '../theme/app_theme.dart';
+import 'checklist_screen.dart';
 import 'home_screen.dart';
 
 class CompleteScreen extends StatefulWidget {
@@ -19,6 +20,12 @@ class _CompleteScreenState extends State<CompleteScreen> {
   bool _exportingPdf = false;
   bool _exportingWord = false;
 
+  // [추가] Word(.docx) 파일 미리보기: 생성된 문서를 실제로 다운로드하지 않고도
+  // 내용(고객사/설비/항목/표)을 바로 화면에서 확인할 수 있게 한다.
+  bool _loadingWordPreview = true;
+  String? _wordPreviewText;
+  String? _wordPreviewError;
+
   late final TextEditingController _engineerManufactureCtrl;
   late final TextEditingController _engineerElectricCtrl;
   late final TextEditingController _engineerSwCtrl;
@@ -26,6 +33,45 @@ class _CompleteScreenState extends State<CompleteScreen> {
   late final TextEditingController _manufactureConfirmerCtrl;
   late final TextEditingController _fsConfirmerCtrl;
   bool _signaturesInit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 화면이 열리자마자 Word 미리보기를 백그라운드에서 생성해둔다.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadWordPreview());
+  }
+
+  Future<void> _loadWordPreview() async {
+    if (!mounted) return;
+    final data = context.read<DataService>();
+    final session = data.sessionById(widget.sessionId);
+    if (session == null) return;
+    setState(() {
+      _loadingWordPreview = true;
+      _wordPreviewError = null;
+    });
+    try {
+      final equipModel = data.unitById(session.equipUnitId)?.customerModel;
+      final bytes = await DocumentExportService.buildDocxBytes(
+        session,
+        equipModel: equipModel,
+      );
+      final text = DocumentExportService.extractDocxPreviewText(bytes);
+      if (mounted) {
+        setState(() {
+          _wordPreviewText = text;
+          _loadingWordPreview = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _wordPreviewError = '$e';
+          _loadingWordPreview = false;
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -74,11 +120,16 @@ class _CompleteScreenState extends State<CompleteScreen> {
     }
     final equipModel = data.unitById(session.equipUnitId)?.customerModel;
 
+    // [수정] 검사 이력에서 "상세 보기"로 들어온 경우(뒤로 갈 이전 화면이
+    // 있는 push) 뒤로가기 버튼을 보여주고, 검사를 막 완료한 직후(이전
+    // 체크리스트 화면을 pushReplacement로 대체해 뒤로 갈 곳이 없는 경우)에는
+    // 기존처럼 뒤로가기 버튼을 숨긴다.
+    final canPop = Navigator.of(context).canPop();
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: const Text('검사 완료'),
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: canPop,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -99,6 +150,28 @@ class _CompleteScreenState extends State<CompleteScreen> {
               const Text(
                 '검사가 완료되었습니다',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 14),
+              // [추가] 요약 화면에서도 전체 검수 내용(항목/사진/표)을 처음부터
+              // 다시 살펴볼 수 있도록 체크리스트 화면으로 이동하는 버튼을 둔다.
+              // startFromFirst: true로 항상 첫 항목부터 보여준다(완료된 세션은
+              // 모든 항목이 완료 상태라 기본 로직으로는 마지막 항목이 선택됨).
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ChecklistScreen(
+                          sessionId: session.id,
+                          startFromFirst: true,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.checklist, size: 18),
+                  label: const Text('검수 화면 보기 (처음부터)'),
+                ),
               ),
               const SizedBox(height: 20),
               Card(
@@ -255,6 +328,8 @@ class _CompleteScreenState extends State<CompleteScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+              _wordPreviewCard(),
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
@@ -339,6 +414,84 @@ class _CompleteScreenState extends State<CompleteScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// [추가] 생성될 Word(.docx) 문서의 내용을 다운로드 없이 바로 확인할 수
+  /// 있는 미리보기 카드. 실제 .docx와 동일한 데이터로 만들어진 문단/표
+  /// 텍스트를 순서대로 보여준다(이미지·서식은 표현하지 않는 텍스트 미리보기).
+  Widget _wordPreviewCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.description, color: AppColors.primary, size: 18),
+                const SizedBox(width: 6),
+                const Expanded(
+                  child: Text(
+                    'Word 문서 미리보기',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                if (!_loadingWordPreview)
+                  IconButton(
+                    tooltip: '새로고침',
+                    icon: const Icon(Icons.refresh, size: 18),
+                    onPressed: _loadWordPreview,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '실제 Word 출력 시 생성되는 내용을 미리 확인할 수 있습니다.',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 10),
+            if (_loadingWordPreview)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.4),
+                  ),
+                ),
+              )
+            else if (_wordPreviewError != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  '미리보기를 불러오지 못했습니다: $_wordPreviewError',
+                  style: const TextStyle(color: AppColors.ng, fontSize: 12.5),
+                ),
+              )
+            else
+              Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(maxHeight: 320),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: SingleChildScrollView(
+                  child: SelectableText(
+                    (_wordPreviewText == null || _wordPreviewText!.trim().isEmpty)
+                        ? '표시할 내용이 없습니다.'
+                        : _wordPreviewText!,
+                    style: const TextStyle(fontSize: 12.5, height: 1.5),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

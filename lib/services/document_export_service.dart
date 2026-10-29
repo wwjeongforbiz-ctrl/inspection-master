@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
@@ -8,6 +9,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:xml/xml.dart' as xml;
 
 import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
@@ -2080,4 +2082,57 @@ class DocumentExportService {
     final xFile = XFile.fromData(bytes, name: fileName, mimeType: mimeType);
     await Share.shareXFiles([xFile], text: fileName);
   }
+
+  // ======================= Word(.docx) 미리보기 텍스트 =======================
+  /// 완료 화면에서 별도 Word 뷰어/플러그인 없이도 생성된 .docx 파일의 내용을
+  /// 미리 확인할 수 있도록, docx(=zip) 안의 word/document.xml을 파싱해 문단
+  /// 텍스트와 표 내용을 순서대로 뽑아낸 간단한 텍스트 미리보기를 만든다.
+  /// (이미지/서식은 표현하지 않고, 실제 들어간 문구/수치 확인용이다.)
+  static String extractDocxPreviewText(Uint8List docxBytes) {
+    final archive = ZipDecoder().decodeBytes(docxBytes);
+    final docFile = archive.files.firstWhere(
+      (f) => f.name == 'word/document.xml',
+      orElse: () => throw Exception('document.xml을 찾을 수 없습니다.'),
+    );
+    final content = utf8.decode(docFile.content as List<int>);
+    final doc = xml.XmlDocument.parse(content);
+    final body = doc.findAllElements('w:body').firstOrNull;
+    if (body == null) return '';
+
+    final lines = <String>[];
+    String textOfParagraph(xml.XmlElement p) =>
+        p.findAllElements('w:t').map((t) => t.innerText).join();
+
+    for (final node in body.children.whereType<xml.XmlElement>()) {
+      if (node.name.local == 'p') {
+        final text = textOfParagraph(node);
+        final hasPageBreak = node.findAllElements('w:br').any(
+          (b) => b.getAttribute('w:type') == 'page',
+        );
+        if (text.trim().isNotEmpty) lines.add(text);
+        if (hasPageBreak) lines.add('—' * 20);
+      } else if (node.name.local == 'tbl') {
+        for (final row in node.findAllElements('w:tr')) {
+          final cells = row
+              .findAllElements('w:tc')
+              .map(
+                (tc) => tc
+                    .findAllElements('w:p')
+                    .map(textOfParagraph)
+                    .where((t) => t.trim().isNotEmpty)
+                    .join(' '),
+              )
+              .where((t) => t.isNotEmpty)
+              .toList();
+          if (cells.isNotEmpty) lines.add(cells.join('   |   '));
+        }
+        lines.add('');
+      }
+    }
+    return lines.join('\n');
+  }
+}
+
+extension _FirstOrNullExt<E> on Iterable<E> {
+  E? get firstOrNull => isEmpty ? null : first;
 }
