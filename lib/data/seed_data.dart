@@ -121,9 +121,7 @@ class SeedData {
       for (final gc in groupCodes) {
         final id = _groupId(gc);
         if (!seen.add(id)) continue;
-        result.add(
-          EquipGroup(id: id, name: _groupDisplayNames[gc]!, code: gc),
-        );
+        result.add(EquipGroup(id: id, name: _groupDisplayNames[gc]!, code: gc));
       }
     }
     return result;
@@ -577,11 +575,7 @@ class SeedData {
     ];
     return [
       for (final g in gases)
-        _mfcSnRow(
-          '$channelLabel ${g[0]}',
-          groupKey: g[1],
-          pmIndex: pmIndex,
-        ),
+        _mfcSnRow('$channelLabel ${g[0]}', groupKey: g[1], pmIndex: pmIndex),
     ];
   }
 
@@ -658,7 +652,12 @@ class SeedData {
       '-1Z1': ['부스바 체결상태 확인', '부스바 색상 확인'],
       '-1K1~2': ['부스바 체결상태 확인', '부스바 색상 확인', 'varistor 장착유무 확인'],
       '-1F1~5': ['부스바 체결상태 확인', '부스바 색상 확인'],
-      '-2F1~60': ['링 터미널 압착상태 확인', '발코튜브 색상 및 위치 확인', '링 터미널 체결상태 확인', '넘버링 확인'],
+      '-2F1~60': [
+        '링 터미널 압착상태 확인',
+        '발코튜브 색상 및 위치 확인',
+        '링 터미널 체결상태 확인',
+        '넘버링 확인',
+      ],
       '-V1~60': [
         '링 터미널 압착 및 체결상태 확인',
         'VARISTOR 링 터미널 압착상태 확인',
@@ -726,7 +725,12 @@ class SeedData {
       '-1G3': ['링 터미널 압착상태 확인', '링 터미널 체결상태 확인', '넘버링 확인', '접지 확인'],
       '-2XT1~2': ['핀 터미널 압착상태 확인', '핀 터미널 체결상태 확인', '넘버링 확인'],
       '-4K1~4': ['링 터미널 압착상태 확인', '링 터미널 체결상태 확인', '넘버링 확인'],
-      '-2Q1': ['링 터미널 압착상태 확인', '링 터미널 체결상태 확인', '넘버링 확인', '상부 back cover 장착 확인'],
+      '-2Q1': [
+        '링 터미널 압착상태 확인',
+        '링 터미널 체결상태 확인',
+        '넘버링 확인',
+        '상부 back cover 장착 확인',
+      ],
       '-5F1~9': ['링 터미널 압착상태 확인', '링 터미널 체결상태 확인', '넘버링 확인'],
       '-1G1': ['링 터미널 압착상태 확인', '링 터미널 체결상태 확인', '넘버링 확인', '접지 확인'],
       '-5F7.1': ['핀 터미널 압착 및 체결상태 확인', '넘버링 확인'],
@@ -904,12 +908,7 @@ class SeedData {
         '넘버링 확인',
         'DIP S/W 설정 확인',
       ],
-      '-4A10,11': [
-        '핀 터미널 압착상태 확인',
-        '핀 터미널 체결상태 확인',
-        '넘버링 확인',
-        'D-sub 체결상태 확인',
-      ],
+      '-4A10,11': ['핀 터미널 압착상태 확인', '핀 터미널 체결상태 확인', '넘버링 확인', 'D-sub 체결상태 확인'],
       '-5XC10': ['D-sub 체결상태 확인', 'hood 조립상태 확인', '넘버링 확인'],
       '-6A1 I/O TERMINAL BOARD#1': ['핀 터미널 압착상태 확인', '핀 터미널 체결상태 확인', '넘버링 확인'],
       '-6A3 H2 LEAK DETECTOR': ['링 터미널 사용 확인', '커넥터 핀 압착상태 확인', '커넥터 체결상태 확인'],
@@ -920,7 +919,12 @@ class SeedData {
         'hood 조립상태 확인',
       ],
       '-7A9 150T switch': ['D-sub 체결상태 확인', 'hood 조립상태 확인', '넘버링 확인'],
-      '-7A2 T3B': ['커넥터 체결상태 확인', 'D-sub 체결상태 확인', '넘버링 확인', 'DIP S/W setting 확인'],
+      '-7A2 T3B': [
+        '커넥터 체결상태 확인',
+        'D-sub 체결상태 확인',
+        '넘버링 확인',
+        'DIP S/W setting 확인',
+      ],
       '-7A2.1~2 BARATRON GAUGE': [
         '핀 터미널 압착상태 확인',
         '핀 터미널 체결상태 확인',
@@ -945,12 +949,7 @@ class SeedData {
       '-6A8,9 CONVECTRON GAUGE': ['D-SUB 체결상태 확인', '넘버링 확인'],
       '-6A10 LEAK CHECK BARATRON GAUGE': ['D-SUB 체결상태 확인', '넘버링 확인'],
       '-7A10~11 H2H,L VALVE': ['커넥터 핀 압착상태 확인', '커넥터 체결상태 확인', '넘버링 확인'],
-      '-7A12 PM FAN': [
-        '커넥터 핀 압착상태 확인',
-        '커넥터 체결상태 확인',
-        '넘버링 확인',
-        'AIR 방향 확인',
-      ],
+      '-7A12 PM FAN': ['커넥터 핀 압착상태 확인', '커넥터 체결상태 확인', '넘버링 확인', 'AIR 방향 확인'],
       'Leak sensing band': ['커넥터 핀 압착상태 확인', '커넥터 체결상태 확인', '넘버링 확인'],
       '-6A12~16': ['커넥터 핀 압착상태 확인', '커넥터 체결상태 확인', '넘버링 확인'],
       '-2XT1': ['커넥터 핀 압착상태 확인', '커넥터 체결상태 확인', '넘버링 확인'],
@@ -1097,9 +1096,7 @@ class SeedData {
       TableRowTemplate(
         label: '-4A11 QBM81-3: TEST시 JUMPER CONNECTOR 사용 확인',
         specText: '사진 참조',
-        referenceImageUrls: const [
-          'assets/reference/elec_qbm81_3_jumper.jpg',
-        ],
+        referenceImageUrls: const ['assets/reference/elec_qbm81_3_jumper.jpg'],
       ),
     ];
   }
@@ -1459,7 +1456,8 @@ class SeedData {
         order: 12,
         title: '2.2 He Leak Check',
         shortTitle: 'He Leak',
-        description: '각 Check Point를 OK/NG/N-A로 판정하고, 아래 표에 PM1/PM2/PM3의 '
+        description:
+            '각 Check Point를 OK/NG/N-A로 판정하고, 아래 표에 PM1/PM2/PM3의 '
             'Pre(작업 전)·Post(작업 후) 사진을 각각 첨부하세요.',
         rows: [
           _okRow('Heater Block', '이상 유/무'),
@@ -2022,7 +2020,9 @@ class SeedData {
           TableRowTemplate(
             label: 'Gain Options',
             specText: '사진 참조',
-            referenceImageUrls: const ['assets/reference/pyro_gain_options.jpg'],
+            referenceImageUrls: const [
+              'assets/reference/pyro_gain_options.jpg',
+            ],
             imageNote:
                 '※ 12MP RTN 설비의 경우, 700℃ 이하에서 가장 높은 값 설정 (예: 654℃) / '
                 '12LR RTS 설비의 경우, 전체에서 가장 높은 값으로 설정 (예: 828℃)',
@@ -2243,7 +2243,8 @@ class SeedData {
         order: 33,
         title: '2.18 Lamp Check',
         shortTitle: 'Lamp-Pyro Zone',
-        description: '설명) Manual Power 12%인가. Pyrometer별 담당 Zone의 Lamp 점등(OK/NG) 확인.',
+        description:
+            '설명) Manual Power 12%인가. Pyrometer별 담당 Zone의 Lamp 점등(OK/NG) 확인.',
         specColumnHeader: 'Zone',
         // 원본: Pyro_1/2/3/5/7 (4,6 없음) + 각 Pyrometer가 담당하는 Zone 번호.
         rows: [
@@ -2309,9 +2310,7 @@ class SeedData {
           TableRowTemplate(
             label: '형광등',
             specText: '사진 참조',
-            referenceImageUrls: const [
-              'assets/reference/efem_fluorescent.jpg',
-            ],
+            referenceImageUrls: const ['assets/reference/efem_fluorescent.jpg'],
           ),
         ],
       ),
@@ -2426,9 +2425,7 @@ class SeedData {
             specMin: 6,
             specMax: 10,
             unit: 'sec',
-            referenceImageUrls: const [
-              'assets/reference/rough_valve_nut.jpg',
-            ],
+            referenceImageUrls: const ['assets/reference/rough_valve_nut.jpg'],
           ),
         ],
       ),
@@ -2483,7 +2480,9 @@ class SeedData {
         title: '2.31 TM Robot Blade Type',
         shortTitle: 'TM Blade Type',
         columns: const ['결과'],
-        rows: [_choiceRow('Quartz Blade', const ['I', 'Fork'], 'I or Fork')],
+        rows: [
+          _choiceRow('Quartz Blade', const ['I', 'Fork'], 'I or Fork'),
+        ],
       ),
       _tableItem(
         id: 'rtp_2_32_loadlock_shelf',
@@ -2493,16 +2492,14 @@ class SeedData {
         footnote: '• RTS : Original\n• ISSG : Point Contact',
         columns: const ['결과'],
         rows: [
-          _choiceRow(
-            'Load Lock A',
-            const ['Original', 'Point Contact'],
-            'Original/Point Contact',
-          ),
-          _choiceRow(
-            'Load Lock B',
-            const ['Original', 'Point Contact'],
-            'Original/Point Contact',
-          ),
+          _choiceRow('Load Lock A', const [
+            'Original',
+            'Point Contact',
+          ], 'Original/Point Contact'),
+          _choiceRow('Load Lock B', const [
+            'Original',
+            'Point Contact',
+          ], 'Original/Point Contact'),
         ],
       ),
       _tableItem(
@@ -2539,8 +2536,7 @@ class SeedData {
         order: 52,
         title: '2.35 TM Wafer Sensor Position Check (Only ISSG)',
         shortTitle: 'TM Wafer Sensor',
-        description:
-            'Station 별 Left/Right Sensor Num이 기준값과 일치하는지 실측하여 입력하세요.',
+        description: 'Station 별 Left/Right Sensor Num이 기준값과 일치하는지 실측하여 입력하세요.',
         // 원본 문서에는 "Station | Left Sensor Num | Right Sensor Num" 5행
         // 데이터 표(Load Lock A/B, Chamber A/B/C)가 있었으나, 예전 구현에는
         // 이 표가 description 텍스트 요약으로만 남아있고 실제 rows에는 참고

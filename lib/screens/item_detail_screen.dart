@@ -130,7 +130,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (!mounted) return;
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('임시저장되었습니다'), duration: Duration(seconds: 1)),
+      const SnackBar(
+        content: Text('임시저장되었습니다'),
+        duration: Duration(seconds: 1),
+      ),
     );
   }
 
@@ -300,9 +303,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        border: Border(
-          left: BorderSide(color: AppColors.accentDark, width: 3),
-        ),
+        border: Border(left: BorderSide(color: AppColors.accentDark, width: 3)),
       ),
       padding: const EdgeInsets.fromLTRB(14, 12, 16, 14),
       child: Column(
@@ -701,7 +702,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: value == null ? Colors.white : AppColors.ok.withValues(alpha: 0.08),
+                color: value == null
+                    ? Colors.white
+                    : AppColors.ok.withValues(alpha: 0.08),
                 border: Border.all(
                   color: value == null ? AppColors.cardBorder : AppColors.ok,
                 ),
@@ -715,14 +718,20 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: value == null ? AppColors.pendingText : AppColors.ok,
+                        color: value == null
+                            ? AppColors.pendingText
+                            : AppColors.ok,
                       ),
                     ),
                   ),
                   if (value != null)
                     GestureDetector(
                       onTap: () => onChanged(null),
-                      child: const Icon(Icons.close, size: 16, color: AppColors.pendingText),
+                      child: const Icon(
+                        Icons.close,
+                        size: 16,
+                        color: AppColors.pendingText,
+                      ),
                     ),
                 ],
               ),
@@ -1423,6 +1432,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // _rowNgPanel 참고) — 한 화면에 여러 NG 행이 있어도 각자 독립적으로 표시됨.
   Widget _dataTableBody() {
     final cols = item.tableColumns;
+    // 요청(2.6 MFC Serial Number Check가 너무 길어 PM별로 나눠 보여주기):
+    // 이 항목만 PM1/PM2/PM3(+공통) 3개 패널로 재구성한 전용 레이아웃을
+    // 사용한다. 다른 모든 dataTable 항목은 기존 _dataTableSingleColumnCard/
+    // _dataTableColumnCard 경로를 그대로 사용하므로 영향이 없다.
+    if (item.templateId == 'rtp_2_6_mfc_sn') {
+      return _mfcSnGroupedBody();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1460,10 +1476,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             } else {
               const gap = 16.0;
               final colContentWidth = _dataTableContentWidth;
-              final maxFit = (((constraints.maxWidth + gap) /
-                          (colContentWidth + gap))
-                      .floor())
-                  .clamp(1, 3);
+              final maxFit =
+                  (((constraints.maxWidth + gap) / (colContentWidth + gap))
+                          .floor())
+                      .clamp(1, 3);
               final target = groups.length >= 24 ? 3 : 2;
               final columnCount = math.min(target, maxFit);
               final columns = _splitGroupsIntoColumns(groups, columnCount);
@@ -1698,6 +1714,141 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             if (i != flatRows.length - 1) const Divider(height: 1),
           ],
         ],
+      ),
+    );
+  }
+
+  // 요청(2.6 MFC Serial Number Check 전용 레이아웃): 세로로 너무 길어지는
+  // 단일 표 대신, 공통(L/L, TM) 행 + PM1/PM2/PM3(CH#A/B/C) 3개 패널로
+  // 나눠 보여준다. 화면이 넓으면 3개 패널이 가로로 나란히(Wrap) 배치되고,
+  // 좁으면 자동으로 다음 줄로 넘어가 세로 스크롤 부담이 줄어든다. 각
+  // 패널 안의 Maker/P·N/S·N 입력은 _makerPnSnCell(인라인 TextField)을
+  // 그대로 재사용해 다른 항목과 입력 방식이 동일하게 유지된다.
+  Widget _mfcSnGroupedBody() {
+    final cols = item.tableColumns;
+    final commonRows = item.tableRows.where((r) => r.pmIndex == null).toList();
+    final ngRows = item.tableRows.where((r) => r.hasNg).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Check Result 입력',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'PM별 패널에서 각 MFC의 Maker / P·N / S·N을 그 자리에서 입력하세요. '
+          '복사 아이콘(⧉)을 누르면 같은 가스 종류의 다른 PM에도 Maker/P·N이 일괄 적용됩니다.',
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+        ),
+        const SizedBox(height: 12),
+        if (commonRows.isNotEmpty) ...[
+          _mfcSnPanelCard('공통 (L/L, TM)', commonRows, cols),
+          const SizedBox(height: 16),
+        ],
+        Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          children: [
+            _mfcSnPmPanel('PM1 Gas Box (CH#A)', 0, cols),
+            _mfcSnPmPanel('PM2 Gas Box (CH#B)', 1, cols),
+            _mfcSnPmPanel('PM3 Gas Box (CH#C)', 2, cols),
+          ],
+        ),
+        ..._referenceImageBlocks(),
+        ..._itemReferenceImageBlock(),
+        for (final row in ngRows)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _rowNgPanel(row),
+          ),
+        if (item.footnote.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              item.footnote,
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _mfcSnPmPanel(String title, int pmIndex, List<String> cols) {
+    final rows = item.tableRows.where((r) => r.pmIndex == pmIndex).toList();
+    return _mfcSnPanelCard(title, rows, cols);
+  }
+
+  // 패널 1개의 고정 폭(라벨 열 + 데이터 열 3개 + 좌우 패딩). Wrap 안에서는
+  // Card/Column이 느슨한(loose) 제약만 받아 폭이 확정되지 않으므로, 패널이
+  // 화면 전체 폭으로 제멋대로 늘어나지 않도록 SizedBox로 명시적으로
+  // 폭을 고정한다 (화면이 좁으면 Wrap이 알아서 다음 줄로 넘김).
+  double get _mfcSnPanelWidth => _labelColWidth + _dataColWidth * 3 + 28;
+
+  Widget _mfcSnPanelCard(
+    String title,
+    List<TableRowResult> rows,
+    List<String> cols,
+  ) {
+    return SizedBox(
+      width: _mfcSnPanelWidth,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              color: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              color: AppColors.primaryLight.withValues(alpha: 0.12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: _labelColWidth,
+                    child: const Text(
+                      'MFC',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ),
+                  for (final c in cols)
+                    SizedBox(
+                      width: _dataColWidth,
+                      child: Text(
+                        c,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            for (var i = 0; i < rows.length; i++) ...[
+              _dataTableRow(rows[i], cols, showLabel: true),
+              if (i != rows.length - 1) const Divider(height: 1),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -2062,8 +2213,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 } else {
                   columns = 2;
                 }
-                final tileWidth =
-                    (width - spacing * (columns - 1)) / columns;
+                final tileWidth = (width - spacing * (columns - 1)) / columns;
                 return Wrap(
                   spacing: spacing,
                   runSpacing: spacing,
