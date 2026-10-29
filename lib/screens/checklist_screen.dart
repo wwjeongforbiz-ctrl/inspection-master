@@ -709,6 +709,11 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   }) {
     final allDone =
         session.doneCount == session.totalCount && session.totalCount > 0;
+    // [수정] 검사 이력에서 "상세 보기"로 들어온 이미 완료된 세션은, 여기서
+    // 다시 "검사 완료"를 눌러 completedAt(완료 일시)이 현재 시각으로
+    // 덮어써지면 안 된다. 완료된 세션은 "완료 정보 보기" 버튼으로 바꿔
+    // 기존 완료일시를 그대로 둔 채 요약/서명 화면만 보여준다.
+    final alreadyCompleted = session.isCompleted;
     final actionColor = dark ? AppColors.accentDark : AppColors.primary;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
@@ -748,7 +753,24 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: allDone
+              child: alreadyCompleted
+                  ? OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: actionColor),
+                        foregroundColor: actionColor,
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                CompleteScreen(sessionId: session.id),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.task_alt, size: 18),
+                      label: const Text('완료 정보 / 서명 보기'),
+                    )
+                  : allDone
                   ? ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: actionColor,
