@@ -1717,6 +1717,9 @@ class SeedData {
         title: '2.11 K-Maglev Check (1) - 기본 항목',
         shortTitle: 'K-Maglev 기본',
         description: 'Maglev Controller/Stator/SCB 기본 신호 및 S/N 확인.',
+        // 요청: Check Point 항목명(예: "SCB Signal Check (Analogue)")이
+        // 두 줄로 줄바꿈되지 않고 한 줄에 다 보이도록 라벨 열 폭을 넓힌다.
+        labelColumnScale: 1.9,
         rows: [
           _okRow('Stator Alignment 상태', '측면 밀착 유/무'),
           _numRow(
@@ -1751,24 +1754,6 @@ class SeedData {
           _textRow('Stator Serial Number'),
           _textRow('SCB Serial Number'),
           _textRow('Firmware Version'),
-          TableRowTemplate(
-            label: 'Stator Align',
-            specText: '사진 참조',
-            merged: true,
-            displayOnly: true,
-            referenceImageUrls: const [
-              'assets/reference/maglev_stator_align.jpg',
-            ],
-          ),
-          TableRowTemplate(
-            label: 'SCB Check',
-            specText: '사진 참조',
-            merged: true,
-            displayOnly: true,
-            referenceImageUrls: const [
-              'assets/reference/maglev_scb_check.jpg',
-            ],
-          ),
         ],
       ),
       _tableItem(

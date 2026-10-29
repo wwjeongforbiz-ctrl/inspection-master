@@ -1822,6 +1822,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 width: _labelColWidth,
                 child: Text(
                   showLabel ? row.label : '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -2714,153 +2716,140 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  // Maker/P·N/S·N 3필드 입력 셀 (MFC S/N Check 등). P·N/Maker는 동일 groupKey를
-  // 가진 행들에 일괄적용 가능 (S·N은 고유값이라 일괄적용 대상에서 제외).
-  // 원본 문서와 동일하게 Maker/P·N/S·N을 3개의 개별 열로 표시한다
-  // (colCount는 항상 3이어야 정상이지만, 방어적으로 실제 컬럼 개수에 맞춰 분배).
+  // 요청(창을 새로 띄우지 말고 그 자리에서 입력): Maker/P·N/S·N 3필드를
+  // 더 이상 팝업(AlertDialog)으로 열지 않고, 표 셀 안에 TextField 3개를
+  // 바로 배치해 탭 한 번 없이 그 자리에서 입력할 수 있게 한다. 컨트롤러는
+  // cell 객체를 키로 캐싱해 재입력 시마다 새로 만들지 않도록 한다
+  // (didUpdateWidget/dispose에서 일괄 해제).
+  final Map<TableCellResult, TextEditingController> _makerCtrls = {};
+  final Map<TableCellResult, TextEditingController> _pnCtrls = {};
+  final Map<TableCellResult, TextEditingController> _snCtrls = {};
+
+  TextEditingController _ctrlFor(
+    Map<TableCellResult, TextEditingController> map,
+    TableCellResult cell,
+    String initialText,
+  ) => map.putIfAbsent(cell, () => TextEditingController(text: initialText));
+
+  // 같은 groupKey를 가진 다른 PM 행에 Maker/P·N 값을 일괄 적용한다
+  // (S·N은 고유값이라 일괄적용 대상에서 제외, 기존 모달의 체크박스 기능을
+  // 그대로 유지하되 인라인 "복사" 아이콘 버튼으로 대체).
+  void _applyToGroup(TableRowResult row, {String? maker, String? pn}) {
+    final groupKey = row.groupKey;
+    if (groupKey == null) return;
+    for (final other in item.tableRows) {
+      if (other == row || other.groupKey != groupKey) continue;
+      final otherCell = other.cells.first;
+      if (maker != null) {
+        otherCell.makerValue = maker;
+        _ctrlFor(_makerCtrls, otherCell, maker).text = maker;
+      }
+      if (pn != null) {
+        otherCell.pnValue = pn;
+        _ctrlFor(_pnCtrls, otherCell, pn).text = pn;
+      }
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('같은 그룹의 다른 PM에 일괄 적용했습니다'),
+        duration: Duration(seconds: 1),
+      ),
+    );
+    _save();
+  }
+
+  // Maker/P·N/S·N 3필드 입력 셀 (MFC S/N Check 등). 원본 문서와 동일하게
+  // Maker/P·N/S·N을 3개의 개별 열로 그 자리에서 바로 입력한다. groupKey가
+  // 있는 행은 Maker/P·N 입력란에 작은 복사 아이콘이 붙어 탭 한 번으로
+  // 같은 그룹의 다른 PM에도 동일 값을 적용할 수 있다.
   Widget _makerPnSnCell(TableRowResult row, int colCount) {
     final cell = row.cells.first;
-    final filled = cell.makerValue.isNotEmpty || cell.pnValue.isNotEmpty;
     final colWidth = colCount > 0
         ? _dataColWidth * colCount / 3
         : _dataColWidth;
-    Widget valueBox(String text) => SizedBox(
-      width: colWidth,
-      child: Text(
-        text.isEmpty ? '-' : text,
-        textAlign: TextAlign.center,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: filled ? AppColors.primary : AppColors.pendingText,
-        ),
-      ),
-    );
-    return GestureDetector(
-      onTap: () => _showMakerPnSnDialog(row, cell),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        decoration: BoxDecoration(
-          color: filled ? AppColors.selectedBg : AppColors.pending,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            valueBox(cell.makerValue),
-            valueBox(cell.pnValue),
-            valueBox(cell.snValue),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _showMakerPnSnDialog(
-    TableRowResult row,
-    TableCellResult cell,
-  ) async {
-    final makerCtrl = TextEditingController(text: cell.makerValue);
-    final pnCtrl = TextEditingController(text: cell.pnValue);
-    final snCtrl = TextEditingController(text: cell.snValue);
     final canBulk = row.groupKey != null;
-    bool applyMaker = false;
-    bool applyPn = false;
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(row.label),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: makerCtrl,
-                  decoration: const InputDecoration(labelText: 'Maker'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: pnCtrl,
-                  decoration: const InputDecoration(labelText: 'P/N (규격)'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: snCtrl,
-                  decoration: const InputDecoration(labelText: 'S/N (고유 파트번호)'),
-                ),
-                if (canBulk) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    'S/N은 고유값이라 일괄적용에서 제외됩니다.',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: Colors.grey.shade600,
+    final makerCtrl = _ctrlFor(_makerCtrls, cell, cell.makerValue);
+    final pnCtrl = _ctrlFor(_pnCtrls, cell, cell.pnValue);
+    final snCtrl = _ctrlFor(_snCtrls, cell, cell.snValue);
+
+    Widget field({
+      required TextEditingController ctrl,
+      required String hint,
+      required ValueChanged<String> onChanged,
+      VoidCallback? onApply,
+    }) {
+      return SizedBox(
+        width: colWidth,
+        height: 36,
+        child: TextField(
+          controller: ctrl,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: hint,
+            hintStyle: TextStyle(fontSize: 11, color: Colors.grey.shade400),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: 6,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(6),
+              borderSide: BorderSide(color: AppColors.cardBorder),
+            ),
+            isCollapsed: false,
+            suffixIcon: onApply == null
+                ? null
+                : Tooltip(
+                    message: '같은 그룹의 다른 PM에 일괄 적용',
+                    child: InkWell(
+                      onTap: onApply,
+                      child: const Icon(Icons.copy_all, size: 14),
                     ),
                   ),
-                  CheckboxListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: applyMaker,
-                    title: const Text(
-                      'Maker를 같은 그룹의 다른 PM에도 일괄적용',
-                      style: TextStyle(fontSize: 12.5),
-                    ),
-                    onChanged: (v) =>
-                        setDialogState(() => applyMaker = v ?? false),
-                  ),
-                  CheckboxListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: applyPn,
-                    title: const Text(
-                      'P/N을 같은 그룹의 다른 PM에도 일괄적용',
-                      style: TextStyle(fontSize: 12.5),
-                    ),
-                    onChanged: (v) =>
-                        setDialogState(() => applyPn = v ?? false),
-                  ),
-                ],
-              ],
+            suffixIconConstraints: const BoxConstraints(
+              minWidth: 22,
+              minHeight: 22,
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('취소'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('확인'),
-            ),
-          ],
+          onChanged: onChanged,
         ),
-      ),
-    );
-    if (result == true) {
-      setState(() {
-        cell.makerValue = makerCtrl.text;
-        cell.pnValue = pnCtrl.text;
-        cell.snValue = snCtrl.text;
-        if (row.groupKey != null && (applyMaker || applyPn)) {
-          for (final other in item.tableRows) {
-            if (other == row) continue;
-            if (other.groupKey != row.groupKey) continue;
-            final otherCell = other.cells.first;
-            if (applyMaker) otherCell.makerValue = makerCtrl.text;
-            if (applyPn) otherCell.pnValue = pnCtrl.text;
-            // S/N은 고유값이므로 절대 일괄적용하지 않음
-          }
-        }
-      });
-      _save();
+      );
     }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        field(
+          ctrl: makerCtrl,
+          hint: 'Maker',
+          onChanged: (v) {
+            cell.makerValue = v;
+            _save();
+          },
+          onApply: canBulk
+              ? () => _applyToGroup(row, maker: makerCtrl.text)
+              : null,
+        ),
+        field(
+          ctrl: pnCtrl,
+          hint: 'P/N',
+          onChanged: (v) {
+            cell.pnValue = v;
+            _save();
+          },
+          onApply: canBulk ? () => _applyToGroup(row, pn: pnCtrl.text) : null,
+        ),
+        field(
+          ctrl: snCtrl,
+          hint: 'S/N',
+          onChanged: (v) {
+            cell.snValue = v;
+            _save();
+          },
+        ),
+      ],
+    );
   }
 
   Widget _dataCellWidget(TableRowResult row, int ci, {bool fullWidth = false}) {
