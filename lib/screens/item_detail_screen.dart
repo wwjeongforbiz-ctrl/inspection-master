@@ -79,6 +79,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         c.dispose();
       }
       _measCtrls.clear();
+      for (final c in _makerCtrls.values) {
+        c.dispose();
+      }
+      _makerCtrls.clear();
+      for (final c in _pnCtrls.values) {
+        c.dispose();
+      }
+      _pnCtrls.clear();
+      for (final c in _snCtrls.values) {
+        c.dispose();
+      }
+      _snCtrls.clear();
     }
   }
 
@@ -89,6 +101,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       c.dispose();
     }
     for (final c in _rowNgCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _makerCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _pnCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _snCtrls.values) {
       c.dispose();
     }
     super.dispose();
@@ -160,6 +181,26 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   /// 다음 검수 항목이 있는지(미리보기 패널 표시 여부 판단용)
   bool get _hasNextItem => widget.itemIndex < session.items.length - 1;
 
+  /// 요청(2.5 Gas Flow Test의 PM3 열이 잘려서 안 보이는 문제 수정): "다음
+  /// 항목 미리보기" 패널이 본문 폭의 2/5를 차지하면, PM1~3 x 0/50/100%처럼
+  /// 데이터 열이 많은 표(_dataTableContentWidth가 큼)는 남은 3/5 폭 안에
+  /// 다 들어가지 못해 오른쪽 열(PM3)이 잘려 보인다. 가로 스크롤이 기술적
+  /// 으로는 가능하지만 미리보기 패널이 바로 옆에 붙어 있어 "스크롤해서
+  /// 더 볼 수 있다"는 사실 자체를 사용자가 알아채기 어렵다. 따라서 현재
+  /// 항목이 dataTable이고, 그 표의 전체 폭이 미리보기 패널을 뺀 나머지
+  /// 폭(3/5)보다 넓으면 미리보기 패널을 숨기고 본문에 전체 폭을 양보해
+  /// 표가 잘리지 않고 온전히(또는 최소한 훨씬 적은 스크롤로) 보이게 한다.
+  bool _needsFullWidth(double totalWidth) {
+    if (itemTypeFromStr(item.typeStr) != InspectionItemType.dataTable) {
+      return false;
+    }
+    // header/bodyArea 모두 좌:우 = 3:2 비율이므로 본문에 할당되는 폭은
+    // totalWidth * 3/5. 바깥 padding(16*2) + 좌우 Divider(1px) 정도는
+    // 근사치 계산이라 무시해도 실용적으로 충분하다.
+    final availableIfSplit = totalWidth * 3 / 5 - 32;
+    return _dataTableContentWidth > availableIfSplit;
+  }
+
   @override
   Widget build(BuildContext context) {
     final type = itemTypeFromStr(item.typeStr);
@@ -183,7 +224,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       child: _hasNextItem
           ? LayoutBuilder(
               builder: (context, constraints) {
-                if (constraints.maxWidth < _previewBreakpoint) {
+                if (constraints.maxWidth < _previewBreakpoint ||
+                    _needsFullWidth(constraints.maxWidth)) {
                   return _currentTitleBlock();
                 }
                 return IntrinsicHeight(
@@ -213,7 +255,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final bodyArea = _hasNextItem
         ? LayoutBuilder(
             builder: (context, constraints) {
-              if (constraints.maxWidth < _previewBreakpoint) {
+              if (constraints.maxWidth < _previewBreakpoint ||
+                  _needsFullWidth(constraints.maxWidth)) {
                 return bodyScroll;
               }
               // stretch로 두어 왼쪽 표 영역/구분선/오른쪽 미리보기 패널의
