@@ -2317,18 +2317,12 @@ class SeedData {
         title: '2.19 Mux Board Power Set Check',
         shortTitle: 'Mux Power',
         description: 'Lamp Power 13% 인가',
+        // 요청: "Power Control Board" 참고사진 안내 행 삭제(실제 점검 항목이
+        // 아니므로 제거). _removeMaglevStatorScbRows()가 기존 세션에서도
+        // 동일 라벨 행을 제거한다.
         rows: [
           _okRow('XRMS DROP', '≥0.970'),
           _okRow('XRMS Hunting', '≤0.030'),
-          TableRowTemplate(
-            label: 'Power Control Boards Information',
-            specText: '사진 참조',
-            displayOnly: true,
-            referenceImageUrls: const [
-              'assets/reference/mux_power_control_boards.jpg',
-            ],
-            fullWidthImage: true,
-          ),
         ],
       ),
       _tableItem(

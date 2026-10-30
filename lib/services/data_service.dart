@@ -228,7 +228,13 @@ class DataService extends ChangeNotifier {
     // 올려 _templatesBox를 재시딩하고, _resyncItemTextFromTemplates()가
     // 기존 세션의 shortTitle/extraSpecText/noOutOfSpecColoring/bulkFillRow/
     // inlineTextEdit을 최신 템플릿 기준으로 동기화하도록 한다.
-    const seedVersion = 31;
+    // v32: [요청 반영] 2.19 Mux Board Power Set Check의 "Power Control
+    // Boards Information" 참고사진 안내 행(실제 점검 항목이 아님) 삭제.
+    // seed_data.dart에서 해당 TableRowTemplate을 제거하고,
+    // _kMaglevDummyRowLabelsByTemplate 맵에 'rtp_2_19_mux_power' 항목을
+    // 추가해 _removeMaglevStatorScbRows()가 기존 세션에 남은 동일 라벨
+    // 행도 제거하도록 한다. seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 32;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -517,6 +523,9 @@ class DataService extends ChangeNotifier {
     },
     'rtp_2_11c_maglev_hall_optimize': {'Maglev Hall Optimize Option'},
     'rtp_2_11d_maglev_xyz_sensor': {'Maglev X,Y,Z Sensor Check'},
+    // v32: 2.19 Mux Board Power Set Check의 "Power Control Boards
+    // Information" 참고사진 안내 행도 동일 방식으로 제거.
+    'rtp_2_19_mux_power': {'Power Control Boards Information'},
   };
 
   void _removeMaglevStatorScbRows() {
