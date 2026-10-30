@@ -1477,6 +1477,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
         const SizedBox(height: 10),
+        _bulkApplyBar(),
         LayoutBuilder(
           builder: (context, constraints) {
             // 주의: 아래 SingleChildScrollView(가로)는 자식에게 '무한 폭' 제약을
@@ -3091,6 +3092,161 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 요청(2.18 Lamp Check Lot Number/개수 확인): 팝업 대신 표 안에서 바로
   // 입력하는 인라인 멀티라인 text 셀용 컨트롤러 캐시.
   final Map<TableCellResult, TextEditingController> _inlineTextCtrls = {};
+
+  // 요청(WIRE CONNECTION CHECK / ELEC SETTING·JUMPER CONNECTOR CHECK 전체
+  // 반영): 행 수가 매우 많은(427건/30건) 이 두 항목에 한해 ① OK/NG 타입
+  // 행 전체를 한 번에 OK로 적용하는 버튼과 ② 자유 텍스트(설정값) 행에
+  // 엑셀 등에서 복사한 값을 붙여넣어 행 순서대로 일괄 입력하는 버튼을
+  // 상단에 표시한다. 다른 모든 항목은 영향 없음(기존 UI 그대로 유지).
+  static const Set<String> _bulkApplyTemplateIds = {
+    'rtp_5_wire_connection_check_1',
+    'rtp_5_wire_connection_check_2',
+    'rtp_6_elec_setting_jumper',
+  };
+
+  bool get _supportsBulkApply =>
+      _bulkApplyTemplateIds.contains(item.templateId);
+
+  Widget _bulkApplyBar() {
+    if (!_supportsBulkApply) return const SizedBox.shrink();
+    final okNgRows = item.tableRows
+        .where((r) => !r.displayOnly && r.cellKindStr == 'okNg')
+        .toList();
+    final textRows = item.tableRows
+        .where((r) => !r.displayOnly && r.cellKindStr == 'text')
+        .toList();
+    if (okNgRows.isEmpty && textRows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (okNgRows.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _confirmBulkOk(okNgRows),
+              icon: const Icon(Icons.done_all, size: 18),
+              label: Text('전체 OK 일괄 적용 (${okNgRows.length}건)'),
+            ),
+          if (textRows.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _openBulkPasteDialog(textRows),
+              icon: const Icon(Icons.content_paste, size: 18),
+              label: Text('붙여넣기로 일괄 입력 (${textRows.length}건)'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmBulkOk(List<TableRowResult> rows) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('전체 OK 일괄 적용'),
+        content: Text(
+          'OK/NG 판정 대상 ${rows.length}건을 모두 OK로 일괄 적용합니다.\n'
+          '기존에 입력된 판정 값은 덮어씌워집니다. 계속하시겠습니까?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('취소'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('적용'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() {
+      for (final row in rows) {
+        for (final cell in row.cells) {
+          cell.judge = JudgeResult.ok;
+        }
+      }
+    });
+    _save();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${rows.length}건을 모두 OK로 일괄 적용했습니다'),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
+  Future<void> _openBulkPasteDialog(List<TableRowResult> rows) async {
+    final ctrl = TextEditingController(
+      text: rows
+          .map((r) => r.cells.isNotEmpty ? r.cells.first.textValue : '')
+          .join('\n'),
+    );
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('붙여넣기로 일괄 입력'),
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '엑셀 등에서 값을 복사해 한 줄에 하나씩 붙여넣으세요. '
+                '총 ${rows.length}행이 순서대로(위에서 아래) 매칭됩니다.',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: ctrl,
+                maxLines: 12,
+                minLines: 4,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  hintText: '1행 값\n2행 값\n3행 값 ...',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('취소'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+            child: const Text('적용'),
+          ),
+        ],
+      ),
+    );
+    if (result == null) return;
+    final lines = result.split('\n');
+    var applied = 0;
+    setState(() {
+      for (var i = 0; i < rows.length && i < lines.length; i++) {
+        if (rows[i].cells.isEmpty) continue;
+        final cell = rows[i].cells.first;
+        final value = lines[i].trim();
+        cell.textValue = value;
+        _inlineTextCtrls[cell]?.text = value;
+        applied++;
+      }
+    });
+    _save();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$applied건을 일괄 입력했습니다'),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
 
   // 요청(2.18 Lamp Check Watt/Generation/수량): 같은 행의 첫 번째 컬럼 값을
   // 나머지 모든 컬럼(PM2, PM3 등)에 동일하게 복사한다.
