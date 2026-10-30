@@ -72,6 +72,24 @@ class TableRowTemplate {
   // 및 NG 판정(hasNg)에서도 제외하며, PDF/Word 출력 시에도 데이터 셀을
   // 비워둔다(사진만 별도 블록으로 표시).
   final bool displayOnly;
+  // 요청(2.17 Reflection Check): 원본 문서에는 Check Point/Pyro. No 외에
+  // "Spec"(예: "Emissivity 0.681 Wafer: 9000±200")이 별도 열로 존재하는데,
+  // specColumnHeader/specText 슬롯이 이미 "Pyro. No" 표시에 쓰이고 있어
+  // Spec 열이 통째로 빠져 있었다. 이 필드가 비어있지 않은 행이 하나라도
+  // 있으면 테이블에 "Spec"이라는 이름의 추가 열을 하나 더 그려서(기존 Spec
+  // 슬롯과 별개) 항상 표시만 하는 참고 텍스트를 보여준다(판정에는 관여하지
+  // 않음).
+  final String extraSpecText;
+  // 요청(2.18 Lamp Check Watt/수량/Lot): Watt/Generation/수량처럼 PM1~3이
+  // 대부분 같은 값인 행은, 첫 번째 열 값을 입력한 뒤 버튼 한 번으로 나머지
+  // 열에 동일하게 복사할 수 있게 한다(merged처럼 값 자체를 공유하지 않고,
+  // 각 열은 독립적으로 수정 가능하되 초기 입력만 보조).
+  final bool bulkFillRow;
+  // 요청(2.18 Lamp Check Lot Number/개수 확인): Lot Number처럼 입력할
+  // 내용이 길어 팝업(AlertDialog)으로 입력하면 불편한 text 셀은, 팝업 대신
+  // 표 셀 안에 바로 여러 줄 입력 가능한 TextField를 배치해 그 자리에서
+  // 바로 입력할 수 있게 한다.
+  final bool inlineTextEdit;
 
   TableRowTemplate({
     required this.label,
@@ -97,6 +115,9 @@ class TableRowTemplate {
     this.graphInput = false,
     this.fullWidthImage = false,
     this.displayOnly = false,
+    this.extraSpecText = '',
+    this.bulkFillRow = false,
+    this.inlineTextEdit = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -123,6 +144,9 @@ class TableRowTemplate {
     'graphInput': graphInput,
     'fullWidthImage': fullWidthImage,
     'displayOnly': displayOnly,
+    'extraSpecText': extraSpecText,
+    'bulkFillRow': bulkFillRow,
+    'inlineTextEdit': inlineTextEdit,
   };
 
   factory TableRowTemplate.fromJson(
@@ -165,6 +189,9 @@ class TableRowTemplate {
     graphInput: j['graphInput'] as bool? ?? false,
     fullWidthImage: j['fullWidthImage'] as bool? ?? false,
     displayOnly: j['displayOnly'] as bool? ?? false,
+    extraSpecText: j['extraSpecText'] as String? ?? '',
+    bulkFillRow: j['bulkFillRow'] as bool? ?? false,
+    inlineTextEdit: j['inlineTextEdit'] as bool? ?? false,
   );
 }
 
