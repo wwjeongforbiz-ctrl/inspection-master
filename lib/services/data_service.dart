@@ -246,7 +246,16 @@ class DataService extends ChangeNotifier {
     // pmIndex를 seed_data.dart에 새로 지정했으므로
     // _resyncItemTextFromTemplates()가 기존 세션의 pmIndex도 라벨 기준
     // 동기화하도록 추가했다. seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 33;
+    // v34: [요청 반영, 원본과 다름 제보] 2.35 TM Wafer Sensor Position
+    // Check(Only ISSG)이 원본 문서(검수 표 1행 + Station/다이어그램은 참고
+    // 사진)와 달리 Station별 Left/Right Sensor Num 5행을 실제 입력 표로
+    // 잘못 구현되어 있던 것을 원복: columns를 '결과' 1열로, rows를
+    // "TM Wafer Sensor Position Patch파일 적용" _okRow 1행으로 되돌리고,
+    // Station 표(신규 생성 이미지)+I/Fork Type 다이어그램 2장을 항목 레벨
+    // referenceImageUrls(참고 사진, 입력 대상 아님)로 이동. 기존 세션의
+    // 예전 6행 구조를 새 1행 구조로 재구성하는 _resyncTmWaferSensorRows()를
+    // 추가했다. seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 34;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -325,6 +334,7 @@ class DataService extends ChangeNotifier {
     _resyncMfcSnRowOrder();
     _resyncMfcSnMakerPnSnFields();
     _resyncEdgeRingSeasoningLabels();
+    _resyncTmWaferSensorRows();
     notifyListeners();
   }
 
@@ -856,6 +866,98 @@ class DataService extends ChangeNotifier {
         if (changed) {
           _sessionsBox.put(session.id, session.toJson());
         }
+      }
+    }
+  }
+
+  /// 요청(2.35 TM Wafer Sensor Position Check, 원본과 다름 제보): 과거
+  /// 버전은 Station별 Left/Right Sensor Num(Load Lock A/B, Chamber A/B/C
+  /// 5행)을 실제 입력 가능한 숫자 표로 잘못 만들었으나, 원본 문서는 검수
+  /// 표에 "TM Wafer Sensor Position Patch파일 적용" 1행(OK/NG)만 있고
+  /// Station 표/다이어그램은 그 아래 참고 사진(항목 레벨 referenceImageUrls)
+  /// 으로만 배치된다. seed_data.dart를 1행(_okRow) + 항목 레벨 참고사진
+  /// 3장 구조로 되돌렸으므로, 이미 생성된 기존 세션에 남아있는 예전 6행
+  /// 구조(5개 number 행 + displayOnly 다이어그램 행)를 새 1행 구조로
+  /// 재구성한다. 행 개수/종류(cellKind)가 모두 바뀌므로 다른 범용
+  /// _resync*Rows() 헬퍼(라벨 매칭 복원/재배열 전용)로는 처리할 수 없어
+  /// 전용 함수를 둔다. 예전 Station 숫자 입력값은 새 구조에 대응되는
+  /// 필드가 없으므로 보존하지 않고(애초에 원본에는 없던 잘못된 입력
+  /// 항목), 동일 라벨("TM Wafer Sensor Position Patch파일 적용")의 예전
+  /// 판정값만 있으면 그대로 이어받는다.
+  void _resyncTmWaferSensorRows() {
+    const templateId = 'rtp_2_35_tm_wafer_sensor';
+    InspectionItemTemplate? template;
+    for (final set in templateSets) {
+      for (final t in set.items) {
+        if (t.id == templateId) {
+          template = t;
+          break;
+        }
+      }
+      if (template != null) break;
+    }
+    if (template == null || template.tableRows.isEmpty) return;
+    final correctRows = template.tableRows;
+    final correctLabels = correctRows.map((r) => r.label).toSet();
+
+    for (final session in sessions) {
+      for (final item in session.items) {
+        if (item.templateId != templateId) continue;
+        final currentLabels = item.tableRows.map((r) => r.label).toSet();
+        if (item.tableRows.length == correctRows.length &&
+            currentLabels.difference(correctLabels).isEmpty &&
+            correctLabels.difference(currentLabels).isEmpty) {
+          continue; // 이미 최신 구조
+        }
+        final oldByLabel = <String, TableRowResult>{
+          for (final r in item.tableRows) r.label: r,
+        };
+        final rebuilt = <TableRowResult>[];
+        for (final tmplRow in correctRows) {
+          final old = oldByLabel[tmplRow.label];
+          final keepOld =
+              old != null && old.cellKindStr == cellKindToStr(tmplRow.cellKind);
+          rebuilt.add(
+            TableRowResult(
+              label: tmplRow.label,
+              specText: tmplRow.specText,
+              cellKindStr: cellKindToStr(tmplRow.cellKind),
+              specMin: tmplRow.specMin,
+              specMax: tmplRow.specMax,
+              unit: tmplRow.unit,
+              merged: tmplRow.merged,
+              makerPnSn: tmplRow.makerPnSn,
+              makerLabel: tmplRow.makerLabel,
+              modelLabel: tmplRow.modelLabel,
+              groupKey: tmplRow.groupKey,
+              pmIndex: tmplRow.pmIndex,
+              cellSpecMin: tmplRow.cellSpecMin,
+              cellSpecMax: tmplRow.cellSpecMax,
+              cells: keepOld
+                  ? old.cells
+                  : List.generate(
+                      tmplRow.merged ? 1 : item.tableColumns.length,
+                      (_) => TableCellResult(),
+                    ),
+              photoSlotLabels: tmplRow.photoSlotLabels,
+              referenceImageUrls: tmplRow.referenceImageUrls,
+              referenceImageLabels: tmplRow.referenceImageLabels,
+              choiceOptions: tmplRow.choiceOptions,
+              imageNote: tmplRow.imageNote,
+              graphInput: tmplRow.graphInput,
+              fullWidthImage: tmplRow.fullWidthImage,
+              displayOnly: tmplRow.displayOnly,
+              extraSpecText: tmplRow.extraSpecText,
+              noOutOfSpecColoring: tmplRow.noOutOfSpecColoring,
+              bulkFillRow: tmplRow.bulkFillRow,
+              inlineTextEdit: tmplRow.inlineTextEdit,
+            ),
+          );
+        }
+        item.tableRows = rebuilt;
+        item.tableColumns = template.tableColumns;
+        item.checkPointColumnHeader = template.checkPointColumnHeader;
+        _sessionsBox.put(session.id, session.toJson());
       }
     }
   }

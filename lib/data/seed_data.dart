@@ -2689,56 +2689,24 @@ class SeedData {
         order: 52,
         title: '2.35 TM Wafer Sensor Position Check (Only ISSG)',
         shortTitle: 'TM Wafer Sensor',
-        description: 'Station 별 Left/Right Sensor Num이 기준값과 일치하는지 실측하여 입력하세요.',
-        // 원본 문서에는 "Station | Left Sensor Num | Right Sensor Num" 5행
-        // 데이터 표(Load Lock A/B, Chamber A/B/C)가 있었으나, 예전 구현에는
-        // 이 표가 description 텍스트 요약으로만 남아있고 실제 rows에는 참고
-        // 사진(다이어그램) 1행만 있어 화면/PDF/Word에 표 자체가 나오지 않던
-        // 문제(#버그 제보)를 수정: Station별 Left/Right Sensor Num을 실제
-        // 입력 가능한 표로 복원한다.
-        checkPointColumnHeader: 'Station',
-        columns: const ['Left Sensor Num', 'Right Sensor Num'],
-        rows: [
-          _numRow(
-            'Load Lock A',
-            spec: 'L:15 / R:21',
-            cellMin: const [15, 21],
-            cellMax: const [15, 21],
-          ),
-          _numRow(
-            'Load Lock B',
-            spec: 'L:15 / R:21',
-            cellMin: const [15, 21],
-            cellMax: const [15, 21],
-          ),
-          _numRow(
-            'Chamber A',
-            spec: 'L:9 / R:17',
-            cellMin: const [9, 17],
-            cellMax: const [9, 17],
-          ),
-          _numRow(
-            'Chamber B',
-            spec: 'L:10 / R:18',
-            cellMin: const [10, 18],
-            cellMax: const [10, 18],
-          ),
-          _numRow(
-            'Chamber C',
-            spec: 'L:11 / R:19',
-            cellMin: const [11, 19],
-            cellMax: const [11, 19],
-          ),
-          TableRowTemplate(
-            label: 'TM Wafer Sensor Position Patch파일 적용',
-            specText: '그림 참조',
-            referenceImageUrls: const [
-              'assets/reference/tm_wafer_sensor_position1.jpg',
-              'assets/reference/tm_wafer_sensor_position2.jpg',
-            ],
-            referenceImageLabels: const ['I Type 설정', 'Fork Type 설정'],
-          ),
+        // 요청(원본과 다름, 수정): 예전에 Station별 Left/Right Sensor Num을
+        // 실제 입력 가능한 OK/NG·숫자 표로 잘못 만들었던 것을 원복한다.
+        // 원본 문서는 검수 표(Check Point/Spec/Check Result)에 "TM Wafer
+        // Sensor Position Patch파일 적용" 1행만 있고(Spec: "그림 참조"),
+        // Station별 Left/Right Sensor Num 표와 I/Fork Type 다이어그램은
+        // 그 아래 "사진 참조)" 섹션에 참고용으로만 배치되어 실제 입력 대상이
+        // 아니다. columns를 단일 '결과' 열로 되돌리고, Station 표는 이미지로
+        // 만들어 항목 레벨 참고 사진(referenceImageUrls)으로 다이어그램
+        // 2장과 함께 표시한다(원본과 동일 순서: Station 표 → I Type → Fork
+        // Type).
+        columns: const ['결과'],
+        rows: [_okRow('TM Wafer Sensor Position Patch파일 적용', '그림 참조')],
+        referenceImageUrls: const [
+          'assets/reference/tm_wafer_sensor_station_table.jpg',
+          'assets/reference/tm_wafer_sensor_position1.jpg',
+          'assets/reference/tm_wafer_sensor_position2.jpg',
         ],
+        referenceImageLabels: const ['', 'I Type 설정', 'Fork Type 설정'],
       ),
       _tableItem(
         id: 'rtp_2_36_efem_light_curtain',
