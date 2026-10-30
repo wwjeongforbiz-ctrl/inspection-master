@@ -2095,22 +2095,113 @@ class SeedData {
         description:
             'PM1/PM2/PM3 × Pyro No.1~5 Emissivity 측정값. Spec : 0.681±0.02',
         columns: const ['Emissivity'],
+        // 요청(전면 수정): PM1/PM2/PM3 탭 전환으로 한 화면에 들어오게 함.
         rows: [
-          _numRow('PM1 Pyro No.1', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM1 Pyro No.2', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM1 Pyro No.3', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM1 Pyro No.4', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM1 Pyro No.5', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM2 Pyro No.1', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM2 Pyro No.2', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM2 Pyro No.3', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM2 Pyro No.4', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM2 Pyro No.5', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM3 Pyro No.1', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM3 Pyro No.2', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM3 Pyro No.3', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM3 Pyro No.4', spec: '0.681±0.02', min: 0.661, max: 0.701),
-          _numRow('PM3 Pyro No.5', spec: '0.681±0.02', min: 0.661, max: 0.701),
+          _numRow(
+            'PM1 Pyro No.1',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 0,
+          ),
+          _numRow(
+            'PM1 Pyro No.2',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 0,
+          ),
+          _numRow(
+            'PM1 Pyro No.3',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 0,
+          ),
+          _numRow(
+            'PM1 Pyro No.4',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 0,
+          ),
+          _numRow(
+            'PM1 Pyro No.5',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 0,
+          ),
+          _numRow(
+            'PM2 Pyro No.1',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 1,
+          ),
+          _numRow(
+            'PM2 Pyro No.2',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 1,
+          ),
+          _numRow(
+            'PM2 Pyro No.3',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 1,
+          ),
+          _numRow(
+            'PM2 Pyro No.4',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 1,
+          ),
+          _numRow(
+            'PM2 Pyro No.5',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 1,
+          ),
+          _numRow(
+            'PM3 Pyro No.1',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 2,
+          ),
+          _numRow(
+            'PM3 Pyro No.2',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 2,
+          ),
+          _numRow(
+            'PM3 Pyro No.3',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 2,
+          ),
+          _numRow(
+            'PM3 Pyro No.4',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 2,
+          ),
+          _numRow(
+            'PM3 Pyro No.5',
+            spec: '0.681±0.02',
+            min: 0.661,
+            max: 0.701,
+            pmIndex: 2,
+          ),
         ],
       ),
       _tableItem(
@@ -2147,6 +2238,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 0,
           ),
           _numRow(
             'PM1',
@@ -2156,6 +2248,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 0,
           ),
           _numRow(
             'PM1',
@@ -2165,6 +2258,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 0,
           ),
           _numRow(
             'PM1',
@@ -2174,6 +2268,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 0,
           ),
           _numRow(
             'PM1',
@@ -2183,6 +2278,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 0,
           ),
           _numRow(
             'PM2',
@@ -2192,6 +2288,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 1,
           ),
           _numRow(
             'PM2',
@@ -2201,6 +2298,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 1,
           ),
           _numRow(
             'PM2',
@@ -2210,6 +2308,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 1,
           ),
           _numRow(
             'PM2',
@@ -2219,6 +2318,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 1,
           ),
           _numRow(
             'PM2',
@@ -2228,6 +2328,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 1,
           ),
           _numRow(
             'PM3',
@@ -2237,6 +2338,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 2,
           ),
           _numRow(
             'PM3',
@@ -2246,6 +2348,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 2,
           ),
           _numRow(
             'PM3',
@@ -2255,6 +2358,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 2,
           ),
           _numRow(
             'PM3',
@@ -2264,6 +2368,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 2,
           ),
           _numRow(
             'PM3',
@@ -2273,6 +2378,7 @@ class SeedData {
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             noColor: true,
+            pmIndex: 2,
           ),
         ],
       ),
@@ -2415,13 +2521,16 @@ class SeedData {
         description: 'Module/Arm 별 R / T / BTO / Lower Teaching 값',
         columns: const ['R', 'T', 'BTO', 'Lower'],
         hideSpecColumn: true,
+        // 요청(전면 수정): PM1/PM2/PM3 Arm 행만 탭으로 묶고, LL A/B Arm
+        // 행은 공통(commonRows)으로 항상 표시한다(_mfcSnTabbedBody()와
+        // 동일 패턴).
         rows: [
-          _textRow('PM1(Position3) A arm'),
-          _textRow('PM1(Position3) B arm'),
-          _textRow('PM2(Position4) A arm'),
-          _textRow('PM2(Position4) B arm'),
-          _textRow('PM3(Position5) A arm'),
-          _textRow('PM3(Position5) B arm'),
+          _textRow('PM1(Position3) A arm', '', false, false, 0),
+          _textRow('PM1(Position3) B arm', '', false, false, 0),
+          _textRow('PM2(Position4) A arm', '', false, false, 1),
+          _textRow('PM2(Position4) B arm', '', false, false, 1),
+          _textRow('PM3(Position5) A arm', '', false, false, 2),
+          _textRow('PM3(Position5) B arm', '', false, false, 2),
           _textRow('LLA A arm'),
           _textRow('LLA B arm'),
           _textRow('LLB A arm'),
@@ -2499,10 +2608,15 @@ class SeedData {
         shortTitle: 'DSP Firmware',
         specColumnHeader: 'Firmware Version',
         columns: const ['결과'],
+        // 요청: OK/NG 버튼 대신 실제 Firmware Version 값을 직접 입력하도록
+        // 수기 기입(text) 방식으로 변경. Spec 열에는 기준값을 참고용으로
+        // 계속 표시한다. cellKind가 okNg→text로 바뀌므로
+        // _resyncItemTextFromTemplates()가 기존 세션의 입력값도 동일 라벨
+        // 기준으로 자동 동기화한다(2.31 Blade Type 등과 동일 패턴).
         rows: [
-          _okRow('PM1', '33220320.0'),
-          _okRow('PM2', '33220320.0'),
-          _okRow('PM3', '33220320.0'),
+          _textRow('PM1', '33220320.0'),
+          _textRow('PM2', '33220320.0'),
+          _textRow('PM3', '33220320.0'),
         ],
       ),
       _tableItem(

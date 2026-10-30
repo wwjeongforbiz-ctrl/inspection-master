@@ -234,7 +234,19 @@ class DataService extends ChangeNotifier {
     // _kMaglevDummyRowLabelsByTemplate 맵에 'rtp_2_19_mux_power' 항목을
     // 추가해 _removeMaglevStatorScbRows()가 기존 세션에 남은 동일 라벨
     // 행도 제거하도록 한다. seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 32;
+    // v33: [요청 반영, 전면 수정] (1) 2.29 DSP Firmware Version Check를
+    // OK/NG 버튼 대신 실제 Firmware Version을 수기 입력하는 text 행으로
+    // 변경(cellKind okNg->text, Spec 열에 기준값 유지).
+    // (2) Check Point 라벨이 길어 "..."로 잘림이 발생하던 문제를
+    // item_detail_screen.dart의 _labelColWidth가 TextPainter로 가장 긴
+    // 라벨 폭을 측정해 자동으로 넓히도록 수정(전체 항목 공통 적용).
+    // (3) 세로로 길어 스크롤이 필요하던 2.14 Pyrometer S/N, 2.16 Response
+    // Calibration, 2.17 Reflection, 2.24 Teaching(TM) 항목에 PM1/PM2/PM3
+    // 탭 전환 적용(_pmRowsTabbedBody, 2.6 MFC S/N과 동일 패턴 재사용).
+    // pmIndex를 seed_data.dart에 새로 지정했으므로
+    // _resyncItemTextFromTemplates()가 기존 세션의 pmIndex도 라벨 기준
+    // 동기화하도록 추가했다. seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 33;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -1023,6 +1035,15 @@ class DataService extends ChangeNotifier {
             }
             if (r.inlineTextEdit != tr.inlineTextEdit) {
               r.inlineTextEdit = tr.inlineTextEdit;
+              changed = true;
+            }
+            // v33: 2.14 Pyrometer S/N, 2.16 Response Cal, 2.17 Reflection,
+            // 2.24 Teaching(TM) 등 세로로 긴 표에 PM1/PM2/PM3 탭 전환을
+            // 적용하면서 pmIndex가 새로 지정됨. 기존 세션도 동일 라벨
+            // 기준으로 pmIndex를 최신 템플릿 값으로 동기화해야 탭 분류가
+            // 정상 동작한다.
+            if (r.pmIndex != tr.pmIndex) {
+              r.pmIndex = tr.pmIndex;
               changed = true;
             }
           }

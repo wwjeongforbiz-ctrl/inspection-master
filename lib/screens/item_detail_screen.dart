@@ -1437,6 +1437,33 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (item.templateId == 'rtp_2_6_mfc_sn') {
       return _mfcSnTabbedBody();
     }
+    // 요청(전면 수정): 표가 세로로 길어 스크롤이 필요한 항목들도
+    // PM1/PM2/PM3 탭 전환으로 한 화면에 들어오게 한다(_pmRowsTabbedBody
+    // 재사용, 중복 코드 없음).
+    if (item.templateId == 'rtp_2_14_pyro_sn') {
+      return _pmRowsTabbedBody(
+        pmLabels: const ['PM1', 'PM2', 'PM3'],
+        helpText: '위에서 PM을 선택한 뒤 Pyro. No별 Serial / Host&Firmware Ver.을 입력하세요.',
+      );
+    }
+    if (item.templateId == 'rtp_2_16_response_cal') {
+      return _pmRowsTabbedBody(
+        pmLabels: const ['PM1', 'PM2', 'PM3'],
+        helpText: '위에서 PM을 선택한 뒤 Pyro No.1~5 Emissivity 측정값을 입력하세요.',
+      );
+    }
+    if (item.templateId == 'rtp_2_17_reflection') {
+      return _pmRowsTabbedBody(
+        pmLabels: const ['PM1', 'PM2', 'PM3'],
+        helpText: '위에서 PM을 선택한 뒤 Pyro No.1~5 Reflection 값을 입력하세요.',
+      );
+    }
+    if (item.templateId == 'rtp_2_24_teaching_tm') {
+      return _pmRowsTabbedBody(
+        pmLabels: const ['PM1', 'PM2', 'PM3'],
+        helpText: '위에서 PM을 선택한 뒤 A/B arm Teaching 값을 입력하세요. LLA/LLB는 항상 표시됩니다.',
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1909,6 +1936,85 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               const Divider(height: 1),
               for (var i = 0; i < pmRows.length; i++) ...[
                 _dataTableRow(pmRows[i], cols, showLabel: true),
+                if (i != pmRows.length - 1) const Divider(height: 1),
+              ],
+            ],
+          ),
+        ),
+        ..._referenceImageBlocks(),
+        ..._itemReferenceImageBlock(),
+        for (final row in ngRows)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _rowNgPanel(row),
+          ),
+        if (item.footnote.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              item.footnote,
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // 요청(전면 수정: 표가 세로로 길어 스크롤이 필요한 항목들에 PM1/PM2/PM3
+  // 탭 전환 적용): _mfcSnTabbedBody()와 동일한 구조를 범용화한 함수.
+  // pmIndex가 null인 행(예: 2.24 TM의 LLA/LLB)은 공통 행으로 항상 표시,
+  // pmIndex가 있는 행만 탭으로 묶는다. 2.14/2.16/2.17/2.24(TM) 등 여러
+  // 항목에서 재사용하여 중복 코드 없이 적용한다.
+  Widget _pmRowsTabbedBody({
+    required List<String> pmLabels,
+    required String helpText,
+  }) {
+    final cols = item.tableColumns;
+    final commonRows = item.tableRows.where((r) => r.pmIndex == null).toList();
+    final ngRows = item.tableRows.where((r) => r.hasNg).toList();
+    final tab = _pmTabIndex.clamp(0, pmLabels.length - 1);
+    final pmRows = item.tableRows.where((r) => r.pmIndex == tab).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Check Result 입력',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 4),
+        Text(helpText, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+        const SizedBox(height: 10),
+        if (commonRows.isNotEmpty) ...[
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _dataTableHeaderRow(cols),
+                const Divider(height: 1),
+                for (var i = 0; i < commonRows.length; i++) ...[
+                  _dataTableRow(commonRows[i], cols, showLabel: true),
+                  if (i != commonRows.length - 1) const Divider(height: 1),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        _pmTabBar(pmLabels),
+        const SizedBox(height: 12),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _dataTableHeaderRow(cols),
+              const Divider(height: 1),
+              for (var i = 0; i < pmRows.length; i++) ...[
+                _dataTableRow(
+                  pmRows[i],
+                  cols,
+                  showLabel:
+                      i == 0 || pmRows[i - 1].label != pmRows[i].label,
+                ),
                 if (i != pmRows.length - 1) const Divider(height: 1),
               ],
             ],
