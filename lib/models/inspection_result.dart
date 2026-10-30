@@ -143,6 +143,19 @@ class TableRowResult {
   // 완료/NG 체크 대상에서 제외). 템플릿에서 복사됨.
   bool displayOnly;
   String? chartDataJson; // graphInput 행에 입력된 숫자 데이터(재수정용, ChartInputData.toJson())
+  // 요청(2.17 Reflection Check): Check Point/Pyro.No 열과 별개로 원본 문서의
+  // "Spec"(예: "Emissivity 0.681 Wafer: 9000±200") 텍스트를 항상 표시만
+  // 하는 추가 열에 보여주기 위한 필드. 비어있으면 Spec 추가 열 자체를 그리지 않는다.
+  String extraSpecText;
+  // 요청(2.17 Reflection Check): true면 숫자 셀의 OK/NG(초록/빨강) 자동 판정
+  // 색상을 끄고, 입력값을 있는 그대로(중립 색)만 표시한다.
+  bool noOutOfSpecColoring;
+  // 요청(2.18 Lamp Check): PM1~3 값이 대부분 동일한 행에 "일괄 적용" 버튼을
+  // 표시해서 첫 번째로 입력한 값을 나머지 컬럼에 복사할 수 있게 한다.
+  bool bulkFillRow;
+  // 요청(2.18 Lamp Check Lot Number/개수 확인): 팝업 대신 표 셀 안에서 바로
+  // 여러 줄 입력이 가능한 text 셀로 렌더링한다.
+  bool inlineTextEdit;
 
   TableRowResult({
     required this.label,
@@ -174,6 +187,10 @@ class TableRowResult {
     this.fullWidthImage = false,
     this.displayOnly = false,
     this.chartDataJson,
+    this.extraSpecText = '',
+    this.noOutOfSpecColoring = false,
+    this.bulkFillRow = false,
+    this.inlineTextEdit = false,
   });
 
   double? _minFor(int ci) => specMinFor(ci);
@@ -248,6 +265,10 @@ class TableRowResult {
     'fullWidthImage': fullWidthImage,
     'displayOnly': displayOnly,
     'chartDataJson': chartDataJson,
+    'extraSpecText': extraSpecText,
+    'noOutOfSpecColoring': noOutOfSpecColoring,
+    'bulkFillRow': bulkFillRow,
+    'inlineTextEdit': inlineTextEdit,
   };
 
   factory TableRowResult.fromJson(Map<dynamic, dynamic> j) => TableRowResult(
@@ -309,6 +330,10 @@ class TableRowResult {
     fullWidthImage: j['fullWidthImage'] as bool? ?? false,
     displayOnly: j['displayOnly'] as bool? ?? false,
     chartDataJson: j['chartDataJson'] as String?,
+    extraSpecText: j['extraSpecText'] as String? ?? '',
+    noOutOfSpecColoring: j['noOutOfSpecColoring'] as bool? ?? false,
+    bulkFillRow: j['bulkFillRow'] as bool? ?? false,
+    inlineTextEdit: j['inlineTextEdit'] as bool? ?? false,
   );
 }
 
