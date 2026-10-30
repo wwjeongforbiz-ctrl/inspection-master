@@ -52,6 +52,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   late DataService data;
   late InspectionSession session;
   int _tabIndex = 0;
+  // 요청(2.5 Gas Flow Test / 2.6 MFC S/N Check PM1/PM2/PM3 탭 전환): 다열
+  // 가로 배치 대신 PM별로 탭을 눌러 전환하면 표가 가로로 넓어지지 않아
+  // "다음 검수 항목" 미리보기 패널과 공간을 다투지 않는다. _tabIndex(측정
+  // measurementTabs 전용)와 별도로 관리한다.
+  int _pmTabIndex = 0;
   final Map<String, TextEditingController> _measCtrls = {};
   final TextEditingController _ngDetailCtrl = TextEditingController();
 
@@ -75,6 +80,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       item = session.items[widget.itemIndex];
       _ngDetailCtrl.text = item.ngDetail;
       _tabIndex = 0;
+      _pmTabIndex = 0;
       for (final c in _measCtrls.values) {
         c.dispose();
       }
@@ -184,26 +190,6 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   /// 다음 검수 항목이 있는지(미리보기 패널 표시 여부 판단용)
   bool get _hasNextItem => widget.itemIndex < session.items.length - 1;
 
-  /// 요청(2.5 Gas Flow Test의 PM3 열이 잘려서 안 보이는 문제 수정): "다음
-  /// 항목 미리보기" 패널이 본문 폭의 2/5를 차지하면, PM1~3 x 0/50/100%처럼
-  /// 데이터 열이 많은 표(_dataTableContentWidth가 큼)는 남은 3/5 폭 안에
-  /// 다 들어가지 못해 오른쪽 열(PM3)이 잘려 보인다. 가로 스크롤이 기술적
-  /// 으로는 가능하지만 미리보기 패널이 바로 옆에 붙어 있어 "스크롤해서
-  /// 더 볼 수 있다"는 사실 자체를 사용자가 알아채기 어렵다. 따라서 현재
-  /// 항목이 dataTable이고, 그 표의 전체 폭이 미리보기 패널을 뺀 나머지
-  /// 폭(3/5)보다 넓으면 미리보기 패널을 숨기고 본문에 전체 폭을 양보해
-  /// 표가 잘리지 않고 온전히(또는 최소한 훨씬 적은 스크롤로) 보이게 한다.
-  bool _needsFullWidth(double totalWidth) {
-    if (itemTypeFromStr(item.typeStr) != InspectionItemType.dataTable) {
-      return false;
-    }
-    // header/bodyArea 모두 좌:우 = 3:2 비율이므로 본문에 할당되는 폭은
-    // totalWidth * 3/5. 바깥 padding(16*2) + 좌우 Divider(1px) 정도는
-    // 근사치 계산이라 무시해도 실용적으로 충분하다.
-    final availableIfSplit = totalWidth * 3 / 5 - 32;
-    return _dataTableContentWidth > availableIfSplit;
-  }
-
   @override
   Widget build(BuildContext context) {
     final type = itemTypeFromStr(item.typeStr);
@@ -227,8 +213,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       child: _hasNextItem
           ? LayoutBuilder(
               builder: (context, constraints) {
-                if (constraints.maxWidth < _previewBreakpoint ||
-                    _needsFullWidth(constraints.maxWidth)) {
+                if (constraints.maxWidth < _previewBreakpoint) {
                   return _currentTitleBlock();
                 }
                 return IntrinsicHeight(
@@ -258,8 +243,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final bodyArea = _hasNextItem
         ? LayoutBuilder(
             builder: (context, constraints) {
-              if (constraints.maxWidth < _previewBreakpoint ||
-                  _needsFullWidth(constraints.maxWidth)) {
+              if (constraints.maxWidth < _previewBreakpoint) {
                 return bodyScroll;
               }
               // stretch로 두어 왼쪽 표 영역/구분선/오른쪽 미리보기 패널의
@@ -1432,12 +1416,17 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // _rowNgPanel 참고) — 한 화면에 여러 NG 행이 있어도 각자 독립적으로 표시됨.
   Widget _dataTableBody() {
     final cols = item.tableColumns;
-    // 요청(2.6 MFC Serial Number Check가 너무 길어 PM별로 나눠 보여주기):
-    // 이 항목만 PM1/PM2/PM3(+공통) 3개 패널로 재구성한 전용 레이아웃을
-    // 사용한다. 다른 모든 dataTable 항목은 기존 _dataTableSingleColumnCard/
-    // _dataTableColumnCard 경로를 그대로 사용하므로 영향이 없다.
+    // 요청(표가 가로로 넓어져 "다음 검수 항목" 미리보기와 공간을 다투지
+    // 않도록 PM1/PM2/PM3를 탭으로 전환): 2.5 Gas Flow Test(PM별 0/50/100%
+    // 3열씩 묶음)와 2.6 MFC Serial Number Check(PM별 행 그룹)는 이 두 전용
+    // 레이아웃으로 렌더링한다. 다른 모든 dataTable 항목은 기존
+    // _dataTableSingleColumnCard/_dataTableColumnCard 경로를 그대로
+    // 사용하므로 영향이 없다.
+    if (item.templateId == 'rtp_2_5_gasflow') {
+      return _gasFlowTabbedBody();
+    }
     if (item.templateId == 'rtp_2_6_mfc_sn') {
-      return _mfcSnGroupedBody();
+      return _mfcSnTabbedBody();
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1718,16 +1707,54 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  // 요청(2.6 MFC Serial Number Check 전용 레이아웃): 세로로 너무 길어지는
-  // 단일 표 대신, 공통(L/L, TM) 행 + PM1/PM2/PM3(CH#A/B/C) 3개 패널로
-  // 나눠 보여준다. 화면이 넓으면 3개 패널이 가로로 나란히(Wrap) 배치되고,
-  // 좁으면 자동으로 다음 줄로 넘어가 세로 스크롤 부담이 줄어든다. 각
-  // 패널 안의 Maker/P·N/S·N 입력은 _makerPnSnCell(인라인 TextField)을
-  // 그대로 재사용해 다른 항목과 입력 방식이 동일하게 유지된다.
-  Widget _mfcSnGroupedBody() {
+  // 요청(PM1/PM2/PM3 탭 전환으로 표가 가로로 넓어지지 않게): 탭 1개를
+  // 그리는 공통 위젯. 선택된 탭은 네이비 배경+흰 글씨, 나머지는 테두리만
+  // 있는 흰 버튼으로 표시해 측정(measurementTabs) 탭과 동일한 톤을 쓴다.
+  Widget _pmTabBar(List<String> labels) {
+    return Row(
+      children: [
+        for (var i = 0; i < labels.length; i++)
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _pmTabIndex = i),
+              child: Container(
+                margin: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 6),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: i == _pmTabIndex ? AppColors.primary : Colors.white,
+                  border: Border.all(color: AppColors.primary),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  labels[i],
+                  style: TextStyle(
+                    color: i == _pmTabIndex ? Colors.white : AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // 요청(2.5 Gas Flow Test): PM1/PM2/PM3 x 0/50/100% = 9개 데이터 열을
+  // 한 화면에 가로로 다 펼치면 PM3 열이 "다음 검수 항목" 미리보기 패널에
+  // 가려 잘려 보이던 문제가 있었다. 탭으로 PM을 전환해 한 번에 3개 열
+  // (해당 PM의 0/50/100%)만 보여주면 표 폭이 좁아져 미리보기와 공존할 수
+  // 있다. 탭을 눌러도 다른 PM의 입력값은 그대로 유지된다(렌더링 범위만
+  // colIndices로 제한할 뿐 데이터는 공유).
+  Widget _gasFlowTabbedBody() {
     final cols = item.tableColumns;
-    final commonRows = item.tableRows.where((r) => r.pmIndex == null).toList();
-    final ngRows = item.tableRows.where((r) => r.hasNg).toList();
+    final rows = item.tableRows;
+    final ngRows = rows.where((r) => r.hasNg).toList();
+    final pmLabels = ['PM1', 'PM2', 'PM3'];
+    final tab = _pmTabIndex.clamp(0, pmLabels.length - 1);
+    final colIndices = [tab * 3, tab * 3 + 1, tab * 3 + 2];
+    final pmCols = colIndices.map((i) => cols[i]).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1737,23 +1764,30 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'PM별 패널에서 각 MFC의 Maker / P·N / S·N을 그 자리에서 입력하세요. '
-          '복사 아이콘(⧉)을 누르면 같은 가스 종류의 다른 PM에도 Maker/P·N이 일괄 적용됩니다.',
+          '위에서 PM을 선택한 뒤 0% / 50% / 100% 유량 값을 입력하세요. '
+          '(Set값 대비 ±1%, 0%는 0±0.5 허용)',
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
+        const SizedBox(height: 10),
+        _pmTabBar(pmLabels),
         const SizedBox(height: 12),
-        if (commonRows.isNotEmpty) ...[
-          _mfcSnPanelCard('공통 (L/L, TM)', commonRows, cols),
-          const SizedBox(height: 16),
-        ],
-        Wrap(
-          spacing: 16,
-          runSpacing: 16,
-          children: [
-            _mfcSnPmPanel('PM1 Gas Box (CH#A)', 0, cols),
-            _mfcSnPmPanel('PM2 Gas Box (CH#B)', 1, cols),
-            _mfcSnPmPanel('PM3 Gas Box (CH#C)', 2, cols),
-          ],
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _dataTableHeaderRow(pmCols),
+              const Divider(height: 1),
+              for (var i = 0; i < rows.length; i++) ...[
+                _dataTableRow(
+                  rows[i],
+                  cols,
+                  showLabel: i == 0 || rows[i - 1].label != rows[i].label,
+                  colIndices: colIndices,
+                ),
+                if (i != rows.length - 1) const Divider(height: 1),
+              ],
+            ],
+          ),
         ),
         ..._referenceImageBlocks(),
         ..._itemReferenceImageBlock(),
@@ -1774,82 +1808,79 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  Widget _mfcSnPmPanel(String title, int pmIndex, List<String> cols) {
-    final rows = item.tableRows.where((r) => r.pmIndex == pmIndex).toList();
-    return _mfcSnPanelCard(title, rows, cols);
-  }
-
-  // 패널 1개의 고정 폭(라벨 열 + 데이터 열 3개 + 좌우 패딩). Wrap 안에서는
-  // Card/Column이 느슨한(loose) 제약만 받아 폭이 확정되지 않으므로, 패널이
-  // 화면 전체 폭으로 제멋대로 늘어나지 않도록 SizedBox로 명시적으로
-  // 폭을 고정한다 (화면이 좁으면 Wrap이 알아서 다음 줄로 넘김).
-  double get _mfcSnPanelWidth => _labelColWidth + _dataColWidth * 3 + 28;
-
-  Widget _mfcSnPanelCard(
-    String title,
-    List<TableRowResult> rows,
-    List<String> cols,
-  ) {
-    return SizedBox(
-      width: _mfcSnPanelWidth,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              color: AppColors.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-            Container(
-              width: double.infinity,
-              color: AppColors.primaryLight.withValues(alpha: 0.12),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: _labelColWidth,
-                    child: const Text(
-                      'MFC',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ),
-                  for (final c in cols)
-                    SizedBox(
-                      width: _dataColWidth,
-                      child: Text(
-                        c,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            for (var i = 0; i < rows.length; i++) ...[
-              _dataTableRow(rows[i], cols, showLabel: true),
-              if (i != rows.length - 1) const Divider(height: 1),
-            ],
-          ],
+  // 요청(2.6 MFC Serial Number Check): 세로로 너무 길어지는 단일 표 대신
+  // 공통(L/L, TM) 행은 항상 보여주고, PM1/PM2/PM3(CH#A/B/C) 행 그룹은
+  // 탭으로 전환해서 보여준다. 탭 전환은 표시 범위만 바꿀 뿐 입력값은
+  // 그대로 유지되며, Maker/P·N/S·N 입력은 _makerPnSnCell(인라인
+  // TextField)을 그대로 재사용해 다른 항목과 입력 방식이 동일하다.
+  Widget _mfcSnTabbedBody() {
+    final cols = item.tableColumns;
+    final commonRows = item.tableRows.where((r) => r.pmIndex == null).toList();
+    final ngRows = item.tableRows.where((r) => r.hasNg).toList();
+    final pmLabels = ['PM1 (CH#A)', 'PM2 (CH#B)', 'PM3 (CH#C)'];
+    final tab = _pmTabIndex.clamp(0, pmLabels.length - 1);
+    final pmRows = item.tableRows.where((r) => r.pmIndex == tab).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Check Result 입력',
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
-      ),
+        const SizedBox(height: 4),
+        Text(
+          '위에서 PM을 선택한 뒤 각 MFC의 Maker / P·N / S·N을 그 자리에서 입력하세요. '
+          '복사 아이콘(⧉)을 누르면 같은 가스 종류의 다른 PM에도 Maker/P·N이 일괄 적용됩니다.',
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+        ),
+        const SizedBox(height: 10),
+        if (commonRows.isNotEmpty) ...[
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _dataTableHeaderRow(cols),
+                const Divider(height: 1),
+                for (var i = 0; i < commonRows.length; i++) ...[
+                  _dataTableRow(commonRows[i], cols, showLabel: true),
+                  if (i != commonRows.length - 1) const Divider(height: 1),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        _pmTabBar(pmLabels),
+        const SizedBox(height: 12),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _dataTableHeaderRow(cols),
+              const Divider(height: 1),
+              for (var i = 0; i < pmRows.length; i++) ...[
+                _dataTableRow(pmRows[i], cols, showLabel: true),
+                if (i != pmRows.length - 1) const Divider(height: 1),
+              ],
+            ],
+          ),
+        ),
+        ..._referenceImageBlocks(),
+        ..._itemReferenceImageBlock(),
+        for (final row in ngRows)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _rowNgPanel(row),
+          ),
+        if (item.footnote.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              item.footnote,
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+          ),
+      ],
     );
   }
 
@@ -1959,7 +1990,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     TableRowResult row,
     List<String> cols, {
     bool showLabel = true,
+    // 요청(PM1/PM2/PM3 탭 전환): 전체 데이터 열 중 일부(예: PM1의 0/50/100%
+    // 3개 열)만 선택해서 보여주고 싶을 때 사용. null이면 기존처럼 모든
+    // 열을 표시한다(다른 모든 dataTable 항목은 영향 없음).
+    List<int>? colIndices,
   }) {
+    final indices = colIndices ?? List.generate(cols.length, (i) => i);
     final showMakerModel = _hasMakerModelCols;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2005,15 +2041,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 ),
               ],
               if (row.displayOnly)
-                SizedBox(width: _dataColWidth * cols.length)
+                SizedBox(width: _dataColWidth * indices.length)
               else if (row.makerPnSn)
                 SizedBox(
-                  width: _dataColWidth * cols.length,
-                  child: _makerPnSnCell(row, cols.length),
+                  width: _dataColWidth * indices.length,
+                  child: _makerPnSnCell(row, indices.length),
                 )
               else if (row.merged)
                 SizedBox(
-                  width: _dataColWidth * cols.length,
+                  width: _dataColWidth * indices.length,
                   // EFEM/TM처럼 PM1/PM2/PM3 구분 없이 공통 1개 버튼인 행은
                   // 기존 68x40 고정 크기로는 눈에 잘 안 띄어 작아 보인다는
                   // 피드백에 따라, 병합된 데이터 열 전체 폭(PM1~PM3 영역)을
@@ -2032,7 +2068,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ),
                 )
               else
-                ...List.generate(cols.length, (ci) {
+                ...indices.map((ci) {
                   return SizedBox(
                     width: _dataColWidth,
                     child: Center(child: _dataCellWidget(row, ci)),

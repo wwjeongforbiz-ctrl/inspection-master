@@ -202,7 +202,14 @@ class DataService extends ChangeNotifier {
     // Boards Information)와 무관하며, 오직 라벨 "사진 참조"+Spec "원본 문서
     // 사진"+비활성 "-" 버튼으로 구성된 더미 행만을 가리킴(v27에서 이미 제거
     // 완료). 해당 행들은 수정하지 않는다.
-    const seedVersion = 28;
+    // v29: [요청 반영, 정정] 사용자가 이번에는 명확히 "2.11 K-Maglev Check
+    // (1) 맨 아래 Stator Align/SCB Check 2개 행을 삭제해달라"고 재요청함
+    // (v27/v28의 "제외 대상" 결정을 뒤집는 최신 지시). seed_data.dart에서
+    // 두 행을 제거했으나 seedVersion을 올리지 않아 _templatesBox가
+    // 재시딩되지 않는 한 이미 시딩된 기기/브라우저에는 반영되지 않는다.
+    // seedVersion을 올려 _templatesBox를 재시딩하고,
+    // _removeMaglevStatorScbRows()로 기존 세션에 남은 두 행도 제거한다.
+    const seedVersion = 29;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -275,6 +282,7 @@ class DataService extends ChangeNotifier {
     _cleanupStaleEsdItems();
     _removeLegacyPhotoReferenceRows();
     _resyncMaglevReferenceRows();
+    _removeMaglevStatorScbRows();
     _resyncDisplayOnlyRows();
     _resyncGasFlowRows();
     _resyncMfcSnRowOrder();
@@ -463,6 +471,31 @@ class DataService extends ChangeNotifier {
         final before = item.tableRows.length;
         item.tableRows = item.tableRows
             .where((r) => !_kLegacyPhotoReferenceRowLabels.contains(r.label))
+            .toList();
+        if (item.tableRows.length != before) {
+          _sessionsBox.put(session.id, session.toJson());
+        }
+      }
+    }
+  }
+
+  /// 요청(v29): "2.11 K-Maglev Check (1)" 맨 아래 "Stator Align"/"SCB
+  /// Check" 2개 행을 완전히 삭제한다. 라벨이 정확히 일치하는 행만
+  /// 제거하므로 "Stator Alignment 상태"(OK/NG 실제 점검 행)는 절대
+  /// 건드리지 않는다.
+  static const Set<String> _kMaglevStatorScbRowLabels = {
+    'Stator Align',
+    'SCB Check',
+  };
+
+  void _removeMaglevStatorScbRows() {
+    const templateId = 'rtp_2_11_maglev';
+    for (final session in sessions) {
+      for (final item in session.items) {
+        if (item.templateId != templateId) continue;
+        final before = item.tableRows.length;
+        item.tableRows = item.tableRows
+            .where((r) => !_kMaglevStatorScbRowLabels.contains(r.label))
             .toList();
         if (item.tableRows.length != before) {
           _sessionsBox.put(session.id, session.toJson());
