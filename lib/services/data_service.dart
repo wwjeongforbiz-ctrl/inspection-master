@@ -209,7 +209,15 @@ class DataService extends ChangeNotifier {
     // 재시딩되지 않는 한 이미 시딩된 기기/브라우저에는 반영되지 않는다.
     // seedVersion을 올려 _templatesBox를 재시딩하고,
     // _removeMaglevStatorScbRows()로 기존 세션에 남은 두 행도 제거한다.
-    const seedVersion = 29;
+    // v30: 사용자가 2.11 K-Maglev Check (2)~(5)의 맨 아래 "사진 참조" 더미
+    // 행도 동일하게 삭제 요청. seed_data.dart에서 (2) Maglev 부상 Gain
+    // Check, (3) Maglev Motor Gain Check/Maglev Phase Angle Set Check,
+    // (4) Maglev Hall Optimize Option, (5) Maglev X,Y,Z Sensor Check 행을
+    // 제거하고, _kMaglevDummyRowLabelsByTemplate 맵과
+    // _removeMaglevStatorScbRows()를 5개 템플릿 전체를 처리하도록 일반화해
+    // 기존 세션에도 반영되게 한다. (6) Parameter Setting Check는 요청 대상이
+    // 아니므로 수정하지 않는다.
+    const seedVersion = 30;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -479,23 +487,31 @@ class DataService extends ChangeNotifier {
     }
   }
 
-  /// 요청(v29): "2.11 K-Maglev Check (1)" 맨 아래 "Stator Align"/"SCB
-  /// Check" 2개 행을 완전히 삭제한다. 라벨이 정확히 일치하는 행만
-  /// 제거하므로 "Stator Alignment 상태"(OK/NG 실제 점검 행)는 절대
-  /// 건드리지 않는다.
-  static const Set<String> _kMaglevStatorScbRowLabels = {
-    'Stator Align',
-    'SCB Check',
+  /// 요청(v29/v30): 2.11 K-Maglev Check (1)~(5) 각 항목 맨 아래에 있던
+  /// "사진 참조" 역할의 merged 더미 행(실제 점검 항목이 아니라 참고사진
+  /// 안내용)을 완전히 삭제한다. 라벨이 정확히 일치하는 행만 제거하므로
+  /// "Stator Alignment 상태"/"Gain Check N" 등 실제 OK/NG·숫자 점검 행은
+  /// 절대 건드리지 않는다. templateId별로 제거할 라벨 집합이 다르므로
+  /// 맵으로 관리한다(새 항목 추가 시 이 맵에만 추가하면 됨).
+  static const Map<String, Set<String>> _kMaglevDummyRowLabelsByTemplate = {
+    'rtp_2_11_maglev': {'Stator Align', 'SCB Check'},
+    'rtp_2_11a_maglev_gain_check': {'Maglev 부상 Gain Check'},
+    'rtp_2_11b_maglev_motor_gain': {
+      'Maglev Motor Gain Check',
+      'Maglev Phase Angle Set Check',
+    },
+    'rtp_2_11c_maglev_hall_optimize': {'Maglev Hall Optimize Option'},
+    'rtp_2_11d_maglev_xyz_sensor': {'Maglev X,Y,Z Sensor Check'},
   };
 
   void _removeMaglevStatorScbRows() {
-    const templateId = 'rtp_2_11_maglev';
     for (final session in sessions) {
       for (final item in session.items) {
-        if (item.templateId != templateId) continue;
+        final labels = _kMaglevDummyRowLabelsByTemplate[item.templateId];
+        if (labels == null) continue;
         final before = item.tableRows.length;
         item.tableRows = item.tableRows
-            .where((r) => !_kMaglevStatorScbRowLabels.contains(r.label))
+            .where((r) => !labels.contains(r.label))
             .toList();
         if (item.tableRows.length != before) {
           _sessionsBox.put(session.id, session.toJson());
