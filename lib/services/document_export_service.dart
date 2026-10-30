@@ -928,6 +928,11 @@ class DocumentExportService {
         case InspectionItemType.dataTable:
           final cols = item.tableColumns;
           final showSpec = !item.hideSpecColumn;
+          // 요청(2.17 Reflection Check): 원본 문서의 Spec 텍스트 열을
+          // PDF에도 동일하게 추가한다(화면의 _hasExtraSpecCol과 동일 조건).
+          final showExtraSpec = item.tableRows.any(
+            (r) => r.extraSpecText.isNotEmpty,
+          );
           // 행 중 하나라도 makerLabel/modelLabel(참고정보)이 설정되어 있으면
           // "Maker"/"Model" 열을 추가로 표시한다(예: 2.10 APC S/N Check).
           final showMakerModel = item.tableRows.any(
@@ -941,6 +946,7 @@ class DocumentExportService {
           final colFlex = 1.2 * item.dataColumnScale;
           const makerFlex = 1.3;
           const modelFlex = 1.8;
+          const extraSpecFlex = 2.6;
 
           // pw.Table은 colspan을 지원하지 않고 컬럼 폭이 위치 인덱스 기준으로
           // 테이블 전체에 공유되므로, PM1/PM2/PM3 컬럼 병합(merged) 셀을
@@ -1021,7 +1027,9 @@ class DocumentExportService {
                   'S:${cell.snValue.isEmpty ? "-" : cell.snValue}';
             } else if (r.cellKindStr == 'number') {
               text = cell.numberDisplay;
-              if (cell.numberValue != null) {
+              // 요청(2.17 Reflection Check): SPEC In/Out 자동 판정 색상을
+              // 끄고 입력값만 표시(noOutOfSpecColoring). 화면 동작과 동일.
+              if (cell.numberValue != null && !r.noOutOfSpecColoring) {
                 final min = r.specMinFor(ci);
                 final max = r.specMaxFor(ci);
                 final outOfSpec =
@@ -1054,6 +1062,8 @@ class DocumentExportService {
               ],
               if (showSpec)
                 MapEntry(specFlex, _cell(item.specColumnHeader, fontBold, isHeader: true)),
+              if (showExtraSpec)
+                MapEntry(extraSpecFlex, _cell('Spec', fontBold, isHeader: true)),
               ...cols.map(
                 (c) => MapEntry(colFlex, _cell(c, fontBold, isHeader: true)),
               ),
@@ -1083,6 +1093,14 @@ class DocumentExportService {
                               : '-',
                           fontData,
                         ),
+                ),
+              if (showExtraSpec)
+                MapEntry(
+                  extraSpecFlex,
+                  _cell(
+                    r.extraSpecText.isNotEmpty ? r.extraSpecText : '-',
+                    fontData,
+                  ),
                 ),
             ];
             if (r.merged && r.makerPnSn) {

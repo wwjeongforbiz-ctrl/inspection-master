@@ -1524,6 +1524,9 @@ class DocxBuilder {
     final showMakerModel = rows.any(
       (r) => r.makerLabel != null || r.modelLabel != null,
     );
+    // 요청(2.17 Reflection Check): 원본 문서의 Spec 텍스트 열을 Word
+    // 출력에도 동일하게 추가한다(화면의 _hasExtraSpecCol과 동일 조건).
+    final showExtraSpec = rows.any((r) => r.extraSpecText.isNotEmpty);
     // 기존 상수(labelPct=2000, specPct=1200, 데이터 열 전체=나머지)에 항목별
     // 배율(labelScale/specScale/dataScale, 기본 1.0)을 곱한 뒤, 표 전체 폭
     // (w:tblW="5000")과 정확히 일치하도록 균일 배율로 정규화한다. 이렇게
@@ -1533,17 +1536,23 @@ class DocxBuilder {
     final rawMakerModelPct = showMakerModel ? 650.0 : 0.0;
     final rawLabelPct = 2000.0 * labelScale;
     final rawSpecPct = hideSpec ? 0.0 : 1200.0 * specScale;
+    final rawExtraSpecPct = showExtraSpec ? 1300.0 : 0.0;
     final baseColTotal = (5000 - 2000 - rawMakerModelPct * 2 - 1200).clamp(
       0,
       5000,
     );
     final rawColTotal = baseColTotal * dataScale;
     final rawTotal =
-        rawLabelPct + rawMakerModelPct * 2 + rawSpecPct + rawColTotal;
+        rawLabelPct +
+        rawMakerModelPct * 2 +
+        rawSpecPct +
+        rawExtraSpecPct +
+        rawColTotal;
     final normFactor = rawTotal > 0 ? 5000 / rawTotal : 1.0;
     final labelPct = (rawLabelPct * normFactor).round();
     final makerModelPct = (rawMakerModelPct * normFactor).round();
     final specPct = (rawSpecPct * normFactor).round();
+    final extraSpecPct = (rawExtraSpecPct * normFactor).round();
     final colPct = cols.isEmpty
         ? 1000
         : ((rawColTotal * normFactor) / cols.length).round();
@@ -1562,6 +1571,9 @@ class DocxBuilder {
     }
     if (!hideSpec) {
       buf.write(_tcell(specHeader, header: true, widthPct: specPct));
+    }
+    if (showExtraSpec) {
+      buf.write(_tcell('Spec', header: true, widthPct: extraSpecPct));
     }
     for (final c in cols) {
       buf.write(_tcell(c, header: true, widthPct: colPct));
@@ -1590,6 +1602,14 @@ class DocxBuilder {
           buf.write(_tcell(specText, widthPct: specPct));
         }
       }
+      if (showExtraSpec) {
+        buf.write(
+          _tcell(
+            r.extraSpecText.isNotEmpty ? r.extraSpecText : '-',
+            widthPct: extraSpecPct,
+          ),
+        );
+      }
       MapEntry<String, String> cellContent(int ci) {
         final cell = ci < r.cells.length ? r.cells[ci] : TableCellResult();
         String text;
@@ -1601,7 +1621,9 @@ class DocxBuilder {
               'S:${cell.snValue.isEmpty ? "-" : cell.snValue}';
         } else if (r.cellKindStr == 'number') {
           text = cell.numberDisplay;
-          if (cell.numberValue != null) {
+          // 요청(2.17 Reflection Check): SPEC In/Out 자동 판정 색상을
+          // 끄고 입력값만 표시(noOutOfSpecColoring). 화면 동작과 동일.
+          if (cell.numberValue != null && !r.noOutOfSpecColoring) {
             final min = r.specMinFor(ci);
             final max = r.specMaxFor(ci);
             final outOfSpec =
