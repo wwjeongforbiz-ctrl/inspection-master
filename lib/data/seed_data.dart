@@ -478,6 +478,7 @@ class SeedData {
     List<double?>? cellMax,
     String extraSpec = '',
     bool noColor = false,
+    int? pmIndex,
   }) => TableRowTemplate(
     label: label,
     specText: spec,
@@ -489,6 +490,7 @@ class SeedData {
     cellSpecMax: cellMax,
     extraSpecText: extraSpec,
     noOutOfSpecColoring: noColor,
+    pmIndex: pmIndex,
   );
 
   static TableRowTemplate _textRow(
@@ -496,12 +498,14 @@ class SeedData {
     String spec = '',
     bool bulkFill = false,
     bool inlineEdit = false,
+    int? pmIndex,
   ]) => TableRowTemplate(
     label: label,
     specText: spec,
     cellKind: CellKind.text,
     bulkFillRow: bulkFill,
     inlineTextEdit: inlineEdit,
+    pmIndex: pmIndex,
   );
 
   // 정해진 옵션 중 하나를 선택하는 행 (예: I / Fork, Original / Point
@@ -520,8 +524,16 @@ class SeedData {
 
   // Pyrometer S/N Check 등: label=PM 그룹, spec=Pyro No (specColumnHeader로
   // 열 제목을 "Pyro. No"로 표시), Serial/Host&Firmware Ver 2개 텍스트 컬럼 입력.
-  static TableRowTemplate _textRow2(String pm, String pyroNo) =>
-      TableRowTemplate(label: pm, specText: pyroNo, cellKind: CellKind.text);
+  static TableRowTemplate _textRow2(
+    String pm,
+    String pyroNo, [
+    int? pmIndex,
+  ]) => TableRowTemplate(
+    label: pm,
+    specText: pyroNo,
+    cellKind: CellKind.text,
+    pmIndex: pmIndex,
+  );
 
   // Gas Flow Test 행: PM1/PM2/PM3 x 0%/50%/100% = 9개 컬럼, 컬럼별 개별 spec 적용
   // (0%는 0±0.5slm 허용, 50%/100%는 Set값 대비 ±1%)

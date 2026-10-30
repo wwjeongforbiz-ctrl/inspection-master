@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import '../models/inspection_item_template.dart';
 import '../models/inspection_result.dart';
@@ -81,6 +82,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       _ngDetailCtrl.text = item.ngDetail;
       _tabIndex = 0;
       _pmTabIndex = 0;
+      _cachedLabelColWidth = null;
       for (final c in _measCtrls.values) {
         c.dispose();
       }
@@ -1599,7 +1601,39 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 곱해서 실제 사용할 폭을 계산한다. 배율이 1.0인 기존 항목은 시각적으로
   // 변화가 없고, 2.14 Pyrometer S/N Check처럼 배율을 다르게 지정한 항목만
   // Check Point/Spec 열을 좁히거나 데이터 열을 넓힐 수 있다.
-  double get _labelColWidth => 130 * item.labelColumnScale;
+  //
+  // 요청("가로로 표 길이를 늘려줘"): Check Point 라벨이 길어 한 줄에 다
+  // 들어가지 못하고 "..."으로 잘려 보이는 문제가 여러 항목에서 발견됨.
+  // 라벨을 2줄로 접거나 폰트를 줄이는 대신, 해당 항목에서 실제 사용되는
+  // 라벨 중 가장 긴 텍스트를 TextPainter로 측정해 기본 폭(130*scale)보다
+  // 넓게 필요할 때만 자동으로 넓혀준다. 짧은 라벨만 쓰는 대다수 항목은
+  // 측정 결과가 기본값보다 작으므로 기존과 동일한 폭으로 그대로 유지된다.
+  double? _cachedLabelColWidth;
+  double get _labelColWidth {
+    final base = 130 * item.labelColumnScale;
+    if (_cachedLabelColWidth != null) return _cachedLabelColWidth!;
+    var maxTextWidth = 0.0;
+    for (final row in item.tableRows) {
+      if (row.label.isEmpty) continue;
+      final tp = TextPainter(
+        text: TextSpan(
+          text: row.label,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        textDirection: ui.TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      if (tp.width > maxTextWidth) maxTextWidth = tp.width;
+    }
+    // 측정값 + 좌우 여백(12) 이 기본 폭보다 크면 그만큼 넓히고, 과도하게
+    // 넓어지지 않도록 기본 폭의 2.2배를 상한으로 둔다.
+    final needed = maxTextWidth + 12;
+    _cachedLabelColWidth = needed > base
+        ? math.min(needed, base * 2.2)
+        : base;
+    return _cachedLabelColWidth!;
+  }
+
   double get _specColWidth => 90 * item.specColumnScale;
   double get _dataColWidth => 96 * item.dataColumnScale;
 
