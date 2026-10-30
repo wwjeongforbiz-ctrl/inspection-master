@@ -142,7 +142,8 @@ class TableRowResult {
   // true면 실제 검사 항목이 아니라 참고 사진 전용 행 (OK/NG 판정 버튼 없음,
   // 완료/NG 체크 대상에서 제외). 템플릿에서 복사됨.
   bool displayOnly;
-  String? chartDataJson; // graphInput 행에 입력된 숫자 데이터(재수정용, ChartInputData.toJson())
+  String?
+  chartDataJson; // graphInput 행에 입력된 숫자 데이터(재수정용, ChartInputData.toJson())
   // 요청(2.17 Reflection Check): Check Point/Pyro.No 열과 별개로 원본 문서의
   // "Spec"(예: "Emissivity 0.681 Wafer: 9000±200") 텍스트를 항상 표시만
   // 하는 추가 열에 보여주기 위한 필드. 비어있으면 Spec 추가 열 자체를 그리지 않는다.
@@ -575,8 +576,7 @@ class InspectionItemResult {
     labelColumnScale: (j['labelColumnScale'] as num?)?.toDouble() ?? 1.0,
     specColumnScale: (j['specColumnScale'] as num?)?.toDouble() ?? 1.0,
     dataColumnScale: (j['dataColumnScale'] as num?)?.toDouble() ?? 1.0,
-    referenceImageScale:
-        (j['referenceImageScale'] as num?)?.toDouble() ?? 1.0,
+    referenceImageScale: (j['referenceImageScale'] as num?)?.toDouble() ?? 1.0,
     completed: j['completed'] as bool? ?? false,
   );
 

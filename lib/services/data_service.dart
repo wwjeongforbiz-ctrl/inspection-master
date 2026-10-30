@@ -217,7 +217,18 @@ class DataService extends ChangeNotifier {
     // _removeMaglevStatorScbRows()를 5개 템플릿 전체를 처리하도록 일반화해
     // 기존 세션에도 반영되게 한다. (6) Parameter Setting Check는 요청 대상이
     // 아니므로 수정하지 않는다.
-    const seedVersion = 30;
+    // v31: [요청 반영] (1) 2.18 Lamp Check 좌측 목록 shortTitle을 title과
+    // 다르게 "Lamp-Pyro Zone"으로 남아있던 것을 "Lamp Check"로 통일. (2) 2.17
+    // Reflection Check에 원본 문서에만 있던 Spec 텍스트 표시용
+    // extraSpecText 열과, OK/NG 자동 판정 색상을 끄는 noOutOfSpecColoring
+    // 플래그 추가(화면/PDF/Word 모두 판정색 없이 입력값만 표시). (3) 2.18
+    // Lamp Check Watt/Generation/수량 행에 PM1→PM2/PM3 일괄 적용 버튼
+    // (bulkFillRow), Lot Number/개수 확인 행에 팝업 대신 표 안에서 바로
+    // 여러 줄 입력 가능한 인라인 편집(inlineTextEdit) 추가. seedVersion을
+    // 올려 _templatesBox를 재시딩하고, _resyncItemTextFromTemplates()가
+    // 기존 세션의 shortTitle/extraSpecText/noOutOfSpecColoring/bulkFillRow/
+    // inlineTextEdit을 최신 템플릿 기준으로 동기화하도록 한다.
+    const seedVersion = 31;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -440,6 +451,10 @@ class DataService extends ChangeNotifier {
                 graphInput: tmplRow.graphInput,
                 fullWidthImage: tmplRow.fullWidthImage,
                 displayOnly: tmplRow.displayOnly,
+                extraSpecText: tmplRow.extraSpecText,
+                noOutOfSpecColoring: tmplRow.noOutOfSpecColoring,
+                bulkFillRow: tmplRow.bulkFillRow,
+                inlineTextEdit: tmplRow.inlineTextEdit,
               ),
             );
           }
@@ -983,6 +998,24 @@ class DataService extends ChangeNotifier {
               r.choiceOptions = tr.choiceOptions;
               changed = true;
             }
+            // v31: 2.17 Reflection Check Spec 열 추가/판정색상 제거,
+            // 2.18 Lamp Check 일괄적용 버튼/인라인 Lot Number 입력 지원.
+            if (r.extraSpecText != tr.extraSpecText) {
+              r.extraSpecText = tr.extraSpecText;
+              changed = true;
+            }
+            if (r.noOutOfSpecColoring != tr.noOutOfSpecColoring) {
+              r.noOutOfSpecColoring = tr.noOutOfSpecColoring;
+              changed = true;
+            }
+            if (r.bulkFillRow != tr.bulkFillRow) {
+              r.bulkFillRow = tr.bulkFillRow;
+              changed = true;
+            }
+            if (r.inlineTextEdit != tr.inlineTextEdit) {
+              r.inlineTextEdit = tr.inlineTextEdit;
+              changed = true;
+            }
           }
         }
       }
@@ -1191,6 +1224,10 @@ class DataService extends ChangeNotifier {
                     graphInput: r.graphInput,
                     fullWidthImage: r.fullWidthImage,
                     displayOnly: r.displayOnly,
+                    extraSpecText: r.extraSpecText,
+                    noOutOfSpecColoring: r.noOutOfSpecColoring,
+                    bulkFillRow: r.bulkFillRow,
+                    inlineTextEdit: r.inlineTextEdit,
                     cells: List.generate(
                       r.merged ? 1 : t.tableColumns.length,
                       (_) => TableCellResult(),

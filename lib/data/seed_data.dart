@@ -476,6 +476,8 @@ class SeedData {
     String unit = '',
     List<double?>? cellMin,
     List<double?>? cellMax,
+    String extraSpec = '',
+    bool noColor = false,
   }) => TableRowTemplate(
     label: label,
     specText: spec,
@@ -485,10 +487,22 @@ class SeedData {
     unit: unit,
     cellSpecMin: cellMin,
     cellSpecMax: cellMax,
+    extraSpecText: extraSpec,
+    noOutOfSpecColoring: noColor,
   );
 
-  static TableRowTemplate _textRow(String label, [String spec = '']) =>
-      TableRowTemplate(label: label, specText: spec, cellKind: CellKind.text);
+  static TableRowTemplate _textRow(
+    String label, [
+    String spec = '',
+    bool bulkFill = false,
+    bool inlineEdit = false,
+  ]) => TableRowTemplate(
+    label: label,
+    specText: spec,
+    cellKind: CellKind.text,
+    bulkFillRow: bulkFill,
+    inlineTextEdit: inlineEdit,
+  );
 
   // 정해진 옵션 중 하나를 선택하는 행 (예: I / Fork, Original / Point
   // Contact, K / W). 자유 텍스트 입력(_textRow)과 달리 선택 버튼 UI로
@@ -2105,96 +2119,145 @@ class SeedData {
         // - '0.968' 열: 원본에 스펙 명시 없음 (참고 기록값)
         // - '0.681' 열: "Emissivity 0.681 Wafer: 9000±200" → 8800~9200
         // - '0.225' 열: "High Emissivity(ex1) Wafer: ≤6200" → 상한 6200만 존재
+        // 요청: 원본 문서에 있던 "Spec" 열이 앱에서 빠져 있었던 문제를 고쳐
+        // extraSpecText로 Spec 열을 추가 표시하고, SPEC In/Out 자동 판정
+        // (빨강/초록 색상)은 끄고 입력값을 있는 그대로만 보여주도록
+        // noColor: true 적용.
         rows: [
           _numRow(
             'PM1',
             spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM1',
             spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM1',
             spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM1',
             spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM1',
             spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM2',
             spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM2',
             spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM2',
             spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM2',
             spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM2',
             spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM3',
             spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM3',
             spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM3',
             spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM3',
             spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
           _numRow(
             'PM3',
             spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
           ),
         ],
       ),
@@ -2225,11 +2288,15 @@ class SeedData {
         shortTitle: 'Lamp Watt/Lot',
         hideSpecColumn: true,
         footnote: '※ RTS전용 설비 : 615W, 수량 290ea / ISSG전용 설비 : 730W, 수량 290ea',
+        // 요청: Watt/Generation/수량은 PM1~3이 대부분 동일한 값이므로
+        // 첫 컬럼 입력 후 버튼 한 번으로 나머지 컬럼에 일괄 적용
+        // (bulkFillRow). Lot Number/개수 확인은 내용이 길어 팝업 대신 표
+        // 안에서 바로 여러 줄 입력 가능하도록 인라인 편집(inlineTextEdit).
         rows: [
-          _textRow('Watt Check [W]'),
-          _textRow('Generation Check [G]'),
-          _textRow('수량 확인'),
-          _textRow('Lot Number/개수 확인'),
+          _textRow('Watt Check [W]', '', true, false),
+          _textRow('Generation Check [G]', '', true, false),
+          _textRow('수량 확인', '', true, false),
+          _textRow('Lot Number/개수 확인', '', false, true),
         ],
       ),
       _tableItem(

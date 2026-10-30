@@ -45,7 +45,8 @@ class TableRowTemplate {
   // 사진)에 사용. 개수가 부족하거나 미지정(빈값)이면 해당 사진은
   // 캡션 없이 표시된다.
   final List<String> referenceImageLabels;
-  final List<String> choiceOptions; // cellKind가 choice일 때 선택 가능한 옵션 목록 (예: ['I', 'Fork'])
+  final List<String>
+  choiceOptions; // cellKind가 choice일 때 선택 가능한 옵션 목록 (예: ['I', 'Fork'])
   // 이 행의 참고 사진(referenceImageUrls) 바로 아래에 표시되는 개별 설명
   // 문구. 예전에는 여러 행의 참고 사진에 대한 설명이 item.footnote 하나로
   // 통합되어 표 하단에 뭉쳐서 표시되었는데, 사용자가 "어떤 설명이 어떤
@@ -80,6 +81,10 @@ class TableRowTemplate {
   // 슬롯과 별개) 항상 표시만 하는 참고 텍스트를 보여준다(판정에는 관여하지
   // 않음).
   final String extraSpecText;
+  // 요청(2.17 Reflection Check): true면 숫자 셀의 OK/NG(초록/빨강) 자동 판정
+  // 색상을 끄고, 입력값을 있는 그대로(중립 색)만 표시한다(스펙 In/Out 판정
+  // 없이 그냥 기입만 하도록).
+  final bool noOutOfSpecColoring;
   // 요청(2.18 Lamp Check Watt/수량/Lot): Watt/Generation/수량처럼 PM1~3이
   // 대부분 같은 값인 행은, 첫 번째 열 값을 입력한 뒤 버튼 한 번으로 나머지
   // 열에 동일하게 복사할 수 있게 한다(merged처럼 값 자체를 공유하지 않고,
@@ -116,6 +121,7 @@ class TableRowTemplate {
     this.fullWidthImage = false,
     this.displayOnly = false,
     this.extraSpecText = '',
+    this.noOutOfSpecColoring = false,
     this.bulkFillRow = false,
     this.inlineTextEdit = false,
   });
@@ -145,6 +151,7 @@ class TableRowTemplate {
     'fullWidthImage': fullWidthImage,
     'displayOnly': displayOnly,
     'extraSpecText': extraSpecText,
+    'noOutOfSpecColoring': noOutOfSpecColoring,
     'bulkFillRow': bulkFillRow,
     'inlineTextEdit': inlineTextEdit,
   };
@@ -190,6 +197,7 @@ class TableRowTemplate {
     fullWidthImage: j['fullWidthImage'] as bool? ?? false,
     displayOnly: j['displayOnly'] as bool? ?? false,
     extraSpecText: j['extraSpecText'] as String? ?? '',
+    noOutOfSpecColoring: j['noOutOfSpecColoring'] as bool? ?? false,
     bulkFillRow: j['bulkFillRow'] as bool? ?? false,
     inlineTextEdit: j['inlineTextEdit'] as bool? ?? false,
   );
@@ -227,7 +235,8 @@ class MeasurementTabTemplate {
   final double specMax;
   final String unit; // mm, rpm 등
   final String specLabel; // 화면 표시용 (예: "Spec : 15.8mm(0/-0.05)")
-  final String? referenceImageUrl; // 항상 표시되는 고정 참고 사진 (원본 CMM 측정결과지 등, 관리자 수정 가능)
+  final String?
+  referenceImageUrl; // 항상 표시되는 고정 참고 사진 (원본 CMM 측정결과지 등, 관리자 수정 가능)
 
   MeasurementTabTemplate({
     required this.tabName,
@@ -283,8 +292,10 @@ class InspectionItemTemplate {
   final List<String> tableColumns; // dataTable용 컬럼명 (예: [PM1, PM2, PM3])
   final List<TableRowTemplate> tableRows; // dataTable용 행 정의
   final String specColumnHeader; // dataTable "Spec" 열 제목 커스터마이징 (예: "Pyro. No")
-  final bool hideSpecColumn; // true면 Spec 열 자체를 표시하지 않음 (원본에 Spec 열이 없는 표: MFC/APC S/N Check)
-  final String checkPointColumnHeader; // dataTable 첫 열(Check Point) 제목 커스터마이징 (예: "MFC")
+  final bool
+  hideSpecColumn; // true면 Spec 열 자체를 표시하지 않음 (원본에 Spec 열이 없는 표: MFC/APC S/N Check)
+  final String
+  checkPointColumnHeader; // dataTable 첫 열(Check Point) 제목 커스터마이징 (예: "MFC")
   final String footnote; // dataTable 표 하단에 표시되는 참고 문구 (예: "RTS전용 설비: 615W...")
   // dataTable 열 폭 배율 (기본 1.0 = 기존과 동일한 폭 유지). 화면(고정 width)/
   // DOCX(pct)/PDF(flex) 3곳 모두 각자의 기본 폭 상수에 이 배율을 곱해서
@@ -409,8 +420,7 @@ class InspectionItemTemplate {
     labelColumnScale: (j['labelColumnScale'] as num?)?.toDouble() ?? 1.0,
     specColumnScale: (j['specColumnScale'] as num?)?.toDouble() ?? 1.0,
     dataColumnScale: (j['dataColumnScale'] as num?)?.toDouble() ?? 1.0,
-    referenceImageScale:
-        (j['referenceImageScale'] as num?)?.toDouble() ?? 1.0,
+    referenceImageScale: (j['referenceImageScale'] as num?)?.toDouble() ?? 1.0,
   );
 }
 

@@ -97,6 +97,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         c.dispose();
       }
       _snCtrls.clear();
+      for (final c in _inlineTextCtrls.values) {
+        c.dispose();
+      }
+      _inlineTextCtrls.clear();
     }
   }
 
@@ -116,6 +120,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       c.dispose();
     }
     for (final c in _snCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _inlineTextCtrls.values) {
       c.dispose();
     }
     super.dispose();
@@ -1581,6 +1588,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   bool get _hasMakerModelCols =>
       item.tableRows.any((r) => r.makerLabel != null || r.modelLabel != null);
 
+  // 요청(2.17 Reflection Check): 원본 문서의 Spec 텍스트를 보여주는 추가
+  // 열. extraSpecText가 설정된 행이 하나라도 있으면 표 전체에 "Spec"
+  // 열을 추가로 그린다(기존 specColumnHeader 슬롯과는 별개).
+  bool get _hasExtraSpecCol =>
+      item.tableRows.any((r) => r.extraSpecText.isNotEmpty);
+  double get _extraSpecColWidth => 170;
+
   // dataTable 각 열의 기본 폭에 항목별 배율(labelColumnScale 등, 기본 1.0)을
   // 곱해서 실제 사용할 폭을 계산한다. 배율이 1.0인 기존 항목은 시각적으로
   // 변화가 없고, 2.14 Pyrometer S/N Check처럼 배율을 다르게 지정한 항목만
@@ -1619,6 +1633,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   double get _dataTableContentWidth {
     var w = _labelColWidth;
     if (!item.hideSpecColumn) w += _specColWidth;
+    if (_hasExtraSpecCol) w += _extraSpecColWidth;
     if (_hasMakerModelCols) w += 70 + 110;
     w += _dataColWidth * item.tableColumns.length;
     return w + 28; // _dataTableRow의 좌우 padding(14*2)
@@ -1919,6 +1934,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 ),
               ),
             ),
+          if (_hasExtraSpecCol)
+            SizedBox(
+              width: _extraSpecColWidth,
+              child: const Text(
+                'Spec',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  color: Colors.white,
+                ),
+              ),
+            ),
           if (showMakerModel) ...[
             const SizedBox(
               width: 70,
@@ -2021,6 +2048,17 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 SizedBox(
                   width: _specColWidth,
                   child: _specTextRichText(row.specText),
+                ),
+              if (_hasExtraSpecCol)
+                SizedBox(
+                  width: _extraSpecColWidth,
+                  child: Text(
+                    row.extraSpecText,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
                 ),
               if (showMakerModel) ...[
                 SizedBox(
@@ -2910,6 +2948,25 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   final Map<TableCellResult, TextEditingController> _makerCtrls = {};
   final Map<TableCellResult, TextEditingController> _pnCtrls = {};
   final Map<TableCellResult, TextEditingController> _snCtrls = {};
+  // 요청(2.18 Lamp Check Lot Number/개수 확인): 팝업 대신 표 안에서 바로
+  // 입력하는 인라인 멀티라인 text 셀용 컨트롤러 캐시.
+  final Map<TableCellResult, TextEditingController> _inlineTextCtrls = {};
+
+  // 요청(2.18 Lamp Check Watt/Generation/수량): 같은 행의 첫 번째 컬럼 값을
+  // 나머지 모든 컬럼(PM2, PM3 등)에 동일하게 복사한다.
+  void _bulkFillTextRow(TableRowResult row, String value) {
+    for (var i = 1; i < row.cells.length; i++) {
+      row.cells[i].textValue = value;
+    }
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('나머지 열에 동일하게 일괄 적용했습니다'),
+        duration: Duration(seconds: 1),
+      ),
+    );
+    _save();
+  }
 
   TextEditingController _ctrlFor(
     Map<TableCellResult, TextEditingController> map,
@@ -3044,6 +3101,43 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       case 'number':
         return _numberCell(row, ci, cell);
       case 'text':
+        // 요청(2.18 Lamp Check Lot Number/개수 확인): 팝업 대신 표 셀 안에서
+        // 바로 여러 줄 입력 가능한 인라인 편집 셀로 대체.
+        if (row.inlineTextEdit) return _inlineTextCell(row, ci, cell);
+        // 요청(2.18 Lamp Check Watt/Generation/수량): PM1~3이 대부분 같은
+        // 값이므로 첫 번째 컬럼에 "일괄 적용" 버튼을 붙여 나머지 컬럼에
+        // 동일 값을 복사할 수 있게 한다.
+        if (row.bulkFillRow && ci == 0 && row.cells.length > 1) {
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _textCell(row, ci, cell),
+              Positioned(
+                right: -6,
+                top: -6,
+                child: Tooltip(
+                  message: '나머지 열에 동일하게 일괄 적용',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _bulkFillTextRow(row, cell.textValue),
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.copy_all,
+                        size: 12,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
         return _textCell(row, ci, cell);
       case 'choice':
         return _choiceCell(row, ci, cell);
@@ -3194,7 +3288,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   Widget _numberCell(TableRowResult row, int ci, TableCellResult cell) {
     final min = row.specMinFor(ci);
     final max = row.specMaxFor(ci);
+    // 요청(2.17 Reflection Check): SPEC In/Out 자동 판정(빨강/초록) 없이
+    // 입력값을 있는 그대로만 보여주는 행은 noOutOfSpecColoring이 true.
     final outOfSpec =
+        !row.noOutOfSpecColoring &&
         cell.numberValue != null &&
         ((min != null && cell.numberValue! < min) ||
             (max != null && cell.numberValue! > max));
@@ -3256,8 +3353,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         decoration: BoxDecoration(
           color: cell.numberValue == null
               ? AppColors.pending
-              : (outOfSpec ? AppColors.ng : AppColors.ok),
+              : (row.noOutOfSpecColoring
+                    ? AppColors.selectedBg
+                    : (outOfSpec ? AppColors.ng : AppColors.ok)),
           borderRadius: BorderRadius.circular(8),
+          border: row.noOutOfSpecColoring
+              ? Border.all(color: AppColors.cardBorder)
+              : null,
         ),
         child: Text(
           cell.numberDisplay,
@@ -3265,7 +3367,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: TextStyle(
             color: cell.numberValue == null
                 ? AppColors.pendingText
-                : Colors.white,
+                : (row.noOutOfSpecColoring ? AppColors.primary : Colors.white),
             fontWeight: FontWeight.w700,
             fontSize: 11.5,
           ),
@@ -3323,6 +3425,47 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             fontSize: 11.5,
           ),
         ),
+      ),
+    );
+  }
+
+  // 요청(2.18 Lamp Check Lot Number/개수 확인): Lot Number처럼 입력할
+  // 내용이 길어 팝업(AlertDialog)으로 입력하면 불편한 text 셀을, 팝업 대신
+  // 표 셀 안에 바로 여러 줄 입력 가능한 TextField로 표시한다.
+  Widget _inlineTextCell(TableRowResult row, int ci, TableCellResult cell) {
+    final ctrl = _inlineTextCtrls.putIfAbsent(
+      cell,
+      () => TextEditingController(text: cell.textValue),
+    );
+    return SizedBox(
+      width: 150,
+      child: TextField(
+        controller: ctrl,
+        maxLines: 4,
+        minLines: 2,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: '입력',
+          hintStyle: TextStyle(fontSize: 11, color: Colors.grey.shade400),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 6,
+            vertical: 8,
+          ),
+          filled: true,
+          fillColor: cell.textValue.isEmpty
+              ? AppColors.pending
+              : AppColors.selectedBg,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: AppColors.cardBorder),
+          ),
+        ),
+        onChanged: (v) {
+          cell.textValue = v;
+          _save();
+        },
       ),
     );
   }
