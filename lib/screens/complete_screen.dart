@@ -1,12 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../models/inspection_result.dart';
 import '../services/data_service.dart';
 import '../services/document_export_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/item_category.dart';
+import '../widgets/reference_image_thumb.dart';
+import '../widgets/result_charts.dart';
 import 'checklist_screen.dart';
 import 'home_screen.dart';
+import 'item_detail_screen.dart';
 
 class CompleteScreen extends StatefulWidget {
   final String sessionId;
@@ -20,12 +27,6 @@ class _CompleteScreenState extends State<CompleteScreen> {
   bool _exportingPdf = false;
   bool _exportingWord = false;
 
-  // [추가] Word(.docx) 파일 미리보기: 생성된 문서를 실제로 다운로드하지 않고도
-  // 내용(고객사/설비/항목/표)을 바로 화면에서 확인할 수 있게 한다.
-  bool _loadingWordPreview = true;
-  String? _wordPreviewText;
-  String? _wordPreviewError;
-
   late final TextEditingController _engineerManufactureCtrl;
   late final TextEditingController _engineerElectricCtrl;
   late final TextEditingController _engineerSwCtrl;
@@ -33,45 +34,6 @@ class _CompleteScreenState extends State<CompleteScreen> {
   late final TextEditingController _manufactureConfirmerCtrl;
   late final TextEditingController _fsConfirmerCtrl;
   bool _signaturesInit = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // 화면이 열리자마자 Word 미리보기를 백그라운드에서 생성해둔다.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadWordPreview());
-  }
-
-  Future<void> _loadWordPreview() async {
-    if (!mounted) return;
-    final data = context.read<DataService>();
-    final session = data.sessionById(widget.sessionId);
-    if (session == null) return;
-    setState(() {
-      _loadingWordPreview = true;
-      _wordPreviewError = null;
-    });
-    try {
-      final equipModel = data.unitById(session.equipUnitId)?.customerModel;
-      final bytes = await DocumentExportService.buildDocxBytes(
-        session,
-        equipModel: equipModel,
-      );
-      final text = DocumentExportService.extractDocxPreviewText(bytes);
-      if (mounted) {
-        setState(() {
-          _wordPreviewText = text;
-          _loadingWordPreview = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _wordPreviewError = '$e';
-          _loadingWordPreview = false;
-        });
-      }
-    }
-  }
 
   @override
   void dispose() {
@@ -194,81 +156,14 @@ class _CompleteScreenState extends State<CompleteScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _summaryBox(
-                      '전체',
-                      session.totalCount.toString(),
-                      AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _summaryBox(
-                      'OK',
-                      session.okCount.toString(),
-                      AppColors.ok,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _summaryBox(
-                      'NG',
-                      session.ngCount.toString(),
-                      AppColors.ng,
-                    ),
-                  ),
-                ],
-              ),
-              if (session.ngCount > 0) ...[
-                const SizedBox(height: 16),
-                Card(
-                  color: AppColors.ng.withValues(alpha: 0.05),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'NG 항목',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ng,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        ...session.items
-                            .where((i) => i.hasNg)
-                            .map(
-                              (i) => Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 3,
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.error,
-                                      color: AppColors.ng,
-                                      size: 16,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        i.shortTitle,
-                                        style: const TextStyle(fontSize: 13),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              _resultOverviewCard(session),
               const SizedBox(height: 16),
+              ..._graphSections(session),
+              if (session.ngCount > 0) ...[
+                _ngSummaryCard(session),
+                const SizedBox(height: 16),
+              ],
+              const SizedBox(height: 0),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -328,9 +223,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              _wordPreviewCard(),
-              const SizedBox(height: 24),
+              const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -419,79 +312,384 @@ class _CompleteScreenState extends State<CompleteScreen> {
     );
   }
 
-  /// [추가] 생성될 Word(.docx) 문서의 내용을 다운로드 없이 바로 확인할 수
-  /// 있는 미리보기 카드. 실제 .docx와 동일한 데이터로 만들어진 문단/표
-  /// 텍스트를 순서대로 보여준다(이미지·서식은 표현하지 않는 텍스트 미리보기).
-  Widget _wordPreviewCard() {
-    return Card(
+  /// 검사 결과 비율(OK/NG) 개요 카드. 좌측에 건수 요약 3칸, 우측에 도넛
+  /// 차트를 배치해 한눈에 비율을 파악할 수 있게 한다.
+  Widget _resultOverviewCard(InspectionSession session) {
+    final total = session.totalCount;
+    final okPct = total == 0 ? 0.0 : session.okCount / total * 100;
+    final ngPct = total == 0 ? 0.0 : session.ngCount / total * 100;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 420;
+        final summaryColumn = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _summaryBox(
+              '전체 항목',
+              session.totalCount.toString(),
+              '100%',
+              AppColors.primary,
+            ),
+            const SizedBox(height: 10),
+            _summaryBox(
+              'OK 항목',
+              session.okCount.toString(),
+              '${okPct.toStringAsFixed(1)}%',
+              AppColors.ok,
+            ),
+            const SizedBox(height: 10),
+            _summaryBox(
+              'NG 항목',
+              session.ngCount.toString(),
+              '${ngPct.toStringAsFixed(1)}%',
+              AppColors.ng,
+            ),
+          ],
+        );
+        final donutCard = Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                '검사 결과 비율',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+              ),
+              const SizedBox(height: 10),
+              OkNgDonutChart(
+                okCount: session.okCount,
+                ngCount: session.ngCount,
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _legendDot(
+                    AppColors.ok,
+                    'OK ${session.okCount} (${okPct.toStringAsFixed(1)}%)',
+                  ),
+                  const SizedBox(width: 12),
+                  _legendDot(
+                    AppColors.ng,
+                    'NG ${session.ngCount} (${ngPct.toStringAsFixed(1)}%)',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+        if (narrow) {
+          return Column(
+            children: [summaryColumn, const SizedBox(height: 10), donutCard],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(flex: 3, child: summaryColumn),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: donutCard),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _legendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
+        ),
+      ],
+    );
+  }
+
+  /// "그래프로 표현되는 항목"(측정 탭 / RTO Profile 등 graphInput 표 행)을
+  /// 찾아 주요 측정 결과 요약 카드로 렌더링한다. 해당 데이터가 전혀 없는
+  /// 세션(데모 템플릿 등)에서는 빈 리스트를 반환해 아무것도 표시하지 않는다.
+  List<Widget> _graphSections(InspectionSession session) {
+    final widgets = <Widget>[];
+    for (var i = 0; i < session.items.length; i++) {
+      final item = session.items[i];
+      // 측정(measurement) 항목: PM별 탭에 포인트 값들이 있으면 평균/최대/
+      // 최소/표준편차 통계 카드 + 포인트별 추이 그래프로 표시한다.
+      if (item.measurementTabs.isNotEmpty) {
+        for (final tab in item.measurementTabs) {
+          final values = tab.values.whereType<double>().toList();
+          if (values.isEmpty) continue;
+          widgets.add(_measurementGraphCard(session, i, item, tab, values));
+          widgets.add(const SizedBox(height: 16));
+        }
+      }
+      // dataTable 항목 중 graphInput 행(RTO Profile 등): 이미 생성된 차트
+      // 이미지를 그대로 보여준다(중복 렌더링 없이 기존 이미지를 재사용).
+      for (final row in item.tableRows) {
+        if (row.graphInput && row.referenceImageUrls.isNotEmpty) {
+          widgets.add(_graphImageCard(session, i, item, row));
+          widgets.add(const SizedBox(height: 16));
+        }
+      }
+    }
+    return widgets;
+  }
+
+  Widget _measurementGraphCard(
+    InspectionSession session,
+    int itemIndex,
+    InspectionItemResult item,
+    MeasurementTabResult tab,
+    List<double> values,
+  ) {
+    final avg = values.reduce((a, b) => a + b) / values.length;
+    final maxV = values.reduce((a, b) => a > b ? a : b);
+    final minV = values.reduce((a, b) => a < b ? a : b);
+    final variance =
+        values.map((v) => (v - avg) * (v - avg)).reduce((a, b) => a + b) /
+        values.length;
+    final stdDev = math.sqrt(variance);
+    final pass = tab.isPass;
+    return _tapCard(
+      onTap: () => _openItem(session, itemIndex),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.description, color: AppColors.primary, size: 18),
+                const Icon(
+                  Icons.show_chart,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
                 const SizedBox(width: 6),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Word 문서 미리보기',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                    '${item.shortTitle} · ${tab.tabName}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (!_loadingWordPreview)
-                  IconButton(
-                    tooltip: '새로고침',
-                    icon: const Icon(Icons.refresh, size: 18),
-                    onPressed: _loadWordPreview,
-                  ),
+                StatusChip(
+                  label: pass ? 'PASS' : 'NG',
+                  color: pass ? AppColors.ok : AppColors.ng,
+                ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              '실제 Word 출력 시 생성되는 내용을 미리 확인할 수 있습니다.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            if (tab.specLabel.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(
+                tab.specLabel,
+                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+              ),
+            ],
+            const SizedBox(height: 10),
+            SimpleTrendChart(
+              values: values,
+              specMin: tab.specMin,
+              specMax: tab.specMax,
+              lineColor: pass ? AppColors.ok : AppColors.ng,
             ),
             const SizedBox(height: 10),
-            if (_loadingWordPreview)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.4),
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              children: [
+                _statChip('평균', '${avg.toStringAsFixed(3)} ${tab.unit}'),
+                _statChip('최대값', '${maxV.toStringAsFixed(3)} ${tab.unit}'),
+                _statChip('최소값', '${minV.toStringAsFixed(3)} ${tab.unit}'),
+                _statChip('표준편차', stdDev.toStringAsFixed(4)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statChip(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
+        ),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+
+  Widget _graphImageCard(
+    InspectionSession session,
+    int itemIndex,
+    InspectionItemResult item,
+    TableRowResult row,
+  ) {
+    final hasNg = row.hasNg;
+    return _tapCard(
+      onTap: () => _openItem(session, itemIndex),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.show_chart,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${item.shortTitle} · ${row.label}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              )
-            else if (_wordPreviewError != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  '미리보기를 불러오지 못했습니다: $_wordPreviewError',
-                  style: const TextStyle(color: AppColors.ng, fontSize: 12.5),
+                StatusChip(
+                  label: hasNg ? 'NG' : 'OK',
+                  color: hasNg ? AppColors.ng : AppColors.ok,
                 ),
-              )
-            else
+              ],
+            ),
+            const SizedBox(height: 10),
+            referenceImageFull(row.referenceImageUrls.first, maxWidth: null),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tapCard({required Widget child, required VoidCallback onTap}) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: child),
+    );
+  }
+
+  void _openItem(InspectionSession session, int itemIndex) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            ItemDetailScreen(sessionId: session.id, itemIndex: itemIndex),
+      ),
+    );
+  }
+
+  /// NG 항목 요약 카드. 건수와 함께 항목별로 카테고리 색상 아이콘 + NG
+  /// 배지 + 화살표를 보여주고, 탭하면 해당 항목 상세로 이동한다.
+  Widget _ngSummaryCard(InspectionSession session) {
+    final ngItems = <MapEntry<int, InspectionItemResult>>[];
+    for (var i = 0; i < session.items.length; i++) {
+      if (session.items[i].hasNg) ngItems.add(MapEntry(i, session.items[i]));
+    }
+    return Card(
+      color: AppColors.ng.withValues(alpha: 0.04),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.error, color: AppColors.ng, size: 18),
+                const SizedBox(width: 6),
+                Text(
+                  'NG 항목 (${ngItems.length}건)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ng,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ...ngItems.map((e) => _ngItemTile(session, e.key, e.value)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _ngItemTile(
+    InspectionSession session,
+    int index,
+    InspectionItemResult item,
+  ) {
+    final category = itemCategoryForTemplateId(item.templateId);
+    final color = itemCategoryColor(category);
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => _openItem(session, index),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Row(
+            children: [
               Container(
-                width: double.infinity,
-                constraints: const BoxConstraints(maxHeight: 320),
-                padding: const EdgeInsets.all(12),
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade300),
                 ),
-                child: SingleChildScrollView(
-                  child: SelectableText(
-                    (_wordPreviewText == null || _wordPreviewText!.trim().isEmpty)
-                        ? '표시할 내용이 없습니다.'
-                        : _wordPreviewText!,
-                    style: const TextStyle(fontSize: 12.5, height: 1.5),
-                  ),
+                child: Icon(
+                  Icons.build_circle_outlined,
+                  color: color,
+                  size: 18,
                 ),
               ),
-          ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  item.shortTitle,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const StatusChip(label: 'NG', color: AppColors.ng),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+            ],
+          ),
         ),
       ),
     );
@@ -544,26 +742,42 @@ class _CompleteScreenState extends State<CompleteScreen> {
     );
   }
 
-  Widget _summaryBox(String label, String value, Color color) {
+  Widget _summaryBox(String label, String value, String pct, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
-      child: Column(
+      child: Row(
         children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
           Text(
             value,
             style: TextStyle(
-              fontSize: 22,
+              fontSize: 20,
               fontWeight: FontWeight.w800,
               color: color,
             ),
           ),
-          const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 12, color: color)),
+          const SizedBox(width: 6),
+          Text(
+            pct,
+            style: TextStyle(
+              fontSize: 11.5,
+              color: color.withValues(alpha: 0.8),
+            ),
+          ),
         ],
       ),
     );
