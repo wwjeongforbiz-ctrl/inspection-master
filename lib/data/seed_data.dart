@@ -2202,7 +2202,10 @@ class SeedData {
         id: 'rtp_2_18_lamp_pyro_zone',
         order: 33,
         title: '2.18 Lamp Check',
-        shortTitle: 'Lamp-Pyro Zone',
+        // 요청: 좌측 목록에 표시되는 shortTitle이 title("2.18 Lamp Check")과
+        // 다르게 "Lamp-Pyro Zone"으로 남아있어 혼동을 준다는 지적에 따라
+        // title과 통일한다.
+        shortTitle: 'Lamp Check',
         description:
             '설명) Manual Power 12%인가. Pyrometer별 담당 Zone의 Lamp 점등(OK/NG) 확인.',
         specColumnHeader: 'Zone',
