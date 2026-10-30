@@ -255,7 +255,13 @@ class DataService extends ChangeNotifier {
     // referenceImageUrls(참고 사진, 입력 대상 아님)로 이동. 기존 세션의
     // 예전 6행 구조를 새 1행 구조로 재구성하는 _resyncTmWaferSensorRows()를
     // 추가했다. seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 34;
+    // v35: [요청 반영] 4.2 Hot Cycle Test의 "Recipe" 행은 정해진 Spec과
+    // 대조하는 항목이 아니라 실측/설정값을 그대로 수기 기입하는 항목이므로
+    // Spec 표시값("1000℃30S")을 제거해 빈 칸으로 자유 기입하게 한다.
+    // specText는 _resyncItemTextFromTemplates()의 기존 라벨 매칭 동기화
+    // 로직이 그대로 처리하므로 별도 resync 함수는 불필요. seedVersion을
+    // 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 35;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

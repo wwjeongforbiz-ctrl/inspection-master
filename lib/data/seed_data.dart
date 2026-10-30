@@ -2792,7 +2792,10 @@ class SeedData {
         title: '4.2 Hot Cycle Test (>200 wafers/Chamber)',
         shortTitle: 'Hot Cycle Test',
         rows: [
-          _textRow('Recipe', '1000℃30S'),
+          // 요청: Recipe는 정해진 Spec값과 대조하는 항목이 아니라
+          // 실측/설정한 값을 그대로 수기 기입하는 항목이므로, Spec 열에
+          // 고정값("1000℃30S")을 표시하지 않고 비워둔다(자유 기입).
+          _textRow('Recipe'),
           _numRow(
             'Heater Pressure(Soak : 3~5Torr)',
             spec: '3~5Torr',
