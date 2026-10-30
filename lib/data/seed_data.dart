@@ -2028,16 +2028,19 @@ class SeedData {
         labelColumnScale: 0.55,
         specColumnScale: 0.6,
         dataColumnScale: 1.5,
+        // 요청(전면 수정: 표가 세로로 길어 스크롤해야 하는 항목들에
+        // PM1/PM2/PM3 탭 전환 적용): pmIndex로 PM 그룹을 지정하면
+        // _pmRowsTabbedBody()가 탭으로 묶어 한 화면에 들어오게 한다.
         rows: [
-          _textRow2('PM1', '1'),
-          _textRow2('PM1', '2&3'),
-          _textRow2('PM1', '4&5'),
-          _textRow2('PM2', '1'),
-          _textRow2('PM2', '2&3'),
-          _textRow2('PM2', '4&5'),
-          _textRow2('PM3', '1'),
-          _textRow2('PM3', '2&3'),
-          _textRow2('PM3', '4&5'),
+          _textRow2('PM1', '1', 0),
+          _textRow2('PM1', '2&3', 0),
+          _textRow2('PM1', '4&5', 0),
+          _textRow2('PM2', '1', 1),
+          _textRow2('PM2', '2&3', 1),
+          _textRow2('PM2', '4&5', 1),
+          _textRow2('PM3', '1', 2),
+          _textRow2('PM3', '2&3', 2),
+          _textRow2('PM3', '4&5', 2),
         ],
       ),
       _tableItem(
