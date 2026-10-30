@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
@@ -9,7 +8,6 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:xml/xml.dart' as xml;
 
 import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
@@ -41,7 +39,9 @@ List<_PhotoSlotGridRow>? _photoSlotGridRows(List<PhotoSlotResult> slots) {
     if (preParts.length != 2 || postParts.length != 2) return null;
     if (preParts[0] != postParts[0]) return null;
     if (preParts[1] != 'Pre' || postParts[1] != 'Post') return null;
-    rows.add(_PhotoSlotGridRow(preParts[0], preSlot.base64Data, postSlot.base64Data));
+    rows.add(
+      _PhotoSlotGridRow(preParts[0], preSlot.base64Data, postSlot.base64Data),
+    );
   }
   return rows;
 }
@@ -411,10 +411,7 @@ class DocumentExportService {
                   pw.Container(
                     decoration: const pw.BoxDecoration(
                       border: pw.Border(
-                        bottom: pw.BorderSide(
-                          color: PdfColors.black,
-                          width: 1,
-                        ),
+                        bottom: pw.BorderSide(color: PdfColors.black, width: 1),
                       ),
                     ),
                     padding: const pw.EdgeInsets.only(bottom: 2),
@@ -501,10 +498,10 @@ class DocumentExportService {
             item.templateId.startsWith('rtp_6_');
         final categoryCell = partLabel == null
             ? itemCategoryLabel(cat)
-            : (isBarePart ? partLabel : '$partLabel\n${itemCategoryLabel(cat)}');
-        final resultText = !item.completed
-            ? '미완료'
-            : (item.hasNg ? 'NG' : 'OK');
+            : (isBarePart
+                  ? partLabel
+                  : '$partLabel\n${itemCategoryLabel(cat)}');
+        final resultText = !item.completed ? '미완료' : (item.hasNg ? 'NG' : 'OK');
         final color = !item.completed
             ? PdfColors.grey600
             : (item.hasNg ? ngColor : okColor);
@@ -526,7 +523,11 @@ class DocumentExportService {
       return [
         pw.Text(
           '검수 결과 요약 (Summary)',
-          style: pw.TextStyle(font: fontBold, fontSize: 14, color: primaryColor),
+          style: pw.TextStyle(
+            font: fontBold,
+            fontSize: 14,
+            color: primaryColor,
+          ),
         ),
         pw.SizedBox(height: 8),
         pw.Table(
@@ -816,7 +817,9 @@ class DocumentExportService {
             // 상하 높이가 맞도록 한다. 참고 사진이 없는 탭은 기존과 동일하게
             // 표만 단독으로 좁게 출력한다.
             final refUrl = tab.referenceImageUrl;
-            final diagramBytes = refUrl != null ? referenceImages[refUrl] : null;
+            final diagramBytes = refUrl != null
+                ? referenceImages[refUrl]
+                : null;
             if (diagramBytes != null) {
               const gap = 10.0;
               final fullWidth = PdfPageFormat.a4.width - 28 - 28;
@@ -953,11 +956,7 @@ class DocumentExportService {
           // 표현할 수 없다. 대신 flex 비율 기반의 커스텀 Row 구조로 표를
           // 직접 그려서, 병합 행에서는 컬럼 개수만큼의 flex 합을 가진
           // 단일 셀 1개만 렌더링해 시각적으로 colspan과 동일하게 만든다.
-          pw.Widget cellBox(
-            pw.Widget child,
-            double flex,
-            bool isLastInRow,
-          ) {
+          pw.Widget cellBox(pw.Widget child, double flex, bool isLastInRow) {
             return pw.Expanded(
               flex: (flex * 10).round(),
               child: pw.Container(
@@ -1055,15 +1054,24 @@ class DocumentExportService {
 
           final tableRowsWidgets = <pw.Widget>[
             dataRow([
-              MapEntry(baseFlex, _cell(item.checkPointColumnHeader, fontBold, isHeader: true)),
+              MapEntry(
+                baseFlex,
+                _cell(item.checkPointColumnHeader, fontBold, isHeader: true),
+              ),
               if (showMakerModel) ...[
                 MapEntry(makerFlex, _cell('Maker', fontBold, isHeader: true)),
                 MapEntry(modelFlex, _cell('Model', fontBold, isHeader: true)),
               ],
               if (showSpec)
-                MapEntry(specFlex, _cell(item.specColumnHeader, fontBold, isHeader: true)),
+                MapEntry(
+                  specFlex,
+                  _cell(item.specColumnHeader, fontBold, isHeader: true),
+                ),
               if (showExtraSpec)
-                MapEntry(extraSpecFlex, _cell('Spec', fontBold, isHeader: true)),
+                MapEntry(
+                  extraSpecFlex,
+                  _cell('Spec', fontBold, isHeader: true),
+                ),
               ...cols.map(
                 (c) => MapEntry(colFlex, _cell(c, fontBold, isHeader: true)),
               ),
@@ -1075,7 +1083,8 @@ class DocumentExportService {
             // 표시되는 표(예: 2.14 Pyrometer S/N Check)를 재현하기 위해,
             // 바로 앞 행과 라벨이 같으면 반복 표시하지 않고 빈 칸으로 둔다
             // (실제 rowspan 없이도 동일한 시각 효과를 낸다).
-            final showLabel = ri == 0 || item.tableRows[ri - 1].label != r.label;
+            final showLabel =
+                ri == 0 || item.tableRows[ri - 1].label != r.label;
             final rowCells = <MapEntry<double, pw.Widget>>[
               MapEntry(baseFlex, _cell(showLabel ? r.label : '', fontData)),
               if (showMakerModel) ...[
@@ -1141,10 +1150,7 @@ class DocumentExportService {
               }
             }
             tableRowsWidgets.add(
-              dataRow(
-                rowCells,
-                isLastRow: ri == item.tableRows.length - 1,
-              ),
+              dataRow(rowCells, isLastRow: ri == item.tableRows.length - 1),
             );
           }
           widgets.add(
@@ -1301,9 +1307,7 @@ class DocumentExportService {
                               width: 160,
                               height: 160,
                               decoration: pw.BoxDecoration(
-                                border: pw.Border.all(
-                                  color: PdfColors.grey400,
-                                ),
+                                border: pw.Border.all(color: PdfColors.grey400),
                               ),
                               child: pw.Image(
                                 pw.MemoryImage(imgs[ii]),
@@ -1676,7 +1680,8 @@ class DocumentExportService {
             // 확보하면 나머지는 원본 문서와 동일하게 자연스럽게 다음
             // 페이지로 이어져 정상 분할된다(이는 잘림이 아님).
             final minBlockHeight = minItemBlockHeight(item);
-            final needsPartBanner = partTitle != null && partTitle != lastPartLabel;
+            final needsPartBanner =
+                partTitle != null && partTitle != lastPartLabel;
             final bannerHeight = needsPartBanner ? 45.0 : 0.0;
             itemWidgets.add(
               pw.NewPage(freeSpace: bannerHeight + minBlockHeight),
@@ -1711,11 +1716,7 @@ class DocumentExportService {
             }
             itemWidgets.addAll(buildItemBlock(item));
           }
-          return [
-            ...buildSummaryPage(),
-            pw.NewPage(),
-            ...itemWidgets,
-          ];
+          return [...buildSummaryPage(), pw.NewPage(), ...itemWidgets];
         },
       ),
     );
@@ -1736,7 +1737,12 @@ class DocumentExportService {
       final categoryText = partLabel == null
           ? itemCategoryLabel(cat)
           : '$partLabel ${itemCategoryLabel(cat)}';
-      void addRow(String checkPoint, List<String> causes, String detail, DateTime? resolvedDate) {
+      void addRow(
+        String checkPoint,
+        List<String> causes,
+        String detail,
+        DateTime? resolvedDate,
+      ) {
         if (causes.isEmpty && detail.isEmpty) return;
         ngHistoryRows.add(
           pw.TableRow(
@@ -1749,7 +1755,11 @@ class DocumentExportService {
                 align: pw.TextAlign.left,
                 color: ngColor,
               ),
-              _cell(detail.isNotEmpty ? detail : '-', fontData, align: pw.TextAlign.left),
+              _cell(
+                detail.isNotEmpty ? detail : '-',
+                fontData,
+                align: pw.TextAlign.left,
+              ),
               _cell(
                 resolvedDate != null ? dateOnlyFmt.format(resolvedDate) : '미개선',
                 fontData,
@@ -1765,7 +1775,12 @@ class DocumentExportService {
       // dataTable 행 단위 NG (행별로 각각 기록)
       for (final r in item.tableRows) {
         if (!r.hasNg) continue;
-        addRow('${item.title} - ${r.label}', r.ngCauses, r.ngDetail, r.ngResolvedDate);
+        addRow(
+          '${item.title} - ${r.label}',
+          r.ngCauses,
+          r.ngDetail,
+          r.ngResolvedDate,
+        );
       }
     }
 
@@ -1782,13 +1797,21 @@ class DocumentExportService {
           build: (context) => [
             pw.Text(
               'NG 이력 요약 (사내 관리용)',
-              style: pw.TextStyle(font: fontBold, fontSize: 14, color: primaryColor),
+              style: pw.TextStyle(
+                font: fontBold,
+                fontSize: 14,
+                color: primaryColor,
+              ),
             ),
             pw.SizedBox(height: 4),
             pw.Text(
               '검사 중 NG로 판정되었던 항목의 사유/조치내용/개선완료일을 기록합니다. '
               '본문의 최종 판정 결과와 무관하게, 검사 과정에서 발생했던 전체 NG 이력을 보존합니다.',
-              style: pw.TextStyle(font: fontData, fontSize: 8.5, color: PdfColors.grey700),
+              style: pw.TextStyle(
+                font: fontData,
+                fontSize: 8.5,
+                color: PdfColors.grey700,
+              ),
             ),
             pw.SizedBox(height: 10),
             pw.Table(
@@ -1918,14 +1941,8 @@ class DocumentExportService {
                     session.engineerElectric,
                   ),
                   acceptanceField('Engineer(S/W)', session.engineerSw),
-                  acceptanceField(
-                    'Engineer(Process)',
-                    session.engineerProcess,
-                  ),
-                  acceptanceField(
-                    '제조 Confirmer',
-                    session.manufactureConfirmer,
-                  ),
+                  acceptanceField('Engineer(Process)', session.engineerProcess),
+                  acceptanceField('제조 Confirmer', session.manufactureConfirmer),
                   acceptanceField('FS Confirmer', session.fsConfirmer),
                 ],
               ),
@@ -2089,7 +2106,9 @@ class DocumentExportService {
     return Uint8List.fromList(utf8.encode(jsonStr));
   }
 
-  static Future<void> exportAndShareSessionJson(InspectionSession session) async {
+  static Future<void> exportAndShareSessionJson(
+    InspectionSession session,
+  ) async {
     final bytes = buildSessionJsonBytes(session);
     final fileName = '${_fileBaseName(session)}.json';
     const mimeType = 'application/json';
@@ -2100,57 +2119,4 @@ class DocumentExportService {
     final xFile = XFile.fromData(bytes, name: fileName, mimeType: mimeType);
     await Share.shareXFiles([xFile], text: fileName);
   }
-
-  // ======================= Word(.docx) 미리보기 텍스트 =======================
-  /// 완료 화면에서 별도 Word 뷰어/플러그인 없이도 생성된 .docx 파일의 내용을
-  /// 미리 확인할 수 있도록, docx(=zip) 안의 word/document.xml을 파싱해 문단
-  /// 텍스트와 표 내용을 순서대로 뽑아낸 간단한 텍스트 미리보기를 만든다.
-  /// (이미지/서식은 표현하지 않고, 실제 들어간 문구/수치 확인용이다.)
-  static String extractDocxPreviewText(Uint8List docxBytes) {
-    final archive = ZipDecoder().decodeBytes(docxBytes);
-    final docFile = archive.files.firstWhere(
-      (f) => f.name == 'word/document.xml',
-      orElse: () => throw Exception('document.xml을 찾을 수 없습니다.'),
-    );
-    final content = utf8.decode(docFile.content as List<int>);
-    final doc = xml.XmlDocument.parse(content);
-    final body = doc.findAllElements('w:body').firstOrNull;
-    if (body == null) return '';
-
-    final lines = <String>[];
-    String textOfParagraph(xml.XmlElement p) =>
-        p.findAllElements('w:t').map((t) => t.innerText).join();
-
-    for (final node in body.children.whereType<xml.XmlElement>()) {
-      if (node.name.local == 'p') {
-        final text = textOfParagraph(node);
-        final hasPageBreak = node.findAllElements('w:br').any(
-          (b) => b.getAttribute('w:type') == 'page',
-        );
-        if (text.trim().isNotEmpty) lines.add(text);
-        if (hasPageBreak) lines.add('—' * 20);
-      } else if (node.name.local == 'tbl') {
-        for (final row in node.findAllElements('w:tr')) {
-          final cells = row
-              .findAllElements('w:tc')
-              .map(
-                (tc) => tc
-                    .findAllElements('w:p')
-                    .map(textOfParagraph)
-                    .where((t) => t.trim().isNotEmpty)
-                    .join(' '),
-              )
-              .where((t) => t.isNotEmpty)
-              .toList();
-          if (cells.isNotEmpty) lines.add(cells.join('   |   '));
-        }
-        lines.add('');
-      }
-    }
-    return lines.join('\n');
-  }
-}
-
-extension _FirstOrNullExt<E> on Iterable<E> {
-  E? get firstOrNull => isEmpty ? null : first;
 }
