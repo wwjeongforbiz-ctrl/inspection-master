@@ -10,7 +10,13 @@ import '../../widgets/reference_image_thumb.dart';
 class ItemEditScreen extends StatefulWidget {
   final InspectionItemTemplate item;
   final bool isNew;
-  const ItemEditScreen({super.key, required this.item, required this.isNew});
+  final bool readOnly;
+  const ItemEditScreen({
+    super.key,
+    required this.item,
+    required this.isNew,
+    this.readOnly = false,
+  });
 
   @override
   State<ItemEditScreen> createState() => _ItemEditScreenState();
@@ -77,22 +83,28 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isNew ? '항목 추가' : '항목 편집'),
-        actions: [
-          TextButton(
-            onPressed: _save,
-            child: const Text(
-              '저장',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
+        title: Text(
+          widget.readOnly ? '항목 보기 (읽기 전용)' : (widget.isNew ? '항목 추가' : '항목 편집'),
+        ),
+        actions: widget.readOnly
+            ? null
+            : [
+                TextButton(
+                  onPressed: _save,
+                  child: const Text(
+                    '저장',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
       ),
       body: SafeArea(
-        child: ListView(
+        child: AbsorbPointer(
+          absorbing: widget.readOnly,
+          child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             _label('항목 제목 (예: 1.1 Slider 외관 확인 (OK / NG))'),
@@ -131,6 +143,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                   .toList(),
             ),
           ],
+          ),
         ),
       ),
     );

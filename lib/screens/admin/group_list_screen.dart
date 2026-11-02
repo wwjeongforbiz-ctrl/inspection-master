@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/responsive_layout.dart';
 import 'group_template_folders_screen.dart';
+import 'template_compare_screen.dart';
 
 class GroupListScreen extends StatelessWidget {
   const GroupListScreen({super.key});
@@ -95,6 +96,16 @@ class GroupListScreen extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (tplCount >= 2)
+              IconButton(
+                tooltip: '양식 비교',
+                icon: const Icon(Icons.compare_arrows, size: 20, color: AppColors.accentDark),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => TemplateCompareScreen(group: g),
+                  ),
+                ),
+              ),
             IconButton(
               tooltip: '수정',
               icon: const Icon(Icons.edit, size: 20),
