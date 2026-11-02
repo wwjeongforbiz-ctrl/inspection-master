@@ -2,62 +2,139 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../models/customer.dart';
 import '../../models/equip.dart';
 import '../../models/inspection_item_template.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/item_category.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/responsive_layout.dart';
-import 'group_template_folders_screen.dart';
-import 'template_compare_screen.dart';
+import 'item_edit_screen.dart';
 
-class GroupListScreen extends StatelessWidget {
+/// 검수 양식 관리 화면.
+///
+/// [요청 반영] 좌/우 "비교" 화면 대신, 설비군 하나를 고르면 그 설비군의
+/// 공통(기본) 양식 + 고객사별 전용 양식에 들어있는 검사 항목 전부를 하나의
+/// 목록으로 모아 "공통" / "설비별(고객사명)" 구분 배지, 대분류, 적용범위를
+/// 보여주고 검색·필터링하면서 항목 단위로 바로 추가/수정/삭제할 수 있는
+/// 통합 관리 화면으로 재구성한다.
+class GroupListScreen extends StatefulWidget {
   const GroupListScreen({super.key});
+
+  @override
+  State<GroupListScreen> createState() => _GroupListScreenState();
+}
+
+class _GroupListScreenState extends State<GroupListScreen> {
+  String? _customerFilter; // null = 전체
+  String? _selectedGroupId;
 
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
 
-    // [요청 반영] 넓은 화면(태블릿 가로/모니터)에서는 다른 관리 화면과 동일한
-    // 좌측 사이드바 + 카드 그리드 레이아웃을 쓰고, 좁은 화면(폰)에서는 기존
-    // AppBar + 세로 1열 리스트를 그대로 유지한다.
+    final visibleGroups = _customerFilter == null
+        ? data.groups
+        : data.groupsForCustomer(_customerFilter!);
+
+    if (data.groups.isNotEmpty) {
+      if (_selectedGroupId == null ||
+          !visibleGroups.any((g) => g.id == _selectedGroupId)) {
+        _selectedGroupId = visibleGroups.isNotEmpty
+            ? visibleGroups.first.id
+            : null;
+      }
+    }
+    final selectedGroup = _selectedGroupId == null
+        ? null
+        : data.groupById(_selectedGroupId!);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= kWideScreenBreakpoint;
-        final listBody = data.groups.isEmpty
-            ? const Center(child: Text('등록된 설비군이 없습니다.'))
-            : isWide
-                ? ResponsiveCardWrap(
-                    idealCardWidth: 380,
-                    children: data.groups
-                        .map((g) => _groupCard(context, data, g))
-                        .toList(),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(14),
-                    itemCount: data.groups.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) =>
-                        _groupCard(context, data, data.groups[index]),
-                  );
+
+        if (data.groups.isEmpty) {
+          final empty = Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('등록된 설비군이 없습니다.'),
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
+                  onPressed: () => _addGroup(context, data),
+                  icon: const Icon(Icons.add),
+                  label: const Text('설비군 추가'),
+                ),
+              ],
+            ),
+          );
+          if (isWide) {
+            return DesktopScaffold(
+              selected: AppSection.templates,
+              title: '검수 양식 관리',
+              body: empty,
+            );
+          }
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text('검수 양식 관리'),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: () => _addGroup(context, data),
+                ),
+              ],
+            ),
+            body: SafeArea(child: empty),
+          );
+        }
 
         if (isWide) {
           return DesktopScaffold(
             selected: AppSection.templates,
-            title: '설비군 / 양식 관리',
+            title: '검수 양식 관리',
             actions: [
-              IconButton(
-                tooltip: '설비군 추가',
-                icon: const Icon(Icons.add, color: AppColors.primary),
+              ElevatedButton.icon(
                 onPressed: () => _addGroup(context, data),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('새 설비군 추가'),
               ),
             ],
-            body: DesktopBody(maxWidth: 860, child: listBody),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 28, bottom: 12),
+                  child: _customerTabs(data),
+                ),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 230,
+                        child: _groupSidebar(context, data, visibleGroups),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: selectedGroup == null
+                            ? const Center(child: Text('설비군을 선택하세요.'))
+                            : _GroupItemsPanel(group: selectedGroup),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           );
         }
+
+        // 좁은 화면: 고객사 드롭다운 + 설비군 리스트, 탭하면 전체화면으로
+        // 항목 관리 패널을 연다.
         return Scaffold(
           appBar: AppBar(
-            title: const Text('설비군 관리'),
+            title: const Text('검수 양식 관리'),
             actions: [
               IconButton(
                 icon: const Icon(Icons.add),
@@ -65,13 +142,191 @@ class GroupListScreen extends StatelessWidget {
               ),
             ],
           ),
-          body: SafeArea(child: listBody),
+          body: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                  child: _customerTabs(data),
+                ),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: visibleGroups.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, i) => _groupCard(
+                      context,
+                      data,
+                      visibleGroups[i],
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => Scaffold(
+                            appBar: AppBar(
+                              title: Text('${visibleGroups[i].name} 검수 항목'),
+                            ),
+                            body: SafeArea(
+                              child: _GroupItemsPanel(group: visibleGroups[i]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );
   }
 
-  Widget _groupCard(BuildContext context, DataService data, EquipGroup g) {
+  // ---------------- 상단 고객사 탭 ----------------
+  Widget _customerTabs(DataService data) {
+    Widget tab(String label, int count, bool selected, VoidCallback onTap) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          margin: const EdgeInsets.only(right: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.primary
+                : AppColors.primary.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            '$label ($count)',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : AppColors.primary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          tab(
+            '전체',
+            data.groups.length,
+            _customerFilter == null,
+            () => setState(() => _customerFilter = null),
+          ),
+          for (final c in data.customers)
+            if (data.groupsForCustomer(c.id).isNotEmpty)
+              tab(
+                c.name,
+                data.groupsForCustomer(c.id).length,
+                _customerFilter == c.id,
+                () => setState(() => _customerFilter = c.id),
+              ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------- 좌측 설비군 사이드바 (데스크탑) ----------------
+  Widget _groupSidebar(
+    BuildContext context,
+    DataService data,
+    List<EquipGroup> groups,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(14, 12, 14, 8),
+            child: Text(
+              '설비군',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              itemCount: groups.length,
+              itemBuilder: (context, i) {
+                final g = groups[i];
+                final selected = g.id == _selectedGroupId;
+                final tplCount = data.templateSetsForGroup(g.id).length;
+                return InkWell(
+                  onTap: () => setState(() => _selectedGroupId = g.id),
+                  child: Container(
+                    color: selected ? AppColors.selectedBg : null,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.precision_manufacturing,
+                          size: 16,
+                          color: selected
+                              ? AppColors.primary
+                              : Colors.grey.shade500,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            g.name,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: selected
+                                  ? AppColors.primary
+                                  : Colors.black87,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '$tplCount',
+                            style: const TextStyle(fontSize: 10.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _groupCard(
+    BuildContext context,
+    DataService data,
+    EquipGroup g, {
+    required VoidCallback onTap,
+  }) {
     final tplCount = data.templateSetsForGroup(g.id).length;
     return Card(
       child: ListTile(
@@ -86,46 +341,12 @@ class GroupListScreen extends StatelessWidget {
             ),
           ),
         ),
-        title: Text(
-          g.name,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
+        title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(
           tplCount == 0 ? '등록된 양식 없음' : '등록된 양식 $tplCount개 (공통/고객사별)',
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (tplCount >= 2)
-              IconButton(
-                tooltip: '양식 비교',
-                icon: const Icon(Icons.compare_arrows, size: 20, color: AppColors.accentDark),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => TemplateCompareScreen(group: g),
-                  ),
-                ),
-              ),
-            IconButton(
-              tooltip: '수정',
-              icon: const Icon(Icons.edit, size: 20),
-              onPressed: () => _editGroup(context, data, g),
-            ),
-            IconButton(
-              tooltip: '삭제',
-              icon: const Icon(Icons.delete_outline, size: 20),
-              onPressed: () => _deleteGroup(context, data, g),
-            ),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => GroupTemplateFoldersScreen(group: g),
-            ),
-          );
-        },
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
       ),
     );
   }
@@ -180,36 +401,380 @@ class GroupListScreen extends StatelessWidget {
         items: [],
       );
       await data.addEquipGroup(group, emptySet);
+      setState(() => _selectedGroupId = id);
     }
   }
+}
 
-  Future<void> _editGroup(
+/// 설비군 하나의 "공통(기본) + 고객사별 전용" 양식에 속한 검사 항목을 모두
+/// 모아 하나의 목록으로 보여주고, 항목 단위로 추가/수정/삭제할 수 있는 패널.
+/// 데스크탑(넓은 화면)에서는 GroupListScreen 우측에 그대로 끼워 넣고,
+/// 모바일(좁은 화면)에서는 별도 화면(Scaffold)의 body로 재사용한다.
+class _GroupItemsPanel extends StatefulWidget {
+  final EquipGroup group;
+  const _GroupItemsPanel({required this.group});
+
+  @override
+  State<_GroupItemsPanel> createState() => _GroupItemsPanelState();
+}
+
+class _GroupItemsPanelState extends State<_GroupItemsPanel> {
+  String _tab = 'all'; // all / common / specific
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final data = context.watch<DataService>();
+    final sets = data.templateSetsForGroup(widget.group.id);
+    final merged = <_MergedItem>[];
+    for (final s in sets) {
+      for (final it in s.items) {
+        merged.add(_MergedItem(it, s));
+      }
+    }
+    merged.sort((a, b) {
+      final ac = a.set.customerId == null ? 0 : 1;
+      final bc = b.set.customerId == null ? 0 : 1;
+      if (ac != bc) return ac.compareTo(bc);
+      return a.item.order.compareTo(b.item.order);
+    });
+
+    final commonCount = merged.where((m) => m.set.customerId == null).length;
+    final specificCount = merged.length - commonCount;
+
+    var filtered = merged;
+    if (_tab == 'common') {
+      filtered = filtered.where((m) => m.set.customerId == null).toList();
+    } else if (_tab == 'specific') {
+      filtered = filtered.where((m) => m.set.customerId != null).toList();
+    }
+    if (_search.trim().isNotEmpty) {
+      final q = _search.trim().toLowerCase();
+      filtered = filtered
+          .where((m) => m.item.title.toLowerCase().contains(q))
+          .toList();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _headerCard(context, data, sets, commonCount, specificCount),
+        const SizedBox(height: 12),
+        _toolbar(merged.length, commonCount, specificCount),
+        const SizedBox(height: 10),
+        Expanded(
+          child: filtered.isEmpty
+              ? Center(
+                  child: Text(
+                    merged.isEmpty ? '등록된 검사 항목이 없습니다.' : '조건에 맞는 항목이 없습니다.',
+                    style: TextStyle(color: Colors.grey.shade600),
+                  ),
+                )
+              : Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(4),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, __) =>
+                        Divider(height: 1, color: Colors.grey.shade200),
+                    itemBuilder: (context, i) =>
+                        _itemRow(context, data, filtered[i], i + 1),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _headerCard(
     BuildContext context,
     DataService data,
-    EquipGroup g,
-  ) async {
-    final nameCtrl = TextEditingController(text: g.name);
-    final codeCtrl = TextEditingController(text: g.code);
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('설비군 수정'),
-        content: Column(
+    List<InspectionTemplateSet> sets,
+    int commonCount,
+    int specificCount,
+  ) {
+    final owners = sets.where((s) => s.customerId != null).toList();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.description,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${widget.group.name} 공통 양식 (기본 템플릿)',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '공통 항목 $commonCount개 · 고객사 전용 $specificCount개 · 총 ${commonCount + specificCount}개',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: () => _addItem(context, data, sets),
+                icon: const Icon(Icons.add, size: 16),
+                label: const Text('항목 추가'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _folderChip(
+                label: '공통(기본)',
+                filled: true,
+                color: AppColors.primary,
+                onTap: null,
+              ),
+              for (final c in data.customers)
+                _folderChip(
+                  label: c.name,
+                  filled: owners.any((s) => s.customerId == c.id),
+                  color: AppColors.accentDark,
+                  onTap: owners.any((s) => s.customerId == c.id)
+                      ? null
+                      : () => _createOverride(context, data, c),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _folderChip({
+    required String label,
+    required bool filled,
+    required Color color,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: filled ? color.withValues(alpha: 0.12) : Colors.transparent,
+          border: Border.all(
+            color: filled ? color.withValues(alpha: 0.4) : Colors.grey.shade300,
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: nameCtrl,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: '설비군 이름 (예: Load Lock Robot)',
+            if (!filled) const Icon(Icons.add, size: 12, color: Colors.grey),
+            if (!filled) const SizedBox(width: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: filled ? color : Colors.grey.shade600,
               ),
             ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: codeCtrl,
-              decoration: const InputDecoration(labelText: '코드 (예: LR)'),
-            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _toolbar(int total, int common, int specific) {
+    Widget tab(String label, String value, int count) {
+      final selected = _tab == value;
+      return InkWell(
+        onTap: () => setState(() => _tab = value),
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          margin: const EdgeInsets.only(right: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            '$label ($count)',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : Colors.black87,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        tab('전체', 'all', total),
+        tab('공통', 'common', common),
+        tab('설비별', 'specific', specific),
+        const Spacer(),
+        SizedBox(
+          width: 220,
+          height: 38,
+          child: TextField(
+            onChanged: (v) => setState(() => _search = v),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: '항목명 검색',
+              prefixIcon: const Icon(Icons.search, size: 18),
+              contentPadding: const EdgeInsets.symmetric(vertical: 4),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _itemRow(
+    BuildContext context,
+    DataService data,
+    _MergedItem m,
+    int no,
+  ) {
+    final isCommon = m.set.customerId == null;
+    final customerName = isCommon
+        ? null
+        : data.customerById(m.set.customerId!)?.name ?? m.set.customerId;
+    final category = itemCategoryForTemplateId(m.item.id);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 28,
+            child: Text(
+              '$no',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: (isCommon ? AppColors.ok : AppColors.accentDark)
+                  .withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              isCommon ? '공통' : '설비별',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                color: isCommon ? AppColors.ok : AppColors.accentDark,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: itemCategoryColor(category).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              itemCategoryLabel(category),
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: itemCategoryColor(category),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              m.item.title,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          SizedBox(
+            width: 90,
+            child: Text(
+              isCommon ? '전체 공통' : (customerName ?? '-'),
+              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          IconButton(
+            tooltip: '미리보기',
+            icon: const Icon(Icons.visibility_outlined, size: 18),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    ItemEditScreen(item: m.item, isNew: false, readOnly: true),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: '수정',
+            icon: const Icon(Icons.edit, size: 18),
+            onPressed: () => _editItem(context, data, m),
+          ),
+          IconButton(
+            tooltip: '삭제',
+            icon: const Icon(Icons.delete_outline, size: 18, color: Colors.grey),
+            onPressed: () => _deleteItem(context, data, m),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _createOverride(
+    BuildContext context,
+    DataService data,
+    Customer c,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('고객사 전용 양식 생성'),
+        content: Text(
+          '"${c.name}" 전용 양식을 새로 만들까요?\n만든 뒤 "항목 추가"에서 이 고객사 범위로 항목을 추가할 수 있습니다.',
         ),
         actions: [
           TextButton(
@@ -218,57 +783,120 @@ class GroupListScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('저장'),
+            child: const Text('생성'),
           ),
         ],
       ),
     );
-    if (result == true && nameCtrl.text.trim().isNotEmpty) {
-      await data.updateEquipGroup(
-        EquipGroup(
-          id: g.id,
-          name: nameCtrl.text.trim(),
-          code: codeCtrl.text.trim(),
+    if (confirmed == true) {
+      await data.saveTemplateSet(
+        InspectionTemplateSet(
+          id: 'tpl_${widget.group.id}_${c.id}',
+          groupId: widget.group.id,
+          customerId: c.id,
+          name: '${widget.group.name} (${c.name}) 검수 양식',
+          items: [],
         ),
       );
     }
   }
 
-  Future<void> _deleteGroup(
+  Future<void> _addItem(
     BuildContext context,
     DataService data,
-    EquipGroup g,
+    List<InspectionTemplateSet> sets,
   ) async {
-    if (!data.canDeleteEquipGroup(g.id)) {
-      final unitCount = data.unitCountForGroup(g.id);
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('삭제할 수 없습니다'),
-          content: Text(
-            '"${g.name}" 설비군에 등록된 설비 호기 $unitCount대(또는 진행된 검사 이력)가 '
-            '있습니다.\n먼저 설비 호기 관리에서 해당 설비 호기를 정리한 뒤 다시 시도하세요.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('확인'),
-            ),
-          ],
+    InspectionTemplateSet? target = await _pickScope(context, sets);
+    if (target == null || !context.mounted) return;
+
+    const uuid = Uuid();
+    final newItem = InspectionItemTemplate(
+      id: 'item_${uuid.v4().substring(0, 8)}',
+      order:
+          (target.items.isEmpty
+              ? 0
+              : target.items.map((e) => e.order).reduce((a, b) => a > b ? a : b)) +
+          1,
+      title: '새 검사 항목',
+      shortTitle: '새 항목',
+      type: InspectionItemType.simpleOkNg,
+    );
+    final result = await Navigator.of(context).push<InspectionItemTemplate>(
+      MaterialPageRoute(
+        builder: (_) => ItemEditScreen(item: newItem, isNew: true),
+      ),
+    );
+    if (result != null) {
+      await data.saveTemplateSet(
+        InspectionTemplateSet(
+          id: target.id,
+          groupId: target.groupId,
+          customerId: target.customerId,
+          name: target.name,
+          items: [...target.items, result],
         ),
       );
-      return;
     }
+  }
 
-    final tplCount = data.templateSetCountForGroup(g.id);
+  /// "공통(기본)" 또는 이미 생성된 고객사 전용 양식 중 어디에 항목을
+  /// 추가할지 고르는 다이얼로그.
+  Future<InspectionTemplateSet?> _pickScope(
+    BuildContext context,
+    List<InspectionTemplateSet> sets,
+  ) async {
+    if (sets.length == 1) return sets.first;
+    return showDialog<InspectionTemplateSet>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('어느 범위에 추가할까요?'),
+        children: [
+          for (final s in sets)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, s),
+              child: Text(s.customerId == null ? '공통(기본) - 전체 적용' : s.name),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editItem(
+    BuildContext context,
+    DataService data,
+    _MergedItem m,
+  ) async {
+    final result = await Navigator.of(context).push<InspectionItemTemplate>(
+      MaterialPageRoute(
+        builder: (_) => ItemEditScreen(item: m.item, isNew: false),
+      ),
+    );
+    if (result != null) {
+      final items = [...m.set.items];
+      final idx = items.indexWhere((e) => e.id == m.item.id);
+      if (idx >= 0) items[idx] = result;
+      await data.saveTemplateSet(
+        InspectionTemplateSet(
+          id: m.set.id,
+          groupId: m.set.groupId,
+          customerId: m.set.customerId,
+          name: m.set.name,
+          items: items,
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteItem(
+    BuildContext context,
+    DataService data,
+    _MergedItem m,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('설비군 삭제'),
-        content: Text(
-          '"${g.name}" 설비군을 삭제하시겠습니까?'
-          '${tplCount > 0 ? '\n등록된 검사 양식 $tplCount개도 함께 삭제됩니다.' : ''}',
-        ),
+        title: const Text('항목 삭제'),
+        content: Text('"${m.item.title}" 항목을 삭제하시겠습니까?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -282,7 +910,22 @@ class GroupListScreen extends StatelessWidget {
       ),
     );
     if (confirmed == true) {
-      await data.deleteEquipGroup(g.id);
+      final items = [...m.set.items]..removeWhere((e) => e.id == m.item.id);
+      await data.saveTemplateSet(
+        InspectionTemplateSet(
+          id: m.set.id,
+          groupId: m.set.groupId,
+          customerId: m.set.customerId,
+          name: m.set.name,
+          items: items,
+        ),
+      );
     }
   }
+}
+
+class _MergedItem {
+  final InspectionItemTemplate item;
+  final InspectionTemplateSet set;
+  _MergedItem(this.item, this.set);
 }

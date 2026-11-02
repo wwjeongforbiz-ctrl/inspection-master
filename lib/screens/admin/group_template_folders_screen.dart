@@ -5,7 +5,6 @@ import '../../models/equip.dart';
 import '../../models/inspection_item_template.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
-import 'template_compare_screen.dart';
 import 'template_edit_screen.dart';
 
 /// 설비군(EquipGroup) 하나를 선택했을 때, 그 안의 고객사별 양식 폴더를 보여주는 화면.
@@ -21,20 +20,7 @@ class GroupTemplateFoldersScreen extends StatelessWidget {
     final commonTpl = data.templateSetForGroup(group.id); // customerId == null
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('${group.name} 양식 폴더'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.compare_arrows),
-            tooltip: '양식 비교',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => TemplateCompareScreen(group: group),
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text('${group.name} 양식 폴더')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(14),
