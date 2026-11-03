@@ -26,6 +26,16 @@ class GroupListScreen extends StatefulWidget {
   State<GroupListScreen> createState() => _GroupListScreenState();
 }
 
+/// LPRR 설비군을 목록 맨 앞으로 옮긴다(그 외 순서는 유지).
+List<EquipGroup> _sortGroupsLprrFirst(List<EquipGroup> groups) {
+  final lprrIndex = groups.indexWhere((g) => g.code == 'LPRR');
+  if (lprrIndex <= 0) return groups;
+  final result = List<EquipGroup>.from(groups);
+  final lprr = result.removeAt(lprrIndex);
+  result.insert(0, lprr);
+  return result;
+}
+
 class _GroupListScreenState extends State<GroupListScreen> {
   String? _selectedGroupId;
   // 선택된 설비군 내에서 보고 싶은 고객사(null = 전체). 설비군을 바꾸면
@@ -37,7 +47,10 @@ class _GroupListScreenState extends State<GroupListScreen> {
     final data = context.watch<DataService>();
 
     // 좌측 설비군 목록은 항상 전체(고객사와 무관)를 보여준다.
-    final visibleGroups = data.groups;
+    // [요청 반영] LPRR은 현재 가장 항목 수가 많은(62개) 핵심 양식이므로
+    // 목록 맨 위에 고정 배치하고, 양식 관리 진입 시에도 기본 선택되어
+    // 검수항목 패널이 비어있지 않고 바로 꽉 차 보이도록 한다.
+    final visibleGroups = _sortGroupsLprrFirst(data.groups);
 
     if (visibleGroups.isNotEmpty) {
       if (_selectedGroupId == null ||
