@@ -874,7 +874,7 @@ class _DesktopHomeBody extends StatelessWidget {
         }
         return IntrinsicHeight(
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(flex: 5, child: left),
               const SizedBox(width: 16),
@@ -1054,11 +1054,13 @@ class _DesktopHomeBody extends StatelessWidget {
               style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
             ),
             const SizedBox(height: 14),
-            _CoverPreview(
-              customerName: selectedCustomer?.name ?? '',
-              equipModel: selectedGroup?.name ?? '',
-              equipSerial: serialController.text.trim(),
-              inspectorName: inspectorController.text.trim(),
+            Expanded(
+              child: _CoverPreview(
+                customerName: selectedCustomer?.name ?? '',
+                equipModel: selectedGroup?.name ?? '',
+                equipSerial: serialController.text.trim(),
+                inspectorName: inspectorController.text.trim(),
+              ),
             ),
           ],
         ),
@@ -1121,43 +1123,54 @@ class _CoverPreview extends StatelessWidget {
   static const _originBlue = Color(0xFF1F497D);
   static const _originBorder = Color(0xFF000000);
 
+  // 디자인 기준 캔버스 크기(A4 210:297 비율을 4배 확대). 내부 요소(폰트
+  // 크기, 패딩 등)는 전부 이 고정 캔버스 기준으로 그려지며, build()에서
+  // FittedBox로 실제 카드 크기만큼 확대/축소해 표시한다. 이렇게 하면 카드가
+  // 커질수록(모니터 등) 글자도 함께 커져 실제 "종이" 미리보기처럼 꽉 차게
+  // 보이고, 작아져도(좁은 화면) 비율이 깨지지 않는다.
+  static const double _canvasWidth = 420;
+  static const double _canvasHeight = 594;
+
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: AspectRatio(
-        // A4 세로 비율(210:297)
-        aspectRatio: 210 / 297,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: Colors.grey.shade300),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _headerTable(),
-              const SizedBox(height: 14),
-              _titleBlock(),
-              const SizedBox(height: 18),
-              _infoTable(),
-              const Spacer(),
-              const Center(
-                child: Text(
-                  'AP SYSTEMS Corporation',
-                  style: TextStyle(fontSize: 6.5, color: Colors.black),
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: SizedBox(
+          width: _canvasWidth,
+          height: _canvasHeight,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: Colors.grey.shade300),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
-              ),
-              const SizedBox(height: 6),
-              _footerBar(),
-            ],
+              ],
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _headerTable(),
+                const SizedBox(height: 28),
+                _titleBlock(),
+                const SizedBox(height: 36),
+                _infoTable(),
+                const Spacer(),
+                const Center(
+                  child: Text(
+                    'AP SYSTEMS Corporation',
+                    style: TextStyle(fontSize: 13, color: Colors.black),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _footerBar(),
+              ],
+            ),
           ),
         ),
       ),
@@ -1173,17 +1186,17 @@ class _CoverPreview extends StatelessWidget {
     bool showBottom = true,
   }) {
     return Container(
-      height: 13,
+      height: 26,
       alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: grey ? _originGrey : null,
         border: Border(
           right: showRight
-              ? const BorderSide(color: _originBorder, width: 0.4)
+              ? const BorderSide(color: _originBorder, width: 0.8)
               : BorderSide.none,
           bottom: showBottom
-              ? const BorderSide(color: _originBorder, width: 0.4)
+              ? const BorderSide(color: _originBorder, width: 0.8)
               : BorderSide.none,
         ),
       ),
@@ -1193,7 +1206,7 @@ class _CoverPreview extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.clip,
         style: TextStyle(
-          fontSize: 5.2,
+          fontSize: 10.4,
           fontWeight: (bold || grey) ? FontWeight.w700 : FontWeight.w400,
           color: color ?? (grey ? Colors.white : Colors.black),
         ),
@@ -1205,9 +1218,9 @@ class _CoverPreview extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         border: Border(
-          top: BorderSide(color: _originBorder, width: 0.4),
-          left: BorderSide(color: _originBorder, width: 0.4),
-          right: BorderSide(color: _originBorder, width: 0.4),
+          top: BorderSide(color: _originBorder, width: 0.8),
+          left: BorderSide(color: _originBorder, width: 0.8),
+          right: BorderSide(color: _originBorder, width: 0.8),
         ),
       ),
       child: Column(
@@ -1296,30 +1309,30 @@ class _CoverPreview extends StatelessWidget {
         const Text(
           'KORONA™ RTP-12LR',
           style: TextStyle(
-            fontSize: 9.5,
+            fontSize: 19,
             fontWeight: FontWeight.w800,
             color: Colors.black,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Container(
-          padding: const EdgeInsets.only(bottom: 1),
+          padding: const EdgeInsets.only(bottom: 2),
           decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Colors.black, width: 0.6)),
+            border: Border(bottom: BorderSide(color: Colors.black, width: 1.2)),
           ),
           child: const Text(
             'INSPECTION CHECK SHEET',
             style: TextStyle(
-              fontSize: 8.5,
+              fontSize: 17,
               fontWeight: FontWeight.w800,
               color: Colors.black,
             ),
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 6),
         const Text(
           '(ISSG 공정용)',
-          style: TextStyle(fontSize: 6, color: Colors.black),
+          style: TextStyle(fontSize: 12, color: Colors.black),
         ),
       ],
     );
@@ -1337,18 +1350,18 @@ class _CoverPreview extends StatelessWidget {
         border: Border(
           bottom: isLast
               ? BorderSide.none
-              : BorderSide(color: Colors.grey.shade400, width: 0.4),
+              : BorderSide(color: Colors.grey.shade400, width: 0.8),
         ),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
       child: Row(
         children: [
           SizedBox(
-            width: 52,
+            width: 104,
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 5.8,
+                fontSize: 11.6,
                 fontWeight: FontWeight.w800,
                 color: _originBlue,
               ),
@@ -1358,7 +1371,7 @@ class _CoverPreview extends StatelessWidget {
             child: Text(
               value,
               style: TextStyle(
-                fontSize: 5.8,
+                fontSize: 11.6,
                 fontWeight: valueBold ? FontWeight.w800 : FontWeight.w400,
                 color: valueColor ?? Colors.black,
               ),
@@ -1373,8 +1386,8 @@ class _CoverPreview extends StatelessWidget {
   Widget _infoTable() {
     final model = equipModel.isNotEmpty ? equipModel : '';
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(border: Border.all(color: Colors.black, width: 0.5)),
+      margin: const EdgeInsets.symmetric(horizontal: 28),
+      decoration: BoxDecoration(border: Border.all(color: Colors.black, width: 1)),
       child: Column(
         children: [
           _infoRow('Equipment Model', model),
@@ -1396,26 +1409,26 @@ class _CoverPreview extends StatelessWidget {
   Widget _footerBar() {
     return Column(
       children: [
-        Divider(color: Colors.grey.shade400, thickness: 0.4, height: 1),
-        const SizedBox(height: 3),
+        Divider(color: Colors.grey.shade400, thickness: 0.8, height: 1),
+        const SizedBox(height: 6),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               'Rev. B01 (2022.10)',
-              style: TextStyle(fontSize: 5, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
             ),
             const Text(
               'AP SYSTEMS Corporation',
               style: TextStyle(
-                fontSize: 5,
+                fontSize: 10,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primary,
               ),
             ),
             Text(
               equipModel.isNotEmpty ? equipModel : '-',
-              style: TextStyle(fontSize: 5, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
             ),
           ],
         ),
