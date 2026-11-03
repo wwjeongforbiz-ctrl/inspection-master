@@ -261,7 +261,12 @@ class DataService extends ChangeNotifier {
     // specText는 _resyncItemTextFromTemplates()의 기존 라벨 매칭 동기화
     // 로직이 그대로 처리하므로 별도 resync 함수는 불필요. seedVersion을
     // 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 35;
+    // v36: [요청 반영] LR(Load Lock Robot) 설비군의 lrTemplateSet()을 기존
+    // 9개 항목의 간이 데모 버전에서 실제 원본 문서(KORONA RTP-12LR
+    // INSPECTION CHECK SHEET, SEC/P4D Site, Rev.E12/2026.06, 73페이지) 기준
+    // 1.1~1.10 + 2.1~2.40 + PART III/IIII/IIIII/IIIIII 전체(67개 항목)로
+    // 전면 교체했다. seedVersion을 올려 _templatesBox를 강제 재시딩한다.
+    const seedVersion = 36;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

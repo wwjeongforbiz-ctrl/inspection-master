@@ -218,179 +218,1827 @@ class SeedData {
     ),
   ];
 
-  /// Load Lock Robot(LR) 설비군 전용 검사 템플릿 세트 (이미지 예시 기반)
+  /// Load Lock Robot(LR) 설비군 전용 검사 템플릿 세트
+  ///
+  /// 원본 문서: KORONA RTP-12LR INSPECTION CHECK SHEET (SEC/P4D Site,
+  /// Rev.E12/2026.06, 73페이지) 기준 1.1~1.10(PART I 외관검사),
+  /// 2.1~2.40(PART II H/W), PART III S/W, PART IIII Process Test
+  /// (Cold Cycle 삭제/Hot Cycle 100매 반영, Rev.E02), PART IIIII Wire
+  /// Connection Check, PART IIIIII Elec Setting/Jumper Check 전체 반영.
   static InspectionTemplateSet lrTemplateSet() {
     final items = <InspectionItemTemplate>[
-      InspectionItemTemplate(
-        id: 'lr_1_appearance',
+      // ===== PART I 외관 검사 =====
+      _tableItem(
+        id: 'lr_1_1_sticker',
         order: 1,
-        title: '1.1 Slider 외관 확인 (OK / NG)',
-        shortTitle: '장비 외관',
-        type: InspectionItemType.simpleOkNg,
-        description: '설비 외관 상태를 확인하세요.',
-        ngReasons: ['외관 손상 / 파손', '이물질 / 오염', '구성품 누락', '기타'],
-        photoSlotLabels: ['EFEM Front', 'EFEM Side', 'PM Gas Box'],
+        title: '1.1 Sticker 부착 확인 (OK / NG)',
+        shortTitle: 'Sticker 확인',
+        description: '각 모듈 명판/Sticker의 정위치 부착 여부를 확인하세요.',
+        rows: [
+          _okRow('EFEM', '정 위치', true),
+          _okRow('TM', '정 위치', true),
+          _okRow('PM', '정 위치'),
+          _okRow('Gas Box', '정 위치'),
+          _okRow('MPD', '정 위치'),
+        ],
+        referenceImageUrls: const [
+          'assets/reference/sticker_efem_front.jpg',
+          'assets/reference/sticker_efem_side.jpg',
+          'assets/reference/sticker_pm_gasbox.jpg',
+          'assets/reference/sticker_pm_front.jpg',
+          'assets/reference/sticker_mpd_front.jpg',
+          'assets/reference/sticker_mpd_side.jpg',
+          'assets/reference/sticker_nameplate.jpg',
+        ],
+        referenceImageLabels: const [
+          'EFEM Front',
+          'EFEM Side',
+          'PM Gas Box',
+          'PM Front',
+          'MPD Front',
+          'MPD Side',
+          '명판',
+        ],
       ),
-      InspectionItemTemplate(
-        id: 'lr_2_mark',
+      _tableItem(
+        id: 'lr_1_2_imark',
         order: 2,
-        title: '1.2 Mark 확인 (OK / NG)',
-        shortTitle: 'Mark 상태',
-        type: InspectionItemType.checklistTable,
-        description: '각 모듈의 Mark 상태를 확인하세요.',
-        checklistRows: [
-          ChecklistRowTemplate(name: 'Chamber Module', location: '정면, 후면'),
-          ChecklistRowTemplate(name: 'Main Module', location: '정면, 후면'),
-          ChecklistRowTemplate(name: 'Gas Line', location: '정면, 후면'),
-          ChecklistRowTemplate(name: 'Heater', location: '정면'),
+        title: '1.2 I-Mark 확인 (OK / NG)',
+        shortTitle: 'I-Mark 확인',
+        description:
+            '미 체결, 체결 풀림, 볼트 방치가 없어야 함\n'
+            '구동 부, 기초 Bolt, Leveling Bolt, 지진방지 Bracket, 각종 Fitting류 등',
+        rows: [
+          _okRow('Chamber Module', '설명 참조'),
+          _okRow('Heater Module', '설명 참조'),
+          _okRow('Gas Line', '설명 참조'),
+          _okRow('Electric', '정 위치'),
         ],
-        photoSlotLabels: ['사용 흔적(확대 사진) 1', '사용 흔적(확대 사진) 2'],
+        referenceImageUrls: const [
+          'assets/reference/imark_heater_side.jpg',
+          'assets/reference/imark_chamber_bottom1.jpg',
+          'assets/reference/imark_chamber_bottom2.jpg',
+          'assets/reference/imark_ground.jpg',
+          'assets/reference/imark_cp_inlet.jpg',
+          'assets/reference/imark_heater_cylinder.jpg',
+          'assets/reference/imark_heater_clamp1.jpg',
+          'assets/reference/imark_heater_clamp2.jpg',
+          'assets/reference/imark_mc_inlet1.jpg',
+          'assets/reference/imark_door_sensor1.jpg',
+          'assets/reference/imark_mc_inlet2.jpg',
+          'assets/reference/imark_mccb_inlet.jpg',
+          'assets/reference/imark_stator.jpg',
+          'assets/reference/imark_door_sensor2.jpg',
+          'assets/reference/imark_pneumatic_tube.jpg',
+        ],
+        referenceImageLabels: const [
+          'Heater Side',
+          'Chamber Bottom1',
+          'Chamber Bottom2',
+          'Ground',
+          'CP Inlet',
+          'Heater Cylinder',
+          'Heater Clamp_1',
+          'Heater Clamp_2',
+          'M/C Inlet',
+          'Door Sensor',
+          'M/C Inlet',
+          'MCCB Inlet',
+          'Stator',
+          'Door Sensor',
+          '공압 Tube',
+        ],
       ),
-      InspectionItemTemplate(
-        id: 'lr_3_cover',
+      _tableItem(
+        id: 'lr_1_3_cover',
         order: 3,
-        title: '1.3 Cover 부착 확인 (OK / NG)',
-        shortTitle: 'Cover 장착',
-        type: InspectionItemType.checklistTable,
-        description: '각 Cover의 고정상태 확인 결과를 입력하세요.',
-        checklistRows: [
-          ChecklistRowTemplate(name: 'EFEM Cover'),
-          ChecklistRowTemplate(name: 'TM Cover'),
-          ChecklistRowTemplate(name: 'PM Cover'),
-          ChecklistRowTemplate(name: 'MPO Cover'),
+        title: '1.3 Cover류 부착 확인 (OK / NG)',
+        shortTitle: 'Cover 부착',
+        description:
+            'Frame에 고정하는 각 Cover의 고정볼트의 체결상태 확인.\n'
+            '1. 고정Tap마모에 의한 체결불량은 없는가?\n'
+            '2. 볼트 미 체결로 비어있는 홀은 없는가?',
+        rows: [
+          _okRow('EFEM', '설명 참조', true),
+          _okRow('TM', '설명 참조', true),
+          _okRow('PM', '설명 참조'),
+          _okRow('MPD', '설명 참조'),
         ],
-        photoSlotLabels: ['사용 흔적(확대 사진) 1', '사용 흔적(확대 사진) 2'],
+        referenceImageUrls: const [
+          'assets/reference/cover_efem.jpg',
+          'assets/reference/cover_tm.jpg',
+          'assets/reference/cover_pm1.jpg',
+          'assets/reference/cover_pm2.jpg',
+          'assets/reference/cover_mpd.jpg',
+        ],
+        referenceImageLabels: const ['EFEM', 'TM', 'PM_1', 'PM_2', 'MPD'],
       ),
-      InspectionItemTemplate(
-        id: 'lr_4_door',
+      _tableItem(
+        id: 'lr_1_4_paint',
         order: 4,
-        title: '1.4 외관 도어 확인 (OK / NG)',
-        shortTitle: 'Door 상태',
-        type: InspectionItemType.checklistTable,
-        description: '각 Door의 상태 및 상시 유무를 확인하세요.',
-        checklistRows: [
-          ChecklistRowTemplate(name: 'EFEM Door'),
-          ChecklistRowTemplate(name: 'PM Door'),
-          ChecklistRowTemplate(name: 'Gas Box Door'),
-          ChecklistRowTemplate(name: 'MPO Door'),
+        title: '1.4 외관 도색 확인 (OK / NG)',
+        shortTitle: '외관 도색',
+        description:
+            'Frame, Door, Cover Painting상태 확인.\n'
+            '1. 오염, 도색 벗겨짐은 없는가?\n'
+            '2. Door, Cover open/close시 과도유격 및 낌은 없는가?\n'
+            '3. Door, Cover 고정 볼트 누락된 곳은 없는가?\n'
+            '4. Door, Cover 고정용 Tap이 위치에서 벗어나 고정 불가한 곳은 없는가?\n'
+            '5. Door, Cover 고정 볼트 Tap이 파손된 곳은 없는가?',
+        rows: [
+          _okRow('EFEM', '설명 참조', true),
+          _okRow('TM', '설명 참조', true),
+          _okRow('PM', '설명 참조'),
+          _okRow('MPD', '설명 참조'),
         ],
-        photoSlotLabels: ['상태 사진(확대 사진) 1', '상태 사진(확대 사진) 2'],
+        referenceImageUrls: const [
+          'assets/reference/paint_pm_front.jpg',
+          'assets/reference/paint_pm_side.jpg',
+          'assets/reference/paint_mpd_front.jpg',
+        ],
+        referenceImageLabels: const ['PM Front', 'PM Side', 'MPD Front'],
       ),
-      InspectionItemTemplate(
-        id: 'lr_5_label',
+      _tableItem(
+        id: 'lr_1_5_label',
         order: 5,
         title: '1.5 표시 Label 부착 확인 (OK / NG)',
         shortTitle: 'Label 부착',
-        type: InspectionItemType.checklistTable,
-        description: '각 케이블 및 Line의 라벨 부착 여부를 확인하세요.',
-        checklistRows: [
-          ChecklistRowTemplate(name: 'CP 압력 Line'),
-          ChecklistRowTemplate(name: 'Signal Cable'),
-          ChecklistRowTemplate(name: 'Gas Line'),
-          ChecklistRowTemplate(name: 'PCW Line'),
-          ChecklistRowTemplate(name: 'Fan'),
+        description: '적절한 내용의 Label 부착 확인.',
+        rows: [
+          _okRow('CP 공압 Line', '표시 Label 부착'),
+          _okRow('Signal Cable', '표시 Label 부착'),
+          _okRow('Gas Line', 'Gas명 / Flow 방향'),
+          _okRow('압력게이지 눈 관리', '표시 Sticker 부착'),
+          _okRow('Fan 동작 눈 관리', '표시 Sticker 부착'),
         ],
-        photoSlotLabels: ['사용 흔적(확대 사진) 1', '사용 흔적(확대 사진) 2'],
+        referenceImageUrls: const [
+          'assets/reference/label_cp_line.jpg',
+          'assets/reference/label_signal_cable.jpg',
+          'assets/reference/label_gn2_flowmeter.jpg',
+          'assets/reference/label_gas_line.jpg',
+          'assets/reference/label_pcw_flowmeter.jpg',
+          'assets/reference/label_fan.jpg',
+        ],
+        referenceImageLabels: const [
+          'CP 공압 Line',
+          'Signal Cable',
+          'GN2 Flowmeter',
+          'Gas Line',
+          'PCW 유량계',
+          'Fan',
+        ],
       ),
-      InspectionItemTemplate(
-        id: 'lr_6_cable',
+      _tableItem(
+        id: 'lr_1_6_cable',
         order: 6,
-        title: '1.6 Cable 상태 확인 (OK / NG)',
-        shortTitle: 'Cable 상태',
-        type: InspectionItemType.simpleOkNg,
-        description: 'Cable 피복 손상 및 배선 상태를 확인하세요.',
-        ngReasons: ['피복 손상', '배선 오류', '커넥터 불량', '기타'],
-        photoSlotLabels: ['Cable 상태 사진'],
+        title: '1.6 Cable 고정상태 확인 (OK / NG)',
+        shortTitle: 'Cable 고정',
+        description:
+            '설명)\n'
+            '1. 케이블 지름의 6배 원 이상으로 설치(광케이블의 경우 20배 이상)\n'
+            '2. 케이블 묶는 강도의 적정여부 - 난 연성재질(파란색): 고온이나 내압이 요구되는 Cable류\n'
+            '3. 강/약전 Cable 분리 정리(약전: AC 48V이하); AC, DC, Signal 별도 분리\n'
+            '4. 설비 내 말아놓지 않고 Cable 최적화 적용되어야 함',
+        rows: [
+          _okRow('Cable 고정도', '설명 참조'),
+          _okRow('Cable 곡률반경', '설명 참조'),
+          _okRow('Cable 분리 정리', '설명 참조'),
+          _okRow('Cable 길이 최적화 시공', '설명 참조'),
+        ],
+        referenceImageUrls: const [
+          'assets/reference/cable_fixation.jpg',
+          'assets/reference/cable_length_optimize.jpg',
+          'assets/reference/cable_bend_radius.jpg',
+          'assets/reference/cable_separation.jpg',
+        ],
+        referenceImageLabels: const [
+          'Cable 고정도',
+          '길이 최적화 시공',
+          'Cable 곡률반경',
+          'Cable 분리 정리',
+        ],
+      ),
+      _tableItem(
+        id: 'lr_1_7_processkit',
+        order: 7,
+        title: '1.7 Process Kit 육안 확인 (OK / NG)',
+        shortTitle: 'Process Kit',
+        description: '파손, Scratch, 오염 여부를 확인하세요.',
+        rows: [
+          _okRow('Edge Ring', '파손 / Scratch / 오염'),
+          _okRow('Support Cylinder', '파손 / Scratch / 오염'),
+          _okRow('Rotor', '파손 / Scratch / 오염'),
+          _okRow('HIR', '파손 / Scratch / 오염'),
+          _okRow('Quartz Plate', '파손 / Scratch / 오염'),
+          _okRow('Quartz Cover', '파손 / Scratch / 오염'),
+        ],
+        // 고정 참고사진(합격 시편) - 원본 그대로 삽입, 촬영 슬롯 아님
+        referenceImageUrls: const [
+          'assets/reference/processkit_edge_ring_pass_1.jpg',
+          'assets/reference/processkit_edge_ring_pass_2.jpg',
+        ],
+        referenceImageLabels: const ['합격 시편', '합격 시편'],
+        // Edge Ring 실측 촬영 슬롯 (PM1/PM2/PM3)
+        photos: const ['Edge Ring PM1', 'Edge Ring PM2', 'Edge Ring PM3'],
       ),
       InspectionItemTemplate(
-        id: 'lr_7_heater',
-        order: 7,
-        title: '1.7 Heater Block 측정 입력',
-        shortTitle: 'Heater Block 측정',
+        id: 'lr_1_8_heaterblock',
+        order: 8,
+        title: '1.8 Heater Block 가공 측정 확인 (OK / NG)',
+        shortTitle: 'Heater Block',
         type: InspectionItemType.measurement,
-        description: '유전 RPNA M16 #6호기 각 PM 별 포인트 측정값을 입력하세요.',
+        description:
+            '①~⑫ 12개 포인트를 순서대로 측정하여 입력하세요. '
+            '측정 결과지를 사진으로 첨부하면 숫자를 자동으로 인식하여 '
+            '입력을 도와줍니다 (모바일 앱에서만 지원, Web 미리보기는 미지원).',
         measurementTabs: [
           MeasurementTabTemplate(
             tabName: 'PM1',
-            pointCount: 8,
+            pointCount: 12,
             specMin: 15.75,
-            specMax: 15.8,
-            specLabel: 'Spec : 15.8mm(0/-0.05)',
+            specMax: 15.80,
+            specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
+            referenceImageUrl: 'assets/reference/heater_block_pm1.jpg',
           ),
           MeasurementTabTemplate(
             tabName: 'PM2',
-            pointCount: 8,
+            pointCount: 12,
             specMin: 15.75,
-            specMax: 15.8,
-            specLabel: 'Spec : 15.8mm(0/-0.05)',
+            specMax: 15.80,
+            specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
+            referenceImageUrl: 'assets/reference/heater_block_pm2.jpg',
           ),
           MeasurementTabTemplate(
             tabName: 'PM3',
-            pointCount: 8,
+            pointCount: 12,
             specMin: 15.75,
-            specMax: 15.8,
-            specLabel: 'Spec : 15.8mm(0/-0.05)',
+            specMax: 15.80,
+            specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
+            referenceImageUrl: 'assets/reference/heater_block_pm3.jpg',
           ),
         ],
       ),
       InspectionItemTemplate(
-        id: 'lr_8_clamp',
-        order: 8,
-        title: '1.8 Clamp Ring 가공 측정 입력 (8점 측정)',
+        id: 'lr_1_9_clampring',
+        order: 9,
+        title: '1.9 Clamp Ring 가공 측정 확인 (OK/NG)',
         shortTitle: 'Clamp Ring 측정',
         type: InspectionItemType.measurement,
-        description: '①~⑧ 8개 포인트를 순서대로 측정하여 입력하세요. (Spec : 14.9mm +0.05/-0.10)',
+        description: '①~⑫ 12개 포인트를 순서대로 측정하여 입력하세요.',
         measurementTabs: [
           MeasurementTabTemplate(
             tabName: 'PM1',
-            pointCount: 8,
-            specMin: 14.80,
-            specMax: 14.95,
-            specLabel: 'Spec : 14.9mm(+0.05,-0.10)',
+            pointCount: 12,
+            specMin: 14.95,
+            specMax: 15.00,
+            specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
+            referenceImageUrl: 'assets/reference/clampring_pm1.jpg',
           ),
           MeasurementTabTemplate(
             tabName: 'PM2',
-            pointCount: 8,
-            specMin: 14.80,
-            specMax: 14.95,
-            specLabel: 'Spec : 14.9mm(+0.05,-0.10)',
+            pointCount: 12,
+            specMin: 14.95,
+            specMax: 15.00,
+            specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
+            referenceImageUrl: 'assets/reference/clampring_pm2.jpg',
           ),
           MeasurementTabTemplate(
             tabName: 'PM3',
-            pointCount: 8,
-            specMin: 14.80,
-            specMax: 14.95,
-            specLabel: 'Spec : 14.9mm(+0.05,-0.10)',
+            pointCount: 12,
+            specMin: 14.95,
+            specMax: 15.00,
+            specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
+            referenceImageUrl: 'assets/reference/clampring_pm3.jpg',
           ),
         ],
       ),
-      InspectionItemTemplate(
-        id: 'lr_9_photo',
-        order: 9,
-        title: '1.9 정비 사진 촬영',
-        shortTitle: '사진 기록',
-        type: InspectionItemType.photoLog,
-        description: '아래 항목의 정비 상태를 촬영하세요.',
-        photoSlotLabels: [
-          'EFEM 좌측',
-          'EFEM 우측',
-          'EFEM 후면',
-          'EFEM 좌측2',
-          'EFEM 우측2',
-          'EFEM 후면2',
-          'TM 좌측',
-          'TM 우측',
-          'TM 후면',
+      _tableItem(
+        id: 'lr_1_10_photo5d',
+        order: 10,
+        title: '1.10 5D 사진 확인',
+        shortTitle: '5D 사진',
+        description: 'EFEM/TM/PM/MPD 각 모듈의 정면·후면·측면·상단·대각선 5방향 사진을 촬영하세요.',
+        columns: const ['정면', '후면', '측면', '상단', '대각선'],
+        rows: [
+          _okRow('EFEM', '사진 참조'),
+          _okRow('TM', '사진 참조'),
+          _okRow('PM', '사진 참조'),
+          _okRow('MPD', '사진 참조'),
+        ],
+        photos: const [
+          'EFEM 정면', 'EFEM 후면', 'EFEM 측면', 'EFEM 상단', 'EFEM 대각선',
+          'TM 정면', 'TM 후면', 'TM 측면', 'TM 상단', 'TM 대각선',
+          'PM 정면', 'PM 후면', 'PM 측면', 'PM 상단', 'PM 대각선',
+          'MPD 정면', 'MPD 후면', 'MPD 측면', 'MPD 상단', 'MPD 대각선',
         ],
       ),
+
+      // ===== PART II H/W =====
+      _tableItem(
+        id: 'lr_2_1_pressure',
+        order: 11,
+        title: '2.1 Pressure Control Test (Vacuum Mode), Unit: Torr',
+        shortTitle: 'Pressure Control',
+        rows: [
+          _numRow(
+            'Foreline Pressure',
+            spec: '<9.00e-3 Torr',
+            max: 9.00e-3,
+            unit: 'Torr',
+          ),
+          _numRow(
+            '5 Torr',
+            spec: '<±0.1 Torr',
+            min: 4.9,
+            max: 5.1,
+            unit: 'Torr',
+          ),
+          _numRow(
+            '10 Torr',
+            spec: '<±0.1 Torr',
+            min: 9.9,
+            max: 10.1,
+            unit: 'Torr',
+          ),
+          _numRow(
+            '760 Torr',
+            spec: '<±0.1 Torr',
+            min: 759.9,
+            max: 760.1,
+            unit: 'Torr',
+          ),
+          _numRow('CH Base Pressure', spec: '<15mTorr', max: 15, unit: 'mTorr'),
+          _numRow(
+            'Heater Base Pressure',
+            spec: '<1.5e-1Torr',
+            max: 1.5e-1,
+            unit: 'Torr',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_2_heleak',
+        order: 12,
+        title: '2.2 He Leak Check',
+        shortTitle: 'He Leak',
+        description:
+            '각 Check Point를 OK/NG/N-A로 판정하고, 아래 표에 PM1/PM2/PM3의 '
+            'Pre(작업 전)·Post(작업 후) 사진을 각각 첨부하세요.',
+        rows: [
+          _okRow('Heater Block', '≥ 1x10E-8 Pa·m3/s'),
+          _okRow('Chamber', '≥ 1x10E-8 Pa·m3/s'),
+          _okRow('Gas Line', '≥ 1x10E-8 Pa·m3/s'),
+          _okRow('Gas Box', '≥ 1x10E-8 Pa·m3/s'),
+          _okRow('Foreline', '≥ 1x10E-8 Pa·m3/s'),
+        ],
+        photos: const [
+          'PM1 Pre',
+          'PM1 Post',
+          'PM2 Pre',
+          'PM2 Post',
+          'PM3 Pre',
+          'PM3 Post',
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_3_pmgasboxleak',
+        order: 13,
+        title: '2.3 PM & Gas Box Leak Check, Unit: mTorr',
+        shortTitle: 'PM/GasBox Leak',
+        rows: [
+          _numRow(
+            'Heater (Vac)',
+            spec: '≤100mTorr/min',
+            max: 100,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'Chamber (Vac)',
+            spec: '≤2mTorr/min',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'Chamber (ATM)',
+            spec: '≥50mTorr/min',
+            min: 50,
+            unit: 'mTorr/min',
+          ),
+          // 원본 문서 스펙 "≤CH Leak Rate"는 같은 표의 'Chamber (Vac)' 행에서
+          // 측정한 값(스펙 상한 2mTorr/min) 이하여야 한다는 상대 기준이며,
+          // 현재 데이터 모델은 행 간 참조를 지원하지 않아 절대값으로 표현할 수
+          // 없다. 실사용 시 판정이 항상 미판정(공백)으로 남는 문제를 막기 위해
+          // 'Chamber (Vac)' 스펙 상한(2mTorr/min)을 대체 기준으로 적용한다.
+          // 표시 문구(specText)는 원본 그대로 "≤CH Leak Rate"를 유지한다.
+          _numRow('Gas Box', spec: '≤CH Leak Rate', max: 2, unit: 'mTorr/min'),
+          _numRow(
+            'N2 (50SLM) N/O',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'N2 (50SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'N2 (30SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'O2 (50SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'O2 (3SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'N2 (30SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'H2 (30SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'H2 (5.5SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'N2 (50SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_4_regulator_leak',
+        order: 14,
+        title: '2.4 Regulator Leak Check',
+        shortTitle: 'Regulator Leak',
+        description:
+            'SPEC: MFC 0SLM Setting 및 Regulator 압력을 50 psig 설정 후 Manual Valve를 잠그고 '
+            'Gui 상 나타난 압력 변화 값(Δ)',
+        rows: [
+          _numRow('N2 (50SLM) N/O', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('N2 (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('N2 (31SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('O2 (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('N2 (30SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('N2 (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_4_tmll',
+        order: 15,
+        title: '2.5 TM & LL Leak Test, Unit: mTorr',
+        shortTitle: 'TM/LL Leak',
+        columns: const ['TM', 'LLA', 'LLB'],
+        rows: [
+          _numRow('TM & LL', spec: '≤2mTorr/min', max: 2, unit: 'mTorr/min'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_6_gasflow',
+        order: 16,
+        title: '2.6 Gas Flow Test, Unit: slm',
+        shortTitle: 'Gas Flow',
+        description:
+            'PM1/PM2/PM3 각각 0% / 50% / 100% 유량 값을 입력하세요. (Set값 대비 ±1%, 0%는 0±0.5 허용)',
+        columns: const [
+          'PM1 0%',
+          'PM1 50%',
+          'PM1 100%',
+          'PM2 0%',
+          'PM2 50%',
+          'PM2 100%',
+          'PM3 0%',
+          'PM3 50%',
+          'PM3 100%',
+        ],
+        rows: [
+          _gasFlowRow('N2 (50SLM) N/O', 50),
+          _gasFlowRow('N2 (50SLM)', 50),
+          _gasFlowRow('N2 (31SLM)', 31),
+          _gasFlowRow('O2 (50SLM)', 50),
+          _gasFlowRow('N2 (30SLM)', 30),
+          _gasFlowRow('N2 (50SLM)', 50),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_7_mfc_sn',
+        order: 17,
+        title: '2.7 MFC Serial Number Check',
+        shortTitle: 'MFC S/N',
+        checkPointColumnHeader: 'MFC',
+        hideSpecColumn: true,
+        columns: const ['Maker', 'P/N', 'S/N'],
+        rows: [
+          _mfcSnRow('L/L N2 (50SLM)'),
+          _mfcSnRow('TM N2 (30SLM)'),
+          ..._lrMfcSnChannelRows('CH#A', 0),
+          ..._lrMfcSnChannelRows('CH#B', 1),
+          ..._lrMfcSnChannelRows('CH#C', 2),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_7_pcw_gn2',
+        order: 18,
+        title: '2.8 PCW / GN2 Turn-On & Flowrate Check',
+        shortTitle: 'PCW/GN2',
+        rows: [
+          _numRow('Heat', spec: '30~50LPM', min: 30, max: 50, unit: 'LPM'),
+          _numRow(
+            'Chamber Wall',
+            spec: '10~30LPM',
+            min: 10,
+            max: 30,
+            unit: 'LPM',
+          ),
+          _numRow(
+            'Base Plate',
+            spec: '10~20LPM',
+            min: 10,
+            max: 20,
+            unit: 'LPM',
+          ),
+          _numRow('GN2', spec: '≥4bar', min: 4, unit: 'bar'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_8_lifter',
+        order: 19,
+        title: '2.9 Wafer Lifter Up/Down Test',
+        shortTitle: 'Wafer Lifter',
+        rows: [
+          _okRow('Pin Up position', 'Base plate 기준 22.5±1mm'),
+          _numRow('Pin Up', spec: '≤5sec', max: 5, unit: 'sec'),
+          _numRow('Pin Down', spec: '≤3sec', max: 3, unit: 'sec'),
+          _okRow('Vibration', '없 음'),
+          _okRow('Wafer Slip', '없 음'),
+          _okRow('Up/Down Test', '10회'),
+          TableRowTemplate(
+            label: 'Lift Pin Type',
+            specText: 'S05802P-0018H',
+            merged: true,
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_9_orifice',
+        order: 20,
+        title: '2.10 Orifice 적용 유무 확인',
+        shortTitle: 'Orifice',
+        rows: [
+          TableRowTemplate(
+            label: 'Maglev Purge',
+            specText: 'Φ0.3 / 2ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_maglev_purge.jpg',
+            ],
+          ),
+          _okRow('Gas Injector', 'Φ0.6 / 1ea'),
+          TableRowTemplate(
+            label: 'Heater Exhaust',
+            specText: 'Φ2 / 2ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_heater_exhaust.jpg',
+            ],
+          ),
+          _okRow('O2 Analyzer (Option 항목/ VCR Type)', 'Φ0.3 / 1ea'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_10_apc_sn',
+        order: 21,
+        title: '2.11 APC Serial Number Check',
+        shortTitle: 'APC S/N',
+        hideSpecColumn: true,
+        rows: [
+          TableRowTemplate(
+            label: 'APC VALVE',
+            cellKind: CellKind.text,
+            makerLabel: 'MKS',
+            modelLabel: 'T3BIB-34610',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_11_maglev',
+        order: 22,
+        title: '2.12 K-Maglev Check (1) - 기본 항목',
+        shortTitle: 'K-Maglev 기본',
+        description: 'Maglev Controller/Stator/SCB 기본 신호 및 S/N 확인.',
+        // 요청: Check Point 항목명(예: "SCB Signal Check (Analogue)")이
+        // 두 줄로 줄바꿈되지 않고 한 줄에 다 보이도록 라벨 열 폭을 넓힌다.
+        labelColumnScale: 1.9,
+        rows: [
+          _okRow('Stator Alignment 상태', '측면 밀착 유/무'),
+          _numRow(
+            'SCB Signal Check (Analogue)',
+            spec: 'DC 4.8V~6.9V',
+            min: 4.8,
+            max: 6.9,
+            unit: 'V',
+          ),
+          _numRow(
+            'SCB Signal Check (HA Duty)',
+            spec: '50%±2%',
+            min: 48,
+            max: 52,
+            unit: '%',
+          ),
+          _numRow(
+            'SCB Signal Check (HB Duty)',
+            spec: '50%±2%',
+            min: 48,
+            max: 52,
+            unit: '%',
+          ),
+          _numRow(
+            'SCB Signal Check (HC Duty)',
+            spec: '50%±2%',
+            min: 48,
+            max: 52,
+            unit: '%',
+          ),
+          _textRow('Controller Serial Number'),
+          _textRow('Stator Serial Number'),
+          _textRow('SCB Serial Number'),
+          _textRow('Firmware Version'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_11a_maglev_gain_check',
+        order: 23,
+        title: '2.12 K-Maglev Check (2) - Maglev 부상 Gain Check',
+        shortTitle: 'K-Maglev Gain',
+        description:
+            '전용 소프트웨어 Gain 화면(붉은색 텍스트 대조)으로 각 파라미터 값을 확인하세요. '
+            '1~14번은 지정 값 일치 여부(OK/NG), 15~20번은 측정값 범위를 확인합니다.',
+        rows: [
+          _okRow('Gain Check 1', '2.8'),
+          _okRow('Gain Check 2', '0.00005'),
+          _okRow('Gain Check 3', '0.5 / 0.25'),
+          _okRow('Gain Check 4', '0'),
+          _okRow('Gain Check 5', '2.0'),
+          _okRow('Gain Check 6', '0.0001'),
+          _okRow('Gain Check 7', '160'),
+          _okRow('Gain Check 8', '120'),
+          _okRow('Gain Check 9', '100'),
+          _okRow('Gain Check 10', '110'),
+          _okRow('Gain Check 11', '100'),
+          _okRow('Gain Check 12', '110'),
+          _okRow('Gain Check 13', '8'),
+          _okRow('Gain Check 14', '512'),
+          _numRow('Gain Check 15', spec: '3200~4000', min: 3200, max: 4000),
+          _numRow('Gain Check 16', spec: '3200~4000', min: 3200, max: 4000),
+          _numRow('Gain Check 17', spec: '3200~4000', min: 3200, max: 4000),
+          _numRow('Gain Check 18', spec: '800~2000', min: 800, max: 2000),
+          _numRow('Gain Check 19', spec: '800~2000', min: 800, max: 2000),
+          _numRow('Gain Check 20', spec: '800~2000', min: 800, max: 2000),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_11b_maglev_motor_gain',
+        order: 24,
+        title: '2.12 K-Maglev Check (3) - Maglev Motor Gain Check',
+        shortTitle: 'K-Maglev Motor Gain',
+        description: '전용 소프트웨어 Motor Gain 화면으로 값 일치 여부를 확인하세요.',
+        rows: [
+          _okRow('Motor Gain Check 1', '50'),
+          _okRow('Motor Gain Check 2', '50'),
+          _okRow('Motor Gain Check 3', '20'),
+          _okRow('Motor Gain Check 4', '60'),
+          _okRow('Motor Gain Check 5', '1000'),
+          _okRow('Motor Gain Check 6', '1000'),
+          _okRow('Motor Gain Check 7', '200'),
+          _okRow('Motor Gain Check 8', '130000'),
+          _okRow('Motor Gain Check 9', '100'),
+          _okRow('Maglev Phase Angle set Check', 'Angle 300'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_11c_maglev_hall_optimize',
+        order: 25,
+        title: '2.12 K-Maglev Check (4) - Maglev Hall Optimize Option Check',
+        shortTitle: 'K-Maglev Hall Optimize',
+        description: '전용 소프트웨어 Hall Optimize Option 화면으로 값 일치 여부를 확인하세요.',
+        rows: [
+          _okRow('Hall Optimize 1', '50'),
+          _okRow('Hall Optimize 2', '20'),
+          _okRow('Hall Optimize 3', '5'),
+          _okRow('Hall Optimize 4', '1500'),
+          _okRow('Hall Optimize 5', '1600'),
+          _okRow('Hall Optimize 6', '13000'),
+          _okRow('Hall Optimize 7', '50'),
+          _okRow('Hall Optimize 8', '10'),
+          _okRow('Hall Optimize 9', '20'),
+          _okRow('Hall Optimize 10', '1'),
+          _okRow('Hall Optimize 11', '50'),
+          _okRow('Hall Optimize 12', '16'),
+          _okRow('Hall Optimize 13', '1'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_11d_maglev_xyz_sensor',
+        order: 26,
+        title: '2.12 K-Maglev Check (5) - Maglev X,Y,Z Sensor Check',
+        shortTitle: 'K-Maglev XYZ Sensor',
+        rows: [
+          _okRow('Rotor Direction', 'CCW'),
+          _numRow(
+            'Rotor Parking (X)',
+            spec: '±0.500 이하',
+            min: -0.5,
+            max: 0.5,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor Parking (Y)',
+            spec: '±0.500 이하',
+            min: -0.5,
+            max: 0.5,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor Parking (Z)',
+            spec: '±0.500 이하',
+            min: -0.5,
+            max: 0.5,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor HOME (X)',
+            spec: '±0.030 이하',
+            min: -0.03,
+            max: 0.03,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor HOME (Y)',
+            spec: '±0.030 이하',
+            min: -0.03,
+            max: 0.03,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor HOME (Z)',
+            spec: '±0.030 이하',
+            min: -0.03,
+            max: 0.03,
+            unit: 'mm',
+          ),
+          _numRow('Rotor 정 정지', spec: '6sec 이하', max: 6, unit: 'sec'),
+          _okRow('Rotor RPM', '240RPM'),
+          _numRow('Rotor 240RPM 도달시간', spec: '12sec', max: 12, unit: 'sec'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_11e_maglev_param_setting',
+        order: 27,
+        title: '2.12 K-Maglev Check (6) - Parameter Setting Check',
+        shortTitle: 'K-Maglev Param Setting',
+        description: '붉은색 텍스트 값만 대조 확인하세요.',
+        rows: [
+          _okRow('부상Parking Para 확인', 'Sf04000,01500,15000,02000,00010;'),
+          // 요청 #15: 원본 PDF를 PyMuPDF로 분석한 결과, 이 항목(페이지 24)의
+          // "전류제한시간증가확인"/"MOSFET 전압 체크" 두 행에서만 SPEC 텍스트
+          // 중 특정 숫자 세그먼트가 빨간색(RGB 255,0,0)으로 강조되어 있었다.
+          // `{{...}}` 마커로 감싼 부분만 렌더러(PDF/Word/화면)에서 빨간색으로
+          // 표시한다(lib/utils/spec_red_text.dart 참고).
+          _okRow(
+            '전류제한시간증가확인 (붉은색만 확인)',
+            'SI {{00480}},00328,{{03000}},01000,{{00005}},00005,{{00500}},00500;',
+          ),
+          _okRow(
+            'MOSFET 전압 체크 (붉은색만 확인)',
+            '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
+          ),
+          TableRowTemplate(
+            label: '부상 Parking Para',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_parking_para.jpg',
+            ],
+          ),
+          TableRowTemplate(
+            label: '전류제한시간증가',
+            specText: '사진 참조',
+            merged: true,
+            referenceImageUrls: const [
+              'assets/reference/maglev_current_limit_time_increase.jpg',
+            ],
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_12_baseplate',
+        order: 28,
+        title: '2.13 Base Plate ~ Wafer 높이 확인',
+        shortTitle: 'BasePlate~Wafer',
+        rows: [
+          _numRow(
+            'Base Plate ~ Wafer 높이',
+            spec: '5.0±0.2mm',
+            min: 4.8,
+            max: 5.2,
+            unit: 'mm',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_13_pyro_setting',
+        order: 29,
+        title: '2.14 Pyrometer Setting Check (OK / NG)',
+        shortTitle: 'Pyrometer Setting',
+        description: '아래 참고 사진(원본)과 동일하게 설정되어 있는지 확인 후 OK/NG 판정',
+        // 요청(재배치): 예전에는 아래 두 설명이 item.footnote 하나로 통합되어
+        // 표 하단에 뭉쳐서 표시되었는데, 실제로는 각각 서로 다른 참고 사진에
+        // 대한 설명이라 헷갈린다는 지적을 받았다(스크린샷으로 확인).
+        // "Excel sheet 붙여넣기/Re-Calibration→OK" 설명은 Cavity Factor
+        // Table 사진에 대한 것이고, "654℃/828℃" 설명은 Gain Options 사진에
+        // 대한 것이므로, 각 행의 imageNote로 분리해서 해당 사진 바로 아래에
+        // 표시되도록 재구성했다.
+        rows: [
+          TableRowTemplate(
+            label: 'Set up 항목',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/pyro_nickname_pm1.jpg',
+              'assets/reference/pyro_setup_pyrometer1.jpg',
+              'assets/reference/pyro_setup_pyrometer2_3.jpg',
+              'assets/reference/pyro_setup_pyrometer5_7.jpg',
+              'assets/reference/pyro_setting_advanced.jpg',
+            ],
+          ),
+          TableRowTemplate(
+            label: 'I/O Definitions',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/pyro_io_pyrometer1.jpg',
+              'assets/reference/pyro_io_pyrometer235.jpg',
+            ],
+          ),
+          TableRowTemplate(
+            label: 'Cavity Factor Table',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/pyro_cavity_factor_table.jpg',
+            ],
+            imageNote:
+                '※ 각 Pyrometer Cavity factor table을 복사하여 Excel sheet에 순서대로 붙여넣기. '
+                'Excel sheet 첫 칸이 <Re-Calibration → OK>로 전환되면 Cavity factor table 정상.',
+          ),
+          TableRowTemplate(
+            label: 'Gain Options',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/pyro_gain_options.jpg',
+            ],
+            imageNote:
+                '※ 12MP RTN 설비의 경우, 700℃ 이하에서 가장 높은 값 설정 (예: 654℃) / '
+                '12LR RTS 설비의 경우, 전체에서 가장 높은 값으로 설정 (예: 828℃)',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_14_pyro_sn',
+        order: 30,
+        title: '2.15 Pyrometer Serial Number Check',
+        shortTitle: 'Pyrometer S/N',
+        footnote: 'Host & Firmware Ver : 1.20.20.54 / 1.19.8.03 (전체 PM 공통)',
+        specColumnHeader: 'Pyro. No',
+        columns: ['Serial', 'Host&Firmware Ver.'],
+        // Check Point(PM)/Pyro. No 열은 좁혀서 Serial/Host&Firmware Ver.
+        // 열에 더 넓은 공간을 확보한다.
+        labelColumnScale: 0.55,
+        specColumnScale: 0.6,
+        dataColumnScale: 1.5,
+        // 요청(전면 수정: 표가 세로로 길어 스크롤해야 하는 항목들에
+        // PM1/PM2/PM3 탭 전환 적용): pmIndex로 PM 그룹을 지정하면
+        // _pmRowsTabbedBody()가 탭으로 묶어 한 화면에 들어오게 한다.
+        rows: [
+          _textRow2('PM1', '1', 0),
+          _textRow2('PM1', '2&3', 0),
+          _textRow2('PM1', '4&5', 0),
+          _textRow2('PM2', '1', 1),
+          _textRow2('PM2', '2&3', 1),
+          _textRow2('PM2', '4&5', 1),
+          _textRow2('PM3', '1', 2),
+          _textRow2('PM3', '2&3', 2),
+          _textRow2('PM3', '4&5', 2),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_15_blackbody',
+        order: 31,
+        title: '2.16 Black Body Calibration Check',
+        shortTitle: 'Black Body',
+        description: 'Pyro No.1~5 (Rapid Match Plus). Spec : 900℃±0.5',
+        rows: [
+          _numRow(
+            'Pyro No.1',
+            spec: '900℃±0.5',
+            min: 899.5,
+            max: 900.5,
+            unit: '℃',
+          ),
+          _numRow(
+            'Pyro No.2',
+            spec: '900℃±0.5',
+            min: 899.5,
+            max: 900.5,
+            unit: '℃',
+          ),
+          _numRow(
+            'Pyro No.3',
+            spec: '900℃±0.5',
+            min: 899.5,
+            max: 900.5,
+            unit: '℃',
+          ),
+          _numRow(
+            'Pyro No.4',
+            spec: '900℃±0.5',
+            min: 899.5,
+            max: 900.5,
+            unit: '℃',
+          ),
+          _numRow(
+            'Pyro No.5',
+            spec: '900℃±0.5',
+            min: 899.5,
+            max: 900.5,
+            unit: '℃',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_16_response_cal',
+        order: 32,
+        title: '2.17 Response Calibration Check',
+        shortTitle: 'Response Cal',
+        description:
+            'PM1/PM2/PM3 × Pyro No.1,2,3,5,7 최초/최종 Emissivity 측정값. '
+            'Spec : 0.681±0.02\n'
+            '※ 최초 측정 시점은 Response Cal. 후, 최종 측정 시점은 Particle Test 시 '
+            '마지막 Bare Wafer 기준으로 측정한다.',
+        columns: const ['최초 Emissivity', '최종 Emissivity'],
+        rows: [
+          for (final pm in [0, 1, 2])
+            for (final pyro in ['1', '2', '3', '5', '7'])
+              _numRow(
+                'PM${pm + 1} Pyro No.$pyro',
+                spec: '0.681±0.02',
+                min: 0.661,
+                max: 0.701,
+                pmIndex: pm,
+              ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_17_reflection',
+        order: 33,
+        title: '2.18 Reflection Check',
+        shortTitle: 'Reflection',
+        description:
+            'PM1/PM2/PM3 × Pyro No.1~5 Reflection 측정값(3개 열: 0.968 / 0.681 / 0.225 순).\n'
+            'Spec : Emissivity 0.681 Wafer 9000±200 / High Emissivity(ex1) Wafer ≤6200',
+        // 원본: Check Point(PM1/PM2/PM3, 세로 병합) / Pyro. No(1~5) 2열이
+        // 분리되어 있고, 값 3열은 "Reflection(0.968 / 0.681 / 0.225)"로
+        // 표시된다. specColumnHeader로 Pyro No 열을 별도 표시.
+        specColumnHeader: 'Pyro. No',
+        columns: const [
+          'Reflection 0.968',
+          'Reflection 0.681',
+          'Reflection 0.225',
+        ],
+        // 원본 문서(2.17 Reflection check) 확인 결과 컬럼별 스펙이 다름:
+        // - '0.968' 열: 원본에 스펙 명시 없음 (참고 기록값)
+        // - '0.681' 열: "Emissivity 0.681 Wafer: 9000±200" → 8800~9200
+        // - '0.225' 열: "High Emissivity(ex1) Wafer: ≤6200" → 상한 6200만 존재
+        // 요청: 원본 문서에 있던 "Spec" 열이 앱에서 빠져 있었던 문제를 고쳐
+        // extraSpecText로 Spec 열을 추가 표시하고, SPEC In/Out 자동 판정
+        // (빨강/초록 색상)은 끄고 입력값을 있는 그대로만 보여주도록
+        // noColor: true 적용.
+        rows: [
+          _numRow(
+            'PM1',
+            spec: '1',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 0,
+          ),
+          _numRow(
+            'PM1',
+            spec: '2',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 0,
+          ),
+          _numRow(
+            'PM1',
+            spec: '3',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 0,
+          ),
+          _numRow(
+            'PM1',
+            spec: '4',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 0,
+          ),
+          _numRow(
+            'PM1',
+            spec: '5',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 0,
+          ),
+          _numRow(
+            'PM2',
+            spec: '1',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 1,
+          ),
+          _numRow(
+            'PM2',
+            spec: '2',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 1,
+          ),
+          _numRow(
+            'PM2',
+            spec: '3',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 1,
+          ),
+          _numRow(
+            'PM2',
+            spec: '4',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 1,
+          ),
+          _numRow(
+            'PM2',
+            spec: '5',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 1,
+          ),
+          _numRow(
+            'PM3',
+            spec: '1',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 2,
+          ),
+          _numRow(
+            'PM3',
+            spec: '2',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 2,
+          ),
+          _numRow(
+            'PM3',
+            spec: '3',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 2,
+          ),
+          _numRow(
+            'PM3',
+            spec: '4',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 2,
+          ),
+          _numRow(
+            'PM3',
+            spec: '5',
+            cellMin: const [null, 8800, null],
+            cellMax: const [null, 9200, 6200],
+            extraSpec:
+                'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
+            noColor: true,
+            pmIndex: 2,
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_18_lamp_pyro_zone',
+        order: 34,
+        title: '2.19 Lamp Check',
+        // 요청: 좌측 목록에 표시되는 shortTitle이 title("2.18 Lamp Check")과
+        // 다르게 "Lamp-Pyro Zone"으로 남아있어 혼동을 준다는 지적에 따라
+        // title과 통일한다.
+        shortTitle: 'Lamp Check',
+        description:
+            '설명) Manual Power 12%인가. Pyrometer별 담당 Zone의 Lamp 점등(OK/NG) 확인.',
+        specColumnHeader: 'Zone',
+        // 원본: Pyro_1/2/3/5/7 (4,6 없음) + 각 Pyrometer가 담당하는 Zone 번호.
+        rows: [
+          _okRow('Pyro_1', 'Zn1,Zn2,Zn3'),
+          _okRow('Pyro_2', 'Zn4,Zn5,Zn6'),
+          _okRow('Pyro_3', 'Zn7,Zn8'),
+          _okRow('Pyro_5', 'Zn9,Zn10,Zn11'),
+          _okRow('Pyro_7', 'Zn12,Zn13,Zn14,Zn15,Zn16,Zn17'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_18_lamp_watt',
+        order: 35,
+        title: '2.19 Lamp Check - Watt/수량/Lot',
+        shortTitle: 'Lamp Watt/Lot',
+        hideSpecColumn: true,
+        footnote: '※ RTS전용 설비 : 615W, 수량 290ea / ISSG전용 설비 : 730W, 수량 290ea',
+        // 요청: Watt/Generation/수량은 PM1~3이 대부분 동일한 값이므로
+        // 첫 컬럼 입력 후 버튼 한 번으로 나머지 컬럼에 일괄 적용
+        // (bulkFillRow). Lot Number/개수 확인은 내용이 길어 팝업 대신 표
+        // 안에서 바로 여러 줄 입력 가능하도록 인라인 편집(inlineTextEdit).
+        rows: [
+          _textRow('Watt Check [W]', '', true, false),
+          _textRow('Generation Check [G]', '', true, false),
+          _textRow('수량 확인', '', true, false),
+          _textRow('Lot Number/개수 확인', '', false, true),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_19_mux_power',
+        order: 36,
+        title: '2.20 Mux Board Power Set Check',
+        shortTitle: 'Mux Power',
+        description: 'Lamp Power 13% 인가',
+        // 요청: "Power Control Board" 참고사진 안내 행 삭제(실제 점검 항목이
+        // 아니므로 제거). _removeMaglevStatorScbRows()가 기존 세션에서도
+        // 동일 라벨 행을 제거한다.
+        rows: [
+          _okRow('XRMS DROP', '≥0.970'),
+          _okRow('XRMS Hunting', '≤0.030'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_20_h2_detector',
+        order: 37,
+        title: '2.21 Smoke Detector Check',
+        shortTitle: 'H2 Detector',
+        rows: [
+          _okRow('Alarm Test', 'Alarm 유/무'),
+          _okRow('Alarm Set point', '120ppm'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_21_efem_fluorescent',
+        order: 38,
+        title: '2.22 EFEM 형광등 Type 확인',
+        shortTitle: 'EFEM 형광등',
+        columns: const ['결과'],
+        rows: [
+          _okRow('EFEM 내부 형광등 색상', 'YELLOW : 300~380LUX 준수'),
+          _okRow('Protection Bar 치수 확인', '510mm, 920mm, 825mm'),
+          TableRowTemplate(
+            label: '형광등',
+            specText: '사진 참조',
+            referenceImageUrls: const ['assets/reference/efem_fluorescent.jpg'],
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_22_tm_robot_sn',
+        order: 39,
+        title: '2.23 TM & Robot Serial Number',
+        shortTitle: 'TM/Robot S/N',
+        columns: const ['P/N', 'S/N'],
+        hideSpecColumn: true,
+        rows: [
+          _textRow('EFEM Serial Number(Brooks)'),
+          _textRow('TM Serial Number(Brooks)'),
+          _textRow('ATM Robot Serial Number(Brooks)'),
+          _textRow('TM Robot Serial Number(Brooks)'),
+          _textRow('TM APC Valve(MKS)'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_23_loadport',
+        order: 40,
+        title: '2.24 Load Port 동작 Check',
+        shortTitle: 'Load Port',
+        columns: const ['LP1', 'LP2', 'LP3'],
+        rows: [
+          _numRow(
+            'FOUP Door Opening time(Mapping 포함)',
+            spec: '≤20sec',
+            max: 20,
+            unit: 'sec',
+          ),
+          _numRow(
+            'FOUP Door Closing time',
+            spec: '≤10sec',
+            max: 10,
+            unit: 'sec',
+          ),
+          _okRow('FOUP Present sensor', 'On/Off'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_24_teaching_atm',
+        order: 41,
+        title: '2.25 Teaching Data - Brooks Robot (ATM)',
+        shortTitle: 'Teaching ATM',
+        description: 'Module 별 Z-Axis / Y / X Teaching 값',
+        columns: const ['Z-Axis', 'Y', 'X'],
+        hideSpecColumn: true,
+        rows: [
+          _textRow('CM1'),
+          _textRow('CM2'),
+          _textRow('CM3'),
+          _textRow('Aligner'),
+          _textRow('LLA'),
+          _textRow('LLB'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_24_teaching_tm',
+        order: 42,
+        title: '2.25 Teaching Data - Brooks Robot (TM)',
+        shortTitle: 'Teaching TM',
+        description: 'Module/Arm 별 R / T / BTO / Lower Teaching 값',
+        columns: const ['R', 'T', 'BTO', 'Lower'],
+        hideSpecColumn: true,
+        // 요청(전면 수정): PM1/PM2/PM3 Arm 행만 탭으로 묶고, LL A/B Arm
+        // 행은 공통(commonRows)으로 항상 표시한다(_mfcSnTabbedBody()와
+        // 동일 패턴).
+        rows: [
+          _textRow('PM1(Position3) A arm', '', false, false, 0),
+          _textRow('PM1(Position3) B arm', '', false, false, 0),
+          _textRow('PM2(Position4) A arm', '', false, false, 1),
+          _textRow('PM2(Position4) B arm', '', false, false, 1),
+          _textRow('PM3(Position5) A arm', '', false, false, 2),
+          _textRow('PM3(Position5) B arm', '', false, false, 2),
+          _textRow('LLA A arm'),
+          _textRow('LLA B arm'),
+          _textRow('LLB A arm'),
+          _textRow('LLB B arm'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_25_signal_tower',
+        order: 43,
+        title: '2.26 Signal Tower Check (OK / NG)',
+        shortTitle: 'Signal Tower',
+        columns: const ['결과'],
+        rows: [
+          _okRow('Buzzer', 'Sound 유/무'),
+          _okRow('Color 순서', '빨/노/녹(상부부터)'),
+          _okRow('점등 여부 확인', 'On/Off'),
+          TableRowTemplate(
+            label: 'Half/Bar Type 확인',
+            specText: 'Bar(봉)',
+            referenceImageUrls: const [
+              'assets/reference/signal_tower_half.jpg',
+              'assets/reference/signal_tower_bar.jpg',
+            ],
+            referenceImageLabels: const ['Half', 'Bar'],
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_27_o2_analyzer_check',
+        order: 44,
+        title: '2.27 O2 Analyzer Check',
+        shortTitle: 'O2 Analyzer',
+        description:
+            'PM별 O2 Analyzer Ver/P·N/S·N 식별 정보 확인 후, Sample TEMP/LPH/Sampling/'
+            'Firmware Version 기능 점검.',
+        hideSpecColumn: true,
+        rows: [
+          TableRowTemplate(
+            label: 'PM1',
+            specText: 'Ver.3',
+            cellKind: CellKind.text,
+            makerLabel: 'ZR5-1.1I',
+          ),
+          TableRowTemplate(
+            label: 'PM2',
+            specText: 'Ver.3',
+            cellKind: CellKind.text,
+            makerLabel: 'ZR5-1.1I',
+          ),
+          TableRowTemplate(
+            label: 'PM3',
+            specText: 'Ver.3',
+            cellKind: CellKind.text,
+            makerLabel: 'ZR5-1.1I',
+          ),
+          _numRow(
+            'Sample TEMP',
+            spec: '750℃±3',
+            min: 747,
+            max: 753,
+            unit: '℃',
+          ),
+          _numRow('Sample LPH', spec: '12LPH±2', min: 10, max: 14, unit: 'LPH'),
+          _numRow(
+            'O2 Sampling Check',
+            spec: '>200000ppm',
+            min: 200000,
+            unit: 'ppm',
+          ),
+          _okRow('Firmware Ver. Check', '230622 Ver.5'),
+        ],
+        referenceImageUrls: const ['assets/reference/o2_analyzer_display.jpg'],
+      ),
+      _tableItem(
+        id: 'lr_2_26_slow_rough_valve',
+        order: 45,
+        title: '2.28 Slow Rough Valve Check',
+        shortTitle: 'Slow Rough Valve',
+        columns: const ['결과(sec)'],
+        rows: [
+          _numRow('L/L A', spec: '8sec±2', min: 6, max: 10, unit: 'sec'),
+          TableRowTemplate(
+            label: 'L/L B',
+            specText: '8sec±2',
+            cellKind: CellKind.number,
+            specMin: 6,
+            specMax: 10,
+            unit: 'sec',
+            referenceImageUrls: const ['assets/reference/rough_valve_nut.jpg'],
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_27_gasbox_dp',
+        order: 46,
+        title: '2.29 Gas Box DP Check',
+        shortTitle: 'Gas Box DP',
+        columns: const ['결과'],
+        rows: [
+          _okRow('PM1 Alarm 동작 유무', 'Alarm 동작 유무'),
+          _okRow('PM2 Alarm 동작 유무', 'Alarm 동작 유무'),
+          _okRow('PM3 Alarm 동작 유무', 'Alarm 동작 유무'),
+          _okRow('PM1 GUI-Gauge 값 매칭 여부', 'GUI-Gauge 값 매칭 여부'),
+          _okRow('PM2 GUI-Gauge 값 매칭 여부', 'GUI-Gauge 값 매칭 여부'),
+          _okRow('PM3 GUI-Gauge 값 매칭 여부', 'GUI-Gauge 값 매칭 여부'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_28_processed_sn',
+        order: 47,
+        title: '2.30 가공품 Serial Number Check',
+        shortTitle: '가공품 S/N',
+        description: '※ AGI : Adjustable Gas Injector',
+        hideSpecColumn: true,
+        rows: [
+          _textRow('Heater block'),
+          _textRow('Chamber'),
+          _textRow('Base Plate'),
+          _textRow('AGI'),
+          _textRow('AGI 번호'),
+          _textRow('Clamp Ring'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_29_dsp_firmware',
+        order: 48,
+        title: '2.31 DSP Firmware Version Check',
+        shortTitle: 'DSP Firmware',
+        specColumnHeader: 'Firmware Version',
+        columns: const ['결과'],
+        // 요청: OK/NG 버튼 대신 실제 Firmware Version 값을 직접 입력하도록
+        // 수기 기입(text) 방식으로 변경. Spec 열에는 기준값을 참고용으로
+        // 계속 표시한다. cellKind가 okNg→text로 바뀌므로
+        // _resyncItemTextFromTemplates()가 기존 세션의 입력값도 동일 라벨
+        // 기준으로 자동 동기화한다(2.31 Blade Type 등과 동일 패턴).
+        rows: [
+          _textRow('PM1', '33220320.0'),
+          _textRow('PM2', '33220320.0'),
+          _textRow('PM3', '33220320.0'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_30_tm_pcw',
+        order: 49,
+        title: '2.32 TM PCW Flow Check',
+        shortTitle: 'TM PCW',
+        columns: const ['결과(L)'],
+        rows: [_numRow('TM PCW', spec: '12~15L', min: 12, max: 15, unit: 'L')],
+      ),
+      _tableItem(
+        id: 'lr_2_33_tm_o2_analyzer',
+        order: 50,
+        title: '2.33 TM O2 Analyzer 동작 Check',
+        shortTitle: 'TM O2 Analyzer',
+        columns: const ['결과'],
+        rows: [_okRow('O2 Analyzer', '206400')],
+      ),
+      _tableItem(
+        id: 'lr_2_31_tm_blade',
+        order: 51,
+        title: '2.34 TM Robot Blade Type',
+        shortTitle: 'TM Blade Type',
+        columns: const ['결과'],
+        rows: [
+          _choiceRow('Quartz Blade', const ['I', 'Fork'], 'I or Fork'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_32_loadlock_shelf',
+        order: 52,
+        title: '2.35 Load Lock Shelf Type',
+        shortTitle: 'L/L Shelf Type',
+        footnote: '• RTS : Original\n• ISSG : Point Contact',
+        columns: const ['결과'],
+        rows: [
+          _choiceRow('Load Lock A', const [
+            'Original',
+            'Point Contact',
+          ], 'Original/Point Contact'),
+          _choiceRow('Load Lock B', const [
+            'Original',
+            'Point Contact',
+          ], 'Original/Point Contact'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_33_loadlock_vent',
+        order: 53,
+        title: '2.36 Load Lock Vent Valve Orifice 장착 여부 (Only ISSG)',
+        shortTitle: 'L/L Vent Orifice',
+        description: '※ N2 Main 압력 24.7 psig',
+        columns: const ['결과'],
+        rows: [
+          _okRow('Load Lock A', 'Slow 0.5Ø, Fast 1.0Ø'),
+          _okRow('Load Lock B', 'Slow 0.5Ø, Fast 1.0Ø'),
+          _okRow('Load Lock A N2 Flow', 'Slow 4±0.2slm / Fast 10±0.2slm'),
+          _okRow('Load Lock B N2 Flow', 'Slow 4±0.2slm / Fast 10±0.2slm'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_34_maglev_cover',
+        order: 54,
+        title: '2.37 Maglev Controller 아크릴 Cover 적용',
+        shortTitle: 'Maglev Cover',
+        rows: [
+          TableRowTemplate(
+            label: 'Maglev Controller 아크릴 Cover 적용',
+            specText: '적용 유/무',
+            referenceImageUrls: const [
+              'assets/reference/maglev_controller_cover.jpg',
+            ],
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_35_tm_wafer_sensor',
+        order: 55,
+        title: '2.38 TM Wafer Sensor Position Check (Only ISSG)',
+        shortTitle: 'TM Wafer Sensor',
+        // 요청(원본과 다름, 수정): 예전에 Station별 Left/Right Sensor Num을
+        // 실제 입력 가능한 OK/NG·숫자 표로 잘못 만들었던 것을 원복한다.
+        // 원본 문서는 검수 표(Check Point/Spec/Check Result)에 "TM Wafer
+        // Sensor Position Patch파일 적용" 1행만 있고(Spec: "그림 참조"),
+        // Station별 Left/Right Sensor Num 표와 I/Fork Type 다이어그램은
+        // 그 아래 "사진 참조)" 섹션에 참고용으로만 배치되어 실제 입력 대상이
+        // 아니다. columns를 단일 '결과' 열로 되돌리고, Station 표는 이미지로
+        // 만들어 항목 레벨 참고 사진(referenceImageUrls)으로 다이어그램
+        // 2장과 함께 표시한다(원본과 동일 순서: Station 표 → I Type → Fork
+        // Type).
+        columns: const ['결과'],
+        rows: [_okRow('TM Wafer Sensor Position Patch파일 적용', '그림 참조')],
+        referenceImageUrls: const [
+          'assets/reference/tm_wafer_sensor_station_table.jpg',
+          'assets/reference/tm_wafer_sensor_position1.jpg',
+          'assets/reference/tm_wafer_sensor_position2.jpg',
+        ],
+        referenceImageLabels: const ['', 'I Type 설정', 'Fork Type 설정'],
+      ),
+      _tableItem(
+        id: 'lr_2_39_tm_robot_param',
+        order: 56,
+        title: '2.39 TM Robot Parameter Check',
+        shortTitle: 'TM Robot Param',
+        description:
+            'Waf_Cen Off SET_CORR 1개 그룹 하에 LLA/LLB/PM1/PM2/PM3 5개 모듈별 '
+            '파라미터 값을 확인하세요.',
+        columns: const ['LLA', 'LLB', 'PM1', 'PM2', 'PM3'],
+        hideSpecColumn: true,
+        rows: [
+          _textRow('Enable'),
+          _textRow('Wa Size'),
+          _textRow('AUTO NOTCH'),
+          _textRow('CK ON Pick'),
+          _textRow('Off SET_CORR'),
+          _textRow('Right Sensor'),
+          _textRow('Left Sensor'),
+          _textRow('LOCATE SENSORS'),
+          _textRow('OPEN_EXT'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_2_40_o2_analyzer_vv',
+        order: 57,
+        title: '2.40 O2 Analyzer V/V Check',
+        shortTitle: 'O2 Analyzer V/V',
+        description:
+            '설비 내 모든 Valve Gas Flow 방향 확인 必 - O2 Analyzer 방향으로 Gas가 '
+            'Flow 되도록 화살표 방향 확인',
+        rows: [_okRow('V/V 방향 확인', '사진 참조')],
+        referenceImageUrls: const ['assets/reference/o2_analyzer_valve.jpg'],
+      ),
+      _tableItem(
+        id: 'lr_3_1_sw_ctc',
+        order: 58,
+        title: 'PART III S/W Check (1) - CTC 설정',
+        shortTitle: 'S/W CTC 설정',
+        hideSpecColumn: true,
+        columns: const ['결과'],
+        rows: [
+          _okRow('1. 방화벽 해제'),
+          _okRow('2. 가상드라이버 설정'),
+          _okRow('3. Host 연결 테스트'),
+          _okRow('4. Pump 통신 테스트'),
+          _okRow('5. FFU 동작 확인'),
+          _okRow('6. Signal Tower 설치'),
+          _okRow('7. Touch Screen 테스트'),
+          _okRow('8. Device Net 통신 테스트'),
+          _okRow('9. PIO 신호 테스트'),
+          _okRow('10. MS Office 설치'),
+          _okRow('11. Chamber Interlock 설정'),
+          _okRow('12. Easycluster engine update'),
+          _okRow('13. CTC Scheduler option 변경'),
+          _okRow('14. CTC Config 항목 변경'),
+          _okRow('15. LP의 MID읽기 Format을 ASCII로 설정'),
+          _okRow('16. FTP Server 설치'),
+          _okRow('17. Zlib1.dll 파일 복사'),
+          _okRow('18. 프로그램 version 및 patch list 확인'),
+          _okRow('19. 프로그램 Back up'),
+          _okRow('20. HDD 이미지 백업'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_3_2_sw_process',
+        order: 59,
+        title: 'PART III S/W Check (2) - Process PM 설정',
+        shortTitle: 'S/W Process 설정',
+        hideSpecColumn: true,
+        rows: [
+          _okRow('1. Process 시간 검증'),
+          _okRow('2. 컴퓨터 이름 설정'),
+          _okRow('3. 방화벽 해제'),
+          _okRow('4. Device Net 통신 테스트'),
+          _okRow('5. Easycluster Runtime License'),
+          _okRow('6. Pin up sensor 설정'),
+          _okRow('7. K-Maglev 프로그램 설치'),
+          _okRow('8. 프로그램 Back up'),
+          _okRow('9. HDD 이미지 Back up'),
+          _okRow('10. Opti-Temp/NTM program version 저장 여부 확인'),
+          _okRow('11. Anti-Virus Inspection'),
+          _okRow('12. Software Set-Up Program Check'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_4_1_hot_cycle',
+        order: 60,
+        title: '4.1 Hot Cycle Test (100 wafers / Chamber)',
+        shortTitle: 'Hot Cycle Test',
+        rows: [
+          _textRow('PM1 Recipe', '600℃ 30S'),
+          _numRow(
+            'PM1 Heater Pressure(Soak : 3~5Torr)',
+            spec: '3~5Torr',
+            min: 3,
+            max: 5,
+            unit: 'Torr',
+          ),
+          _numRow('PM1 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
+          _okRow('PM1 Error 발생 유/무', '무'),
+          _textRow('PM2 Recipe', '600℃ 30S'),
+          _numRow(
+            'PM2 Heater Pressure(Soak : 3~5Torr)',
+            spec: '3~5Torr',
+            min: 3,
+            max: 5,
+            unit: 'Torr',
+          ),
+          _numRow('PM2 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
+          _okRow('PM2 Error 발생 유/무', '무'),
+          _textRow('PM3 Recipe', '600℃ 30S'),
+          _numRow(
+            'PM3 Heater Pressure(Soak : 3~5Torr)',
+            spec: '3~5Torr',
+            min: 3,
+            max: 5,
+            unit: 'Torr',
+          ),
+          _numRow('PM3 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
+          _okRow('PM3 Error 발생 유/무', '무'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_4_2_rto_profile',
+        order: 61,
+        title: '4.2 RTO Profile (Zero Offset)',
+        shortTitle: 'RTO Profile',
+        description: 'PM1, PM2, PM3 RTO Profile (그래프 참조)',
+        columns: const ['결과'],
+        rows: [
+          TableRowTemplate(
+            label: 'RTO Profile 확인',
+            specText: '그래프 참조',
+            referenceImageUrls: const [
+              'assets/reference/rto_matching_chart.jpg',
+            ],
+            graphInput: true,
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_4_3_edge_ring_seasoning',
+        order: 62,
+        title: '4.3 Edge Ring RTO Seasoning',
+        shortTitle: 'Edge Ring Seasoning',
+        columns: const ['결과'],
+        rows: [
+          _numRow('CH#A', spec: '>20매', min: 20, unit: '매'),
+          _numRow('CH#B', spec: '>20매', min: 20, unit: '매'),
+          _numRow('CH#C', spec: '>20매', min: 20, unit: '매'),
+          _choiceRow('CH#A', const ['K', 'W'], 'Type (K or W)'),
+          _choiceRow('CH#B', const ['K', 'W'], 'Type (K or W)'),
+          _choiceRow('CH#C', const ['K', 'W'], 'Type (K or W)'),
+          _textRow('CH#A(Support Ring)', 'S02207P-0008A'),
+          _textRow('CH#B(Support Ring)', 'S02207P-0008A'),
+          _textRow('CH#C(Support Ring)', 'S02207P-0008A'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_4_4_particle_management',
+        order: 63,
+        title: '4.4 Particle Management Action',
+        shortTitle: 'Particle Mgmt',
+        hideSpecColumn: true,
+        rows: [
+          _okRow(
+            '1. Back Bone 반입 시 Cleaning 진행',
+            'TM Lid, L/L, FM 내부 N2 Blow 및 Cleaning 진행',
+          ),
+          _okRow(
+            '2. Utility Gas Line N2 Purge 진행',
+            'Main Utility Gas Valve Open (5분)',
+          ),
+          _okRow(
+            '3. Utility Gas Line N2 Filter 적용',
+            'Filter 적용(PM,TM) + Filter N2 Gun Purge(1분)',
+          ),
+          _okRow(
+            '4. 장비 Process Gas Line 체결 전 N2 Purge 진행',
+            'VAC: RTS,MEB 9종/LPRR 8종, ATM: MP 14종/LPO 15종',
+          ),
+          _okRow(
+            '5. Lift Pin Module 조립 전 Cleaning',
+            'Guide shaft/Clamp nut/Magnet Tube/중공볼트/Guide bush/Magnet',
+          ),
+          _okRow('6. 장비 Clean Booth 적용', 'Clean Booth 적용 시점 확인'),
+          _okRow(
+            '7. Clean Room, Clean Booth Class 관리',
+            'Clean Room 3000 Class, Clean Booth 100 Class 확인',
+          ),
+          _okRow(
+            '8. 장비 Set-up 시 Cleaning',
+            'Function Test/Robot Teaching 진행 시 내부 Cleaning',
+          ),
+          _okRow(
+            '9. Load Lock Partition Check',
+            'Wafer Up/Down 5회+Vent/Pumping 10회+Gate Valve 5회 후 Particle 측정',
+          ),
+          _okRow(
+            '10. Particle Test 전 Cycle Purge 진행',
+            'System/수동 Cycle Purge 총 12시간',
+          ),
+          _okRow(
+            '11. 출하 전 장비 및 Process Kit Cleaning',
+            'Process Kit 해체/Cleaning, Chamber 내부 N2 Gun Purge, 투명 랩 적용 등',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_4_5_particle_test',
+        order: 64,
+        title: '4.5 Particle Test (Clean Booth 적용, FFU 미가동)',
+        shortTitle: 'Particle Test',
+        description:
+            '각 Particle Size에서 <100EA, 각 PM Particle total < 200EA',
+        columns: const ['결과'],
+        rows: [
+          _numRow('PM1 0.060~0.090㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM1 0.090~0.200㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM1 0.200이상㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM2 0.060~0.090㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM2 0.090~0.200㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM2 0.200이상㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM3 0.060~0.090㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM3 0.090~0.200㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM3 0.200이상㎛', spec: '<100EA', max: 100, unit: 'EA'),
+        ],
+      ),
+      _tableItem(
+        id: 'lr_5_wire_connection_check_1',
+        order: 65,
+        title: 'WIRE CONNECTION CHECK (1)',
+        shortTitle: 'Wire Connection Check (1)',
+        rows: _wireConnectionCheckRows(part: 1),
+      ),
+      _tableItem(
+        id: 'lr_5_wire_connection_check_2',
+        order: 66,
+        title: 'WIRE CONNECTION CHECK (2)',
+        shortTitle: 'Wire Connection Check (2)',
+        rows: _wireConnectionCheckRows(part: 2),
+      ),
+      _tableItem(
+        id: 'lr_6_elec_setting_jumper',
+        order: 67,
+        title: 'ELEC SETTING / JUMPER CONNECTOR CHECK',
+        shortTitle: 'ELEC Setting/Jumper',
+        columns: const ['설정값/결과'],
+        rows: _elecSettingJumperRows(),
+        // 요청: 표 하단 참고 사진(다이얼 설정/Jumper Connector 사진)이 다른
+        // 항목보다 크게 느껴진다는 피드백에 따라 70% 크기로 축소.
+        referenceImageScale: 0.7,
+      ),
     ];
-    // 공통 항목 병합 (마지막에 추가, order는 이미 900대)
-    items.addAll(commonItems());
     items.sort((a, b) => a.order.compareTo(b.order));
     return InspectionTemplateSet(
       id: 'tpl_lr',
       groupId: 'grp_lr',
-      name: 'Load Lock Robot 검수 양식',
+      name: 'LR (KORONA RTP-12LR) SEC 검수 양식',
       items: items,
     );
   }
@@ -598,6 +2246,28 @@ class SeedData {
       ['H2 (30SLM)', 'grp_h2_30'],
       ['H2 (1SLM)', 'grp_h2_1'],
       ['N2 (50SLM)', 'grp_n2_50b'],
+    ];
+    return [
+      for (final g in gases)
+        _mfcSnRow('$channelLabel ${g[0]}', groupKey: g[1], pmIndex: pmIndex),
+    ];
+  }
+
+  // LR(KORONA RTP-12LR) 전용 MFC S/N Check 채널 행 생성기. LPRR과 달리
+  // LR은 채널당 9종이 아닌 6종 가스(N2 50SLM N/O → N2 50SLM → N2 31SLM →
+  // O2 50SLM → N2 30SLM → N2 50SLM, 원본 2.7 MFC Serial Number Check
+  // p.24 순서 그대로)만 존재한다.
+  static List<TableRowTemplate> _lrMfcSnChannelRows(
+    String channelLabel,
+    int pmIndex,
+  ) {
+    const gases = <List<String>>[
+      ['N2 (50SLM) N/O', 'lr_grp_n2_50_no'],
+      ['N2 (50SLM)', 'lr_grp_n2_50a'],
+      ['N2 (31SLM)', 'lr_grp_n2_31'],
+      ['O2 (50SLM)', 'lr_grp_o2_50'],
+      ['N2 (30SLM)', 'lr_grp_n2_30'],
+      ['N2 (50SLM)', 'lr_grp_n2_50b'],
     ];
     return [
       for (final g in gases)
