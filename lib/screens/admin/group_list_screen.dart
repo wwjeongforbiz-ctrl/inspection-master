@@ -98,13 +98,6 @@ class _GroupListScreenState extends State<GroupListScreen> {
           return DesktopScaffold(
             selected: AppSection.templates,
             title: '검수 양식 관리',
-            actions: [
-              ElevatedButton.icon(
-                onPressed: () => _addGroup(context, data),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('새 설비군 추가'),
-              ),
-            ],
             body: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -576,7 +569,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       children: [
         _headerCard(context, data, sets, commonCount, specificCount),
         const SizedBox(height: 12),
-        _toolbar(merged.length, commonCount, specificCount),
+        _toolbar(context, data, sets, merged.length, commonCount, specificCount),
         const SizedBox(height: 10),
         Expanded(
           child: filtered.isEmpty
@@ -661,28 +654,32 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
                   ],
                 ),
               ),
-              ElevatedButton.icon(
-                onPressed: () => _addItem(context, data, sets),
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('항목 추가'),
-              ),
             ],
           ),
           const SizedBox(height: 12),
+          Text(
+            '이 양식을 쓰는 범위',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey.shade500,
+            ),
+          ),
+          const SizedBox(height: 6),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _folderChip(
-                label: '공통(기본)',
+                label: '공통(기본) · 모든 고객사',
                 filled: true,
                 color: AppColors.primary,
               ),
               for (final c in data.customers)
                 if (owners.any((s) => s.customerId == c.id))
                   _folderChip(
-                    label: c.name,
+                    label: '${c.name} 전용',
                     filled: true,
                     color: AppColors.accentDark,
                   ),
@@ -765,7 +762,14 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     );
   }
 
-  Widget _toolbar(int total, int common, int specific) {
+  Widget _toolbar(
+    BuildContext context,
+    DataService data,
+    List<InspectionTemplateSet> sets,
+    int total,
+    int common,
+    int specific,
+  ) {
     Widget tab(String label, String value, int count) {
       final selected = _tab == value;
       return InkWell(
@@ -812,6 +816,12 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
               ),
             ),
           ),
+        ),
+        const SizedBox(width: 10),
+        ElevatedButton.icon(
+          onPressed: () => _addItem(context, data, sets),
+          icon: const Icon(Icons.add, size: 16),
+          label: const Text('항목 추가'),
         ),
       ],
     );
