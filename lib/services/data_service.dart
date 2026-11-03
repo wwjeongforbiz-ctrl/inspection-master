@@ -1215,6 +1215,21 @@ class DataService extends ChangeNotifier {
     return groups.where((g) => groupIds.contains(g.id)).toList();
   }
 
+  /// 특정 설비군(EquipGroup)을 실제로 사용하는 고객사 목록.
+  /// (설비 호기 조직화 기준: 해당 설비군의 EquipUnit을 보유한 고객사 +
+  /// 이미 전용 양식(customerId)을 만들어 둔 고객사까지 포함해, 아직 설비
+  /// 호기가 등록되지 않았어도 전용 양식부터 먼저 만들어 둔 경우를 놓치지
+  /// 않는다.)
+  List<Customer> customersForGroup(String groupId) {
+    final ids = <String>{
+      ...units.where((u) => u.groupId == groupId).map((u) => u.customerId),
+      ...templateSets
+          .where((t) => t.groupId == groupId && t.customerId != null)
+          .map((t) => t.customerId!),
+    };
+    return customers.where((c) => ids.contains(c.id)).toList();
+  }
+
   /// (설비군, 고객사) 조합으로 양식을 찾는다. 고객사 전용 양식이 없으면
   /// 해당 설비군의 공통/기본 양식(customerId == null)으로 폴백한다.
   InspectionTemplateSet? templateSetFor(String groupId, String? customerId) {

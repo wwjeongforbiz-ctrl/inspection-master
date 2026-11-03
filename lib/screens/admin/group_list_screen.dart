@@ -27,28 +27,32 @@ class GroupListScreen extends StatefulWidget {
 }
 
 class _GroupListScreenState extends State<GroupListScreen> {
-  String? _customerFilter; // null = 전체
   String? _selectedGroupId;
+  // 선택된 설비군 내에서 보고 싶은 고객사(null = 전체). 설비군을 바꾸면
+  // 초기화된다(요청 반영: "설비군을 선택하는 것에 따라 고객사를 선택").
+  String? _customerFilter;
 
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
 
-    final visibleGroups = _customerFilter == null
-        ? data.groups
-        : data.groupsForCustomer(_customerFilter!);
+    // 좌측 설비군 목록은 항상 전체(고객사와 무관)를 보여준다.
+    final visibleGroups = data.groups;
 
-    if (data.groups.isNotEmpty) {
+    if (visibleGroups.isNotEmpty) {
       if (_selectedGroupId == null ||
           !visibleGroups.any((g) => g.id == _selectedGroupId)) {
-        _selectedGroupId = visibleGroups.isNotEmpty
-            ? visibleGroups.first.id
-            : null;
+        _selectedGroupId = visibleGroups.first.id;
+        _customerFilter = null;
       }
     }
     final selectedGroup = _selectedGroupId == null
         ? null
         : data.groupById(_selectedGroupId!);
+    // 선택된 설비군을 실제로 사용하는 고객사 목록 (상단 탭에 표시).
+    final groupCustomers = selectedGroup == null
+        ? const <Customer>[]
+        : data.customersForGroup(selectedGroup.id);
 
     return LayoutBuilder(
       builder: (context, constraints) {
