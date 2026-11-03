@@ -1099,6 +1099,331 @@ class _DesktopHomeBody extends StatelessWidget {
   );
 }
 
+/// 실제 PDF/Word 표지(문서_export_service.dart의 originHeaderBlock +
+/// coverRow 레이아웃)를 A4 용지 비율(1:√2)로 축소 재현한 미리보기.
+/// 종이처럼 흰 배경 + 그림자를 주고, 상단 3행 머리글 표 → 중앙 타이틀 →
+/// 하단 6행 정보표 순서를 그대로 따른다. 전달되는 값이 비어 있으면
+/// 실제 출력과 동일하게 빈 칸으로 표시된다(가짜 placeholder 텍스트 없음).
+class _CoverPreview extends StatelessWidget {
+  final String customerName;
+  final String equipModel;
+  final String equipSerial;
+  final String inspectorName;
+
+  const _CoverPreview({
+    required this.customerName,
+    required this.equipModel,
+    required this.equipSerial,
+    required this.inspectorName,
+  });
+
+  static const _originGrey = Color(0xFF606060);
+  static const _originBlue = Color(0xFF1F497D);
+  static const _originBorder = Color(0xFF000000);
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: AspectRatio(
+        // A4 세로 비율(210:297)
+        aspectRatio: 210 / 297,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: Colors.grey.shade300),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _headerTable(),
+              const SizedBox(height: 14),
+              _titleBlock(),
+              const SizedBox(height: 18),
+              _infoTable(),
+              const Spacer(),
+              const Center(
+                child: Text(
+                  'AP SYSTEMS Corporation',
+                  style: TextStyle(fontSize: 6.5, color: Colors.black),
+                ),
+              ),
+              const SizedBox(height: 6),
+              _footerBar(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _hdrCell(
+    String text, {
+    bool grey = false,
+    bool bold = false,
+    Color? color,
+    bool showRight = true,
+    bool showBottom = true,
+  }) {
+    return Container(
+      height: 13,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: BoxDecoration(
+        color: grey ? _originGrey : null,
+        border: Border(
+          right: showRight
+              ? const BorderSide(color: _originBorder, width: 0.4)
+              : BorderSide.none,
+          bottom: showBottom
+              ? const BorderSide(color: _originBorder, width: 0.4)
+              : BorderSide.none,
+        ),
+      ),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.clip,
+        style: TextStyle(
+          fontSize: 5.2,
+          fontWeight: (bold || grey) ? FontWeight.w700 : FontWeight.w400,
+          color: color ?? (grey ? Colors.white : Colors.black),
+        ),
+      ),
+    );
+  }
+
+  Widget _headerTable() {
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(
+          top: BorderSide(color: _originBorder, width: 0.4),
+          left: BorderSide(color: _originBorder, width: 0.4),
+          right: BorderSide(color: _originBorder, width: 0.4),
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                flex: 440,
+                child: _hdrCell('INSPECTION CHECK SHEET'),
+              ),
+              Expanded(flex: 111, child: _hdrCell('Page', grey: true, bold: true)),
+              Expanded(flex: 135, child: _hdrCell('1 / 1', showRight: false)),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(flex: 94, child: _hdrCell('SITE', grey: true, bold: true)),
+              Expanded(flex: 123, child: _hdrCell(customerName)),
+              Expanded(
+                flex: 87,
+                child: _hdrCell('Equip. No.', grey: true, bold: true),
+              ),
+              Expanded(
+                flex: 136,
+                child: _hdrCell(equipSerial, bold: true, color: _originBlue),
+              ),
+              Expanded(
+                flex: 111,
+                child: _hdrCell('Serial Number', grey: true, bold: true),
+              ),
+              Expanded(
+                flex: 135,
+                child: _hdrCell(
+                  'Equip. No.와 동일',
+                  bold: true,
+                  showRight: false,
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                flex: 94,
+                child: _hdrCell(
+                  'Fab-In',
+                  grey: true,
+                  bold: true,
+                  showBottom: false,
+                ),
+              ),
+              Expanded(flex: 123, child: _hdrCell('', showBottom: false)),
+              Expanded(
+                flex: 87,
+                child: _hdrCell(
+                  'H/W Setup',
+                  grey: true,
+                  bold: true,
+                  showBottom: false,
+                ),
+              ),
+              Expanded(flex: 136, child: _hdrCell('', showBottom: false)),
+              Expanded(
+                flex: 111,
+                child: _hdrCell(
+                  'Process Setup',
+                  grey: true,
+                  bold: true,
+                  showBottom: false,
+                ),
+              ),
+              Expanded(
+                flex: 135,
+                child: _hdrCell('', showRight: false, showBottom: false),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _titleBlock() {
+    return Column(
+      children: [
+        const Text(
+          'KORONA™ RTP-12LR',
+          style: TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w800,
+            color: Colors.black,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Container(
+          padding: const EdgeInsets.only(bottom: 1),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: Colors.black, width: 0.6)),
+          ),
+          child: const Text(
+            'INSPECTION CHECK SHEET',
+            style: TextStyle(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w800,
+              color: Colors.black,
+            ),
+          ),
+        ),
+        const SizedBox(height: 3),
+        const Text(
+          '(ISSG 공정용)',
+          style: TextStyle(fontSize: 6, color: Colors.black),
+        ),
+      ],
+    );
+  }
+
+  Widget _infoRow(
+    String label,
+    String value, {
+    Color? valueColor,
+    bool valueBold = false,
+    bool isLast = false,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: isLast
+              ? BorderSide.none
+              : BorderSide(color: Colors.grey.shade400, width: 0.4),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 52,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 5.8,
+                fontWeight: FontWeight.w800,
+                color: _originBlue,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 5.8,
+                fontWeight: valueBold ? FontWeight.w800 : FontWeight.w400,
+                color: valueColor ?? Colors.black,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoTable() {
+    final model = equipModel.isNotEmpty ? equipModel : '';
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(border: Border.all(color: Colors.black, width: 0.5)),
+      child: Column(
+        children: [
+          _infoRow('Equipment Model', model),
+          _infoRow(
+            'Serial No',
+            'Equip. No와 동일',
+            valueColor: _originBlue,
+            valueBold: true,
+          ),
+          _infoRow('Equipment Number', equipSerial),
+          _infoRow('Customer Site', customerName),
+          _infoRow('Test Engineer', inspectorName),
+          _infoRow('Fab-In', '', isLast: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _footerBar() {
+    return Column(
+      children: [
+        Divider(color: Colors.grey.shade400, thickness: 0.4, height: 1),
+        const SizedBox(height: 3),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Rev. B01 (2022.10)',
+              style: TextStyle(fontSize: 5, color: Colors.grey.shade600),
+            ),
+            const Text(
+              'AP SYSTEMS Corporation',
+              style: TextStyle(
+                fontSize: 5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
+            ),
+            Text(
+              equipModel.isNotEmpty ? equipModel : '-',
+              style: TextStyle(fontSize: 5, color: Colors.grey.shade600),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _QuickAction extends StatelessWidget {
   final IconData icon;
   final Color iconBg;
