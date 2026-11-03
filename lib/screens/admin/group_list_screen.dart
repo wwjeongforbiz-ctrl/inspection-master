@@ -105,37 +105,43 @@ class _GroupListScreenState extends State<GroupListScreen> {
                 label: const Text('새 설비군 추가'),
               ),
             ],
-            body: Column(
+            body: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 28, bottom: 12),
-                  child: _customerTabs(data),
+                SizedBox(
+                  width: 230,
+                  child: _groupSidebar(context, data, visibleGroups),
                 ),
+                const SizedBox(width: 16),
                 Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 230,
-                        child: _groupSidebar(context, data, visibleGroups),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: selectedGroup == null
-                            ? const Center(child: Text('설비군을 선택하세요.'))
-                            : _GroupItemsPanel(group: selectedGroup),
-                      ),
-                    ],
-                  ),
+                  child: selectedGroup == null
+                      ? const Center(child: Text('설비군을 선택하세요.'))
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _customerTabsForGroup(groupCustomers),
+                            ),
+                            Expanded(
+                              child: _GroupItemsPanel(
+                                key: ValueKey(
+                                  '${selectedGroup.id}|${_customerFilter ?? 'all'}',
+                                ),
+                                group: selectedGroup,
+                                customerFilter: _customerFilter,
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
               ],
             ),
           );
         }
 
-        // 좁은 화면: 고객사 드롭다운 + 설비군 리스트, 탭하면 전체화면으로
-        // 항목 관리 패널을 연다.
+        // 좁은 화면: 설비군 리스트 → 탭하면 해당 설비군의 고객사 탭 +
+        // 항목 관리 패널이 있는 전체화면으로 이동한다.
         return Scaffold(
           appBar: AppBar(
             title: const Text('검수 양식 관리'),
@@ -147,37 +153,27 @@ class _GroupListScreenState extends State<GroupListScreen> {
             ],
           ),
           body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                  child: _customerTabs(data),
-                ),
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: visibleGroups.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, i) => _groupCard(
-                      context,
-                      data,
-                      visibleGroups[i],
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => Scaffold(
-                            appBar: AppBar(
-                              title: Text('${visibleGroups[i].name} 검수 항목'),
-                            ),
-                            body: SafeArea(
-                              child: _GroupItemsPanel(group: visibleGroups[i]),
-                            ),
-                          ),
-                        ),
-                      ),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(12),
+              itemCount: visibleGroups.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, i) => _groupCard(
+                context,
+                data,
+                visibleGroups[i],
+                onTap: () {
+                  setState(() {
+                    _selectedGroupId = visibleGroups[i].id;
+                    _customerFilter = null;
+                  });
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          _GroupItemsMobileScreen(group: visibleGroups[i]),
                     ),
-                  ),
-                ),
-              ],
+                  );
+                },
+              ),
             ),
           ),
         );
@@ -185,9 +181,12 @@ class _GroupListScreenState extends State<GroupListScreen> {
     );
   }
 
-  // ---------------- 상단 고객사 탭 ----------------
-  Widget _customerTabs(DataService data) {
-    Widget tab(String label, int count, bool selected, VoidCallback onTap) {
+  // ---------------- 상단 고객사 탭 (선택된 설비군 기준) ----------------
+  // [요청 반영] "고객사 선택에 따라 설비군 선택" → "설비군 선택에 따라
+  // 고객사 선택"으로 흐름을 뒤집는다: 좌측에서 설비군을 먼저 고르면, 이
+  // 설비군을 실제로 쓰는 고객사들만 상단 탭에 나타난다.
+  Widget _customerTabsForGroup(List<Customer> groupCustomers) {
+    Widget tab(String label, bool selected, VoidCallback onTap) {
       return InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
@@ -201,7 +200,7 @@ class _GroupListScreenState extends State<GroupListScreen> {
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
-            '$label ($count)',
+            label,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -218,18 +217,15 @@ class _GroupListScreenState extends State<GroupListScreen> {
         children: [
           tab(
             '전체',
-            data.groups.length,
             _customerFilter == null,
             () => setState(() => _customerFilter = null),
           ),
-          for (final c in data.customers)
-            if (data.groupsForCustomer(c.id).isNotEmpty)
-              tab(
-                c.name,
-                data.groupsForCustomer(c.id).length,
-                _customerFilter == c.id,
-                () => setState(() => _customerFilter = c.id),
-              ),
+          for (final c in groupCustomers)
+            tab(
+              c.name,
+              _customerFilter == c.id,
+              () => setState(() => _customerFilter = c.id),
+            ),
         ],
       ),
     );
@@ -410,13 +406,108 @@ class _GroupListScreenState extends State<GroupListScreen> {
   }
 }
 
+/// 모바일(좁은 화면) 전용: 설비군 하나를 선택했을 때, 그 설비군의 고객사
+/// 탭(설비군 기준으로 필터링된 고객사 목록)과 항목 관리 패널을 보여주는
+/// 전체 화면. 데스크탑에서는 GroupListScreen이 사이드바 옆에 같은 내용을
+/// 직접 배치하므로 이 래퍼가 필요 없다.
+class _GroupItemsMobileScreen extends StatefulWidget {
+  final EquipGroup group;
+  const _GroupItemsMobileScreen({required this.group});
+
+  @override
+  State<_GroupItemsMobileScreen> createState() =>
+      _GroupItemsMobileScreenState();
+}
+
+class _GroupItemsMobileScreenState extends State<_GroupItemsMobileScreen> {
+  String? _customerFilter;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = context.watch<DataService>();
+    final groupCustomers = data.customersForGroup(widget.group.id);
+    return Scaffold(
+      appBar: AppBar(title: Text('${widget.group.name} 검수 항목')),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+              child: _tabsRow(groupCustomers),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: _GroupItemsPanel(
+                  key: ValueKey(_customerFilter ?? 'all'),
+                  group: widget.group,
+                  customerFilter: _customerFilter,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tabsRow(List<Customer> groupCustomers) {
+    Widget tab(String label, bool selected, VoidCallback onTap) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          margin: const EdgeInsets.only(right: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.primary
+                : AppColors.primary.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : AppColors.primary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          tab(
+            '전체',
+            _customerFilter == null,
+            () => setState(() => _customerFilter = null),
+          ),
+          for (final c in groupCustomers)
+            tab(
+              c.name,
+              _customerFilter == c.id,
+              () => setState(() => _customerFilter = c.id),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 설비군 하나의 "공통(기본) + 고객사별 전용" 양식에 속한 검사 항목을 모두
 /// 모아 하나의 목록으로 보여주고, 항목 단위로 추가/수정/삭제할 수 있는 패널.
-/// 데스크탑(넓은 화면)에서는 GroupListScreen 우측에 그대로 끼워 넣고,
-/// 모바일(좁은 화면)에서는 별도 화면(Scaffold)의 body로 재사용한다.
+/// [customerFilter]가 null이면 전체(공통+모든 고객사), 특정 고객사 id면
+/// "공통 + 그 고객사 전용" 항목만 보여준다(요청 반영: 설비군 선택 → 고객사
+/// 선택 흐름이므로, 상위에서 이미 설비군 기준으로 필터링된 고객사만 넘어온다).
 class _GroupItemsPanel extends StatefulWidget {
   final EquipGroup group;
-  const _GroupItemsPanel({required this.group});
+  final String? customerFilter;
+  const _GroupItemsPanel({super.key, required this.group, this.customerFilter});
 
   @override
   State<_GroupItemsPanel> createState() => _GroupItemsPanelState();
@@ -429,7 +520,14 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
-    final sets = data.templateSetsForGroup(widget.group.id);
+    final allSets = data.templateSetsForGroup(widget.group.id);
+    final sets = widget.customerFilter == null
+        ? allSets
+        : allSets
+            .where(
+              (s) => s.customerId == null || s.customerId == widget.customerFilter,
+            )
+            .toList();
     final merged = <_MergedItem>[];
     for (final s in sets) {
       for (final it in s.items) {
