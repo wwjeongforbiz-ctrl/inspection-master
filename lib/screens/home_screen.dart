@@ -895,73 +895,65 @@ class _DesktopHomeBody extends StatelessWidget {
           children: [
             _cardTitle(Icons.flash_on, '빠른 검사 시작'),
             const SizedBox(height: 16),
-            Row(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _fieldLabel('고객사'),
-                      DropdownButtonFormField<Customer>(
-                        initialValue: selectedCustomer,
-                        hint: const Text('선택하세요'),
-                        items: data.customers
-                            .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
-                            .toList(),
-                        onChanged: onCustomerChanged,
-                      ),
-                      const SizedBox(height: 12),
-                      _fieldLabel('사이트(라인)'),
-                      DropdownButtonFormField<Site>(
-                        initialValue: selectedSite,
-                        hint: Text(selectedCustomer == null ? '고객사 먼저 선택' : '선택하세요'),
-                        items: sites
-                            .map((s) => DropdownMenuItem(value: s, child: Text(s.name)))
-                            .toList(),
-                        onChanged: selectedCustomer == null ? null : onSiteChanged,
-                      ),
-                      const SizedBox(height: 12),
-                      _fieldLabel('설비군'),
-                      DropdownButtonFormField<EquipGroup>(
-                        initialValue: selectedGroup,
-                        hint: Text(selectedSite == null ? '사이트 먼저 선택' : '선택하세요'),
-                        items: groups
-                            .map((g) => DropdownMenuItem(value: g, child: Text(g.name)))
-                            .toList(),
-                        onChanged: selectedSite == null ? null : onGroupChanged,
-                      ),
-                      const SizedBox(height: 12),
-                      _fieldLabel('호기 (선택)'),
-                      TextField(
-                        controller: locationController,
-                        enabled: selectedGroup != null,
-                        decoration: InputDecoration(
-                          hintText: selectedGroup == null ? '설비군 먼저 선택' : '예: 1호기',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _fieldLabel('PJT No.'),
-                      TextField(
-                        controller: serialController,
-                        enabled: selectedGroup != null,
-                        decoration: InputDecoration(
-                          hintText: selectedGroup == null ? '설비군 먼저 선택' : '예: SKRT211013',
-                        ),
-                        onChanged: (_) => onFieldChanged(),
-                      ),
-                      const SizedBox(height: 12),
-                      _fieldLabel('작업자명'),
-                      TextField(
-                        controller: inspectorController,
-                        decoration: const InputDecoration(hintText: '작업자 이름을 입력하세요'),
-                        onChanged: (_) => onFieldChanged(),
-                      ),
-                    ],
-                  ),
+                _fieldLabel('고객사'),
+                DropdownButtonFormField<Customer>(
+                  initialValue: selectedCustomer,
+                  hint: const Text('선택하세요'),
+                  items: data.customers
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
+                      .toList(),
+                  onChanged: onCustomerChanged,
                 ),
-                const SizedBox(width: 20),
-                _equipPreviewPanel(),
+                const SizedBox(height: 12),
+                _fieldLabel('사이트(라인)'),
+                DropdownButtonFormField<Site>(
+                  initialValue: selectedSite,
+                  hint: Text(selectedCustomer == null ? '고객사 먼저 선택' : '선택하세요'),
+                  items: sites
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s.name)))
+                      .toList(),
+                  onChanged: selectedCustomer == null ? null : onSiteChanged,
+                ),
+                const SizedBox(height: 12),
+                _fieldLabel('설비군'),
+                DropdownButtonFormField<EquipGroup>(
+                  initialValue: selectedGroup,
+                  hint: Text(selectedSite == null ? '사이트 먼저 선택' : '선택하세요'),
+                  items: groups
+                      .map((g) => DropdownMenuItem(value: g, child: Text(g.name)))
+                      .toList(),
+                  onChanged: selectedSite == null ? null : onGroupChanged,
+                ),
+                const SizedBox(height: 12),
+                _fieldLabel('호기 (선택)'),
+                TextField(
+                  controller: locationController,
+                  enabled: selectedGroup != null,
+                  decoration: InputDecoration(
+                    hintText: selectedGroup == null ? '설비군 먼저 선택' : '예: 1호기',
+                  ),
+                  onChanged: (_) => onFieldChanged(),
+                ),
+                const SizedBox(height: 12),
+                _fieldLabel('PJT No.'),
+                TextField(
+                  controller: serialController,
+                  enabled: selectedGroup != null,
+                  decoration: InputDecoration(
+                    hintText: selectedGroup == null ? '설비군 먼저 선택' : '예: SKRT211013',
+                  ),
+                  onChanged: (_) => onFieldChanged(),
+                ),
+                const SizedBox(height: 12),
+                _fieldLabel('작업자명'),
+                TextField(
+                  controller: inspectorController,
+                  decoration: const InputDecoration(hintText: '작업자 이름을 입력하세요'),
+                  onChanged: (_) => onFieldChanged(),
+                ),
               ],
             ),
             const SizedBox(height: 18),
@@ -991,39 +983,6 @@ class _DesktopHomeBody extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _equipPreviewPanel() {
-    return Container(
-      width: 170,
-      height: 240,
-      decoration: BoxDecoration(
-        color: AppColors.bg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.precision_manufacturing,
-            size: 56,
-            color: AppColors.primary.withValues(alpha: 0.35),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            selectedGroup?.name ?? '설비군 미선택',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-              color: AppColors.primary.withValues(alpha: 0.7),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1074,116 +1033,36 @@ class _DesktopHomeBody extends StatelessWidget {
     );
   }
 
+  // [요청 반영] 기존 "최근 검사 이력" 테이블(왼쪽 메뉴의 "검사 이력"과 역할이
+  // 겹침) 대신, 좌측 입력 폼(고객사/사이트/설비군/PJT No./작업자명)의 값이
+  // 바뀔 때마다 실시간으로 함께 바뀌는 "문서 표지 미리보기" 카드로 교체한다.
+  // 실제 PDF/Word 출력물의 표지 페이지(_coverPage, document_export_service.dart
+  // originHeaderBlock+coverRow 와 동일 레이아웃: 상단 3행 머리글 표 + 중앙
+  // 타이틀 + 6행 정보표)를 그대로 재현해, 작업자가 검사 시작 전에 최종
+  // 문서가 어떻게 출력될지 미리 확인할 수 있게 한다.
   Widget _recentHistoryCard(BuildContext context) {
-    final recent = data.sessions.take(8).toList();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(child: _cardTitle(Icons.receipt_long, '최근 검사 이력')),
-                TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const HistoryScreen()),
-                  ),
-                  child: const Text('더보기 ›'),
-                ),
-              ],
+            _cardTitle(Icons.description_outlined, '문서 표지 미리보기'),
+            const SizedBox(height: 4),
+            Text(
+              '왼쪽 항목을 입력하면 PDF/Word 표지가 아래에 바로 반영됩니다.',
+              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
             ),
-            const SizedBox(height: 8),
-            if (recent.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 30),
-                child: Center(
-                  child: Text('진행한 검사가 없습니다.', style: TextStyle(color: Colors.grey.shade600)),
-                ),
-              )
-            else
-              _historyTable(context, recent),
+            const SizedBox(height: 14),
+            _CoverPreview(
+              customerName: selectedCustomer?.name ?? '',
+              equipModel: selectedGroup?.name ?? '',
+              equipSerial: serialController.text.trim(),
+              inspectorName: inspectorController.text.trim(),
+            ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _historyTable(BuildContext context, List<InspectionSession> sessions) {
-    final dateFmt = DateFormat('MM-dd HH:mm');
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: const [
-              Expanded(flex: 3, child: _ThTxt('고객사')),
-              Expanded(flex: 3, child: _ThTxt('설비군')),
-              Expanded(flex: 2, child: _ThTxt('상태')),
-              Expanded(flex: 3, child: _ThTxt('일시')),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        ...sessions.map((s) {
-          final completed = s.isCompleted;
-          final statusColor = completed ? AppColors.ok : AppColors.na;
-          return InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => completed
-                    ? CompleteScreen(sessionId: s.id)
-                    : ChecklistScreen(sessionId: s.id),
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      s.customerName,
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      s.groupName,
-                      style: const TextStyle(fontSize: 13),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        completed ? '합격' : '진행중',
-                        style: TextStyle(color: statusColor, fontWeight: FontWeight.w700, fontSize: 11.5),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      dateFmt.format(s.startedAt),
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
-      ],
     );
   }
 
@@ -1218,18 +1097,6 @@ class _DesktopHomeBody extends StatelessWidget {
       style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: Colors.black54),
     ),
   );
-}
-
-class _ThTxt extends StatelessWidget {
-  final String text;
-  const _ThTxt(this.text);
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey.shade500),
-    );
-  }
 }
 
 class _QuickAction extends StatelessWidget {
