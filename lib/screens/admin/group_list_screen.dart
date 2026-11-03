@@ -246,11 +246,25 @@ class _GroupListScreenState extends State<GroupListScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(14, 12, 14, 8),
-            child: Text(
-              '설비군',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 8, 8),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    '설비군',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                ),
+                IconButton(
+                  tooltip: '설비군 추가',
+                  icon: const Icon(Icons.add_circle_outline, size: 19),
+                  color: AppColors.primary,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: () => _addGroup(context, data),
+                ),
+              ],
             ),
           ),
           const Divider(height: 1),
@@ -664,17 +678,15 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
                 label: '공통(기본)',
                 filled: true,
                 color: AppColors.primary,
-                onTap: null,
               ),
               for (final c in data.customers)
-                _folderChip(
-                  label: c.name,
-                  filled: owners.any((s) => s.customerId == c.id),
-                  color: AppColors.accentDark,
-                  onTap: owners.any((s) => s.customerId == c.id)
-                      ? null
-                      : () => _createOverride(context, data, c),
-                ),
+                if (owners.any((s) => s.customerId == c.id))
+                  _folderChip(
+                    label: c.name,
+                    filled: true,
+                    color: AppColors.accentDark,
+                  ),
+              _addOverrideDropdown(context, data, owners),
             ],
           ),
         ],
@@ -686,34 +698,68 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     required String label,
     required bool filled,
     required Color color,
-    VoidCallback? onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: filled ? color.withValues(alpha: 0.12) : Colors.transparent,
-          border: Border.all(
-            color: filled ? color.withValues(alpha: 0.4) : Colors.grey.shade300,
-          ),
-          borderRadius: BorderRadius.circular(20),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: filled ? color.withValues(alpha: 0.12) : Colors.transparent,
+        border: Border.all(
+          color: filled ? color.withValues(alpha: 0.4) : Colors.grey.shade300,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!filled) const Icon(Icons.add, size: 12, color: Colors.grey),
-            if (!filled) const SizedBox(width: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: filled ? color : Colors.grey.shade600,
-              ),
-            ),
-          ],
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: filled ? color : Colors.grey.shade600,
+        ),
+      ),
+    );
+  }
+
+  /// [요청 반영] 전용 양식이 없는 고객사들을 체크박스/칩으로 여러 개
+  /// 늘어놓던 방식(지저분함) 대신, 드롭다운 하나로 "어느 고객사 전용
+  /// 양식을 새로 만들지" 고르게 한다.
+  Widget _addOverrideDropdown(
+    BuildContext context,
+    DataService data,
+    List<InspectionTemplateSet> owners,
+  ) {
+    final candidates = data.customers
+        .where((c) => !owners.any((s) => s.customerId == c.id))
+        .toList();
+    if (candidates.isEmpty) return const SizedBox.shrink();
+    return Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<Customer>(
+          isDense: true,
+          icon: const Icon(Icons.add, size: 14, color: Colors.grey),
+          hint: const Text(
+            '고객사 전용 양식 추가',
+            style: TextStyle(fontSize: 11.5, color: Colors.grey),
+          ),
+          items: candidates
+              .map(
+                (c) => DropdownMenuItem(
+                  value: c,
+                  child: Text(
+                    c.name,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: (c) {
+            if (c != null) _createOverride(context, data, c);
+          },
         ),
       ),
     );
