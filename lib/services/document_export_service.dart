@@ -1,12 +1,13 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/inspection_result.dart';
@@ -72,6 +73,43 @@ class DocumentExportService {
     return _cachedFontBold ??= await _loadLocalFont(
       'assets/fonts/NotoSansKR-Bold.ttf',
     );
+  }
+
+  // Windows(및 Linux/macOS) 데스크톱에서는 share_plus/printing이 모바일과
+  // 동일하게 OS의 "공유" 패널(Windows는 WinRT DataTransferManager Share UI,
+  // 즉 카카오톡/Zoom/Teams 등으로 보내기 창)을 띄운다. 데스크톱에서는 이
+  // 패널이 자연스럽지 않고(보낼 대상 앱이 마땅치 않음) 사용자가 기대하는
+  // 동작은 "다른 이름으로 저장" 다이얼로그이므로, 데스크톱 플랫폼에서는
+  // file_picker의 네이티브 저장 다이얼로그로 바이트를 직접 저장한다.
+  static bool get _isDesktop =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
+  static Future<void> _saveOrShare(
+    Uint8List bytes,
+    String fileName,
+    String mimeType, {
+    List<String>? allowedExtensions,
+  }) async {
+    if (kIsWeb) {
+      downloadBytesAsFile(bytes, fileName, mimeType);
+      return;
+    }
+    if (_isDesktop) {
+      await FilePicker.saveFile(
+        dialogTitle: '파일 저장',
+        fileName: fileName,
+        type: FileType.custom,
+        allowedExtensions: allowedExtensions,
+        bytes: bytes,
+      );
+      return;
+    }
+    // 모바일(Android/iOS): 기존과 동일하게 공유 시트 사용.
+    final xFile = XFile.fromData(bytes, name: fileName, mimeType: mimeType);
+    await Share.shareXFiles([xFile], text: fileName);
   }
 
   static String _fileBaseName(InspectionSession s) {
@@ -2039,14 +2077,12 @@ class DocumentExportService {
   }) async {
     final bytes = await buildPdfBytes(session, equipModel: equipModel);
     final fileName = '${_fileBaseName(session)}.pdf';
-    if (kIsWeb) {
-      // Web: share_plus/printing의 공유 시트 대신 Blob 다운로드를 직접 트리거한다.
-      // path_provider(getTemporaryDirectory)를 전혀 거치지 않아 안전하다.
-      downloadBytesAsFile(bytes, fileName, 'application/pdf');
-      return;
-    }
-    // 모바일/데스크톱: printing 패키지의 공유 시트를 사용한다.
-    await Printing.sharePdf(bytes: bytes, filename: fileName);
+    await _saveOrShare(
+      bytes,
+      fileName,
+      'application/pdf',
+      allowedExtensions: const ['pdf'],
+    );
   }
 
   // ============================= WORD (DOCX) =============================
@@ -2083,17 +2119,12 @@ class DocumentExportService {
     final fileName = '${_fileBaseName(session)}.docx';
     const mimeType =
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-    if (kIsWeb) {
-      // Web: share_plus의 shareXFiles를 거치지 않고 Blob 다운로드를 직접
-      // 트리거한다. share_plus_platform_interface의 MethodChannelShare
-      // 폴백(getTemporaryDirectory 호출)이 트리쉐이킹 후에도 번들에 남아있어
-      // 예기치 않게 경로가 타는 것을 원천적으로 방지한다.
-      downloadBytesAsFile(bytes, fileName, mimeType);
-      return;
-    }
-    // 모바일/데스크톱: share_plus 공유 시트를 사용한다.
-    final xFile = XFile.fromData(bytes, name: fileName, mimeType: mimeType);
-    await Share.shareXFiles([xFile], text: fileName);
+    await _saveOrShare(
+      bytes,
+      fileName,
+      mimeType,
+      allowedExtensions: const ['docx'],
+    );
   }
 
   // ======================= JSON (기기 간 이관용) =======================
@@ -2112,11 +2143,11 @@ class DocumentExportService {
     final bytes = buildSessionJsonBytes(session);
     final fileName = '${_fileBaseName(session)}.json';
     const mimeType = 'application/json';
-    if (kIsWeb) {
-      downloadBytesAsFile(bytes, fileName, mimeType);
-      return;
-    }
-    final xFile = XFile.fromData(bytes, name: fileName, mimeType: mimeType);
-    await Share.shareXFiles([xFile], text: fileName);
+    await _saveOrShare(
+      bytes,
+      fileName,
+      mimeType,
+      allowedExtensions: const ['json'],
+    );
   }
 }
