@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
+import '../utils/equip_cover_label.dart';
 import '../utils/item_category.dart';
 import '../utils/spec_red_text.dart';
 
@@ -75,6 +76,9 @@ class DocxBuilder {
     final model = (equipModel != null && equipModel.isNotEmpty)
         ? equipModel
         : session.groupName;
+    // [요청 반영] 표지 제목/공정 라벨은 설비군(session.groupName)에 따라
+    // 동적으로 결정한다(equip_cover_label.dart, PDF와 동일 기준).
+    final coverLabel = resolveEquipCoverLabel(session.groupName);
     final bodyXml = StringBuffer();
 
     // 요청: 표지(커버) 페이지에는 머리글/바닥글이 없고, 그 이후 모든 페이지
@@ -87,7 +91,7 @@ class DocxBuilder {
     // "본문이 있는 모든 페이지"에 자동으로 반복 렌더링해준다. 표지 페이지는
     // w:titlePg + type="first" 빈 머리글/바닥글(header1.xml/footer1.xml)로
     // 구분해 머리글 없이 유지한다.
-    bodyXml.write(_coverPage(session, model));
+    bodyXml.write(_coverPage(session, model, coverLabel));
     bodyXml.write(_pageBreak());
     bodyXml.write(_summarySection(session));
     bodyXml.write(_pageBreak());
@@ -375,17 +379,21 @@ class DocxBuilder {
         '</w:tr>';
   }
 
-  static String _coverPage(InspectionSession s, String model) {
+  static String _coverPage(
+    InspectionSession s,
+    String model,
+    EquipCoverLabel coverLabel,
+  ) {
     final buf = StringBuffer();
     buf.write('<w:p><w:pPr><w:spacing w:before="400"/></w:pPr></w:p>');
     buf.write(
-      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="80"/></w:pPr>${_run("KORONA\u2122 RTP-12LR", bold: true, size: 52, color: "000000")}</w:p>',
+      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="80"/></w:pPr>${_run(coverLabel.fullTitle, bold: true, size: 52, color: "000000")}</w:p>',
     );
     buf.write(
       '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="160"/></w:pPr>${_run("INSPECTION CHECK SHEET", bold: true, size: 48, color: "000000", underline: true)}</w:p>',
     );
     buf.write(
-      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="600"/></w:pPr>${_run("(ISSG 공정용)", size: 28, color: "000000")}</w:p>',
+      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="600"/></w:pPr>${_run("(${coverLabel.process} 공정용)", size: 28, color: "000000")}</w:p>',
     );
     // 요청(신규): 표지 정보표가 PDF(coverRow, margin: horizontal 40 좌우
     // 대칭)와 달리 Word에서는 좌측에만 tblInd(800dxa)를 주고 폭은 그대로
@@ -698,9 +706,10 @@ class DocxBuilder {
       '${_run("_${s.equipSerial}_", bold: true, size: 22, color: "1F497D")}'
       '</w:p>',
     );
+    final coverLabel = resolveEquipCoverLabel(s.groupName);
     buf.write(
       '<w:p><w:pPr><w:ind w:left="400"/><w:spacing w:after="0"/></w:pPr>'
-      '${_run("(KORONA RTP-12LR) system has passed all tests specified in this document.", bold: true, size: 22)}'
+      '${_run("(KORONA ${coverLabel.model}) system has passed all tests specified in this document.", bold: true, size: 22)}'
       '</w:p>',
     );
     buf.write(

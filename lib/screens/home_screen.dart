@@ -9,6 +9,7 @@ import '../models/inspection_item_template.dart';
 import '../models/inspection_result.dart';
 import '../services/data_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/equip_cover_label.dart';
 import '../utils/item_category.dart';
 import 'checklist_screen.dart';
 import 'complete_screen.dart';
@@ -1123,6 +1124,12 @@ class _CoverPreview extends StatelessWidget {
   static const _originBlue = Color(0xFF1F497D);
   static const _originBorder = Color(0xFF000000);
 
+  // [요청 반영] 표지 제목/공정 라벨은 실제 PDF/Word와 동일하게
+  // equipModel(=선택된 설비군 이름)에 따라 동적으로 결정한다
+  // (equip_cover_label.dart, document_export_service.dart/docx_builder.dart와
+  // 로직 공유).
+  EquipCoverLabel get _coverLabel => resolveEquipCoverLabel(equipModel);
+
   // 디자인 기준 캔버스 크기(A4 210:297 비율). 내부 요소(폰트 크기, 패딩
   // 등)는 전부 이 고정 캔버스 기준으로 그려지며, build()에서 FittedBox로
   // 실제 카드 크기만큼 확대/축소해 표시한다. 이렇게 하면 카드가 커질수록
@@ -1327,7 +1334,7 @@ class _CoverPreview extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'KORONA™ RTP-12LR',
+          _coverLabel.fullTitle,
           style: TextStyle(
             fontSize: _px(26),
             fontWeight: FontWeight.w800,
@@ -1353,7 +1360,7 @@ class _CoverPreview extends StatelessWidget {
         ),
         SizedBox(height: _px(8)),
         Text(
-          '(ISSG 공정용)',
+          '(${_coverLabel.process} 공정용)',
           style: TextStyle(fontSize: _px(14), color: Colors.black),
         ),
       ],

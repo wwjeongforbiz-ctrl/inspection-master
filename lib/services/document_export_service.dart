@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/inspection_result.dart';
 import '../models/inspection_item_template.dart';
+import '../utils/equip_cover_label.dart';
 import '../utils/item_category.dart';
 import '../utils/spec_red_text.dart';
 import 'docx_builder.dart';
@@ -135,6 +136,10 @@ class DocumentExportService {
     final model = (equipModel != null && equipModel.isNotEmpty)
         ? equipModel
         : session.groupName;
+    // [요청 반영] 표지 제목(KORONA™ RTP-12LR/LPRR)과 공정 라벨(RTS/ISSG)은
+    // 설비군(session.groupName)에 따라 달라져야 하므로 하드코딩 대신 동적으로
+    // 결정한다(equip_cover_label.dart).
+    final coverLabel = resolveEquipCoverLabel(session.groupName);
     final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
     final reportDate = session.completedAt ?? session.startedAt;
 
@@ -438,7 +443,7 @@ class DocumentExportService {
               child: pw.Column(
                 children: [
                   pw.Text(
-                    'KORONA™ RTP-12LR',
+                    coverLabel.fullTitle,
                     style: pw.TextStyle(
                       font: fontBold,
                       fontSize: 26,
@@ -464,7 +469,7 @@ class DocumentExportService {
                   ),
                   pw.SizedBox(height: 8),
                   pw.Text(
-                    '(ISSG 공정용)',
+                    '(${coverLabel.process} 공정용)',
                     style: pw.TextStyle(font: fontData, fontSize: 14),
                   ),
                 ],
@@ -508,7 +513,7 @@ class DocumentExportService {
               ),
             ),
             pw.SizedBox(height: 24),
-            originFooterBlock(footerModel: 'KORONA™ RTP-12LPRR'),
+            originFooterBlock(footerModel: coverLabel.fullTitle),
           ],
         ),
       ),
@@ -1830,8 +1835,7 @@ class DocumentExportService {
           header: (context) => pw.Column(
             children: [originHeaderBlock(context), pw.SizedBox(height: 8)],
           ),
-          footer: (context) =>
-              originFooterBlock(footerModel: 'KORONA™ RTP-12LPRR'),
+          footer: (context) => originFooterBlock(footerModel: coverLabel.fullTitle),
           build: (context) => [
             pw.Text(
               'NG 이력 요약 (사내 관리용)',
@@ -1951,9 +1955,9 @@ class DocumentExportService {
                         color: originBlue,
                       ),
                     ),
-                    const pw.TextSpan(
+                    pw.TextSpan(
                       text:
-                          '\n(KORONA RTP-12LR) system has passed all tests specified in this document.'
+                          '\n(KORONA ${coverLabel.model}) system has passed all tests specified in this document.'
                           '\nFor installation and set-up details, refer to the remarks on this document.',
                     ),
                   ],
@@ -1986,7 +1990,7 @@ class DocumentExportService {
               ),
             ),
             pw.Spacer(),
-            originFooterBlock(footerModel: 'KORONA™ RTP-12LPRR'),
+            originFooterBlock(footerModel: coverLabel.fullTitle),
           ],
         ),
       ),
