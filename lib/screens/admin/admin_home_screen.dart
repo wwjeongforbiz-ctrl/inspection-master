@@ -9,7 +9,6 @@ import '../../widgets/responsive_layout.dart';
 import '../checklist_screen.dart';
 import '../defect_rate_screen.dart';
 import 'group_list_screen.dart';
-import 'equip_unit_manage_screen.dart';
 import 'customer_manage_screen.dart';
 import 'site_manage_screen.dart';
 import 'tablet_preview_screen.dart';
@@ -111,24 +110,6 @@ class AdminHomeScreen extends StatelessWidget {
                   ),
                   trailing: Text(
                     '${data.sites.length}개',
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                _menuCard(
-                  context,
-                  icon: Icons.precision_manufacturing,
-                  title: '설비 호기 조회',
-                  subtitle: '홈 화면에서 작업자가 입력한 설비 호기(Serial No.) 목록 조회',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const EquipUnitManageScreen(),
-                    ),
-                  ),
-                  trailing: Text(
-                    '${data.units.length}대',
                     style: const TextStyle(
                       color: AppColors.primary,
                       fontWeight: FontWeight.w700,

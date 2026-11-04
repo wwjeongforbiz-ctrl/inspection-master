@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../screens/admin/admin_home_screen.dart';
 import '../screens/admin/customer_manage_screen.dart';
-import '../screens/admin/equip_unit_manage_screen.dart';
 import '../screens/admin/group_list_screen.dart';
 import '../screens/admin/site_manage_screen.dart';
 import '../screens/defect_rate_screen.dart';
@@ -24,7 +23,6 @@ enum AppSection {
   templates,
   sites,
   customers,
-  units,
   admin,
   defectRate,
 }
@@ -124,12 +122,6 @@ class AppSidebar extends StatelessWidget {
             '고객사 관리',
             section: AppSection.customers,
           ),
-          _navItem(
-            context,
-            Icons.precision_manufacturing,
-            '설비 호기 관리',
-            section: AppSection.units,
-          ),
           const Spacer(),
           const Divider(color: AppColors.darkBorder, height: 1),
           _navItem(
@@ -215,7 +207,6 @@ void navigateToSection(BuildContext context, AppSection section) {
     AppSection.templates => const GroupListScreen(),
     AppSection.sites => const SiteManageScreen(),
     AppSection.customers => const CustomerManageScreen(),
-    AppSection.units => const EquipUnitManageScreen(),
     AppSection.admin => const AdminHomeScreen(),
     AppSection.defectRate => const DefectRateScreen(),
   };

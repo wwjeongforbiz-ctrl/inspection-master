@@ -384,7 +384,7 @@ class _SiteManageScreenState extends State<SiteManageScreen> {
           title: const Text('삭제할 수 없습니다'),
           content: Text(
             '"${s.name}" 사이트에 등록된 설비 호기 $unitCount대가 있습니다.\n'
-            '먼저 설비 호기 관리에서 해당 설비 호기를 삭제하거나 다른 사이트로 이동한 뒤 다시 시도하세요.',
+            '해당 설비 호기로 진행된 검사 이력이 있어 데이터 보존을 위해 사이트를 삭제할 수 없습니다.',
           ),
           actions: [
             TextButton(
