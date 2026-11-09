@@ -2773,6 +2773,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       tolLower: List<double?>.from(RtoProfileData.lowerLimit),
       titleSuffix1: 'Pyro1~5번',
       titleSuffix2: 'Measured',
+      // 기본 허용오차 폭은 원본 엑셀 고정값 기준 Reference ± 3.0으로 동일하므로
+      // 첫 포인트 값으로 역산해 기본값을 채워둔다(검수자가 다르게 쓰고 싶으면
+      // 아래 입력란에서 직접 수정 가능).
+      toleranceMargin:
+          RtoProfileData.upperLimit[0] - RtoProfileData.reference[0],
     );
 
     ChartInputData chart;
@@ -2804,6 +2809,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
     final pasteCtrl = TextEditingController();
     String? errorMsg;
+
+    // 요청(레퍼런스/허용오차 직접 입력): Reference(기준) 곡선도 PM1/2/3처럼
+    // 엑셀에서 붙여넣어 직접 수정할 수 있게 하고, 상한/하한선은 "레퍼런스 ±
+    // 허용오차" 숫자 하나로 계산해서 매번 자동 반영한다(기본값은 원본
+    // 엑셀 고정값 그대로이므로 수정하지 않으면 기존과 동일하게 동작).
+    final refPasteCtrl = TextEditingController();
+    String? refErrorMsg;
+    List<String> refValues = (chart.series['Reference'] ?? [])
+        .map((v) => v?.toString() ?? '')
+        .toList();
+    final toleranceCtrl = TextEditingController(
+      text: (chart.toleranceMargin ?? 3.0).toString(),
+    );
 
     List<String> pm1 = (chart.series['PM1'] ?? [])
         .map((v) => v?.toString() ?? '')
@@ -2882,6 +2900,48 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               pm2 = newPm2;
               pm3 = newPm3;
               errorMsg = null;
+            });
+          }
+
+          void applyRefPaste(String text) {
+            // Reference는 1개 열(숫자 하나씩 줄바꿈)만 붙여넣으면 된다. 엑셀에서
+            // 여러 열을 함께 복사한 경우에도 각 줄의 첫 번째 숫자만 사용한다.
+            final lines = text
+                .split(RegExp(r'\r?\n'))
+                .map((l) => l.trim())
+                .where((l) => l.isNotEmpty)
+                .toList();
+            if (lines.isEmpty) {
+              setDlgState(() => refErrorMsg = '붙여넣은 데이터가 비어있습니다.');
+              return;
+            }
+            var rows = lines
+                .map(
+                  (l) => l
+                      .split(RegExp(r'\t|,|\s{2,}'))
+                      .map((e) => e.trim())
+                      .toList(),
+                )
+                .toList();
+            final n = RtoProfileData.pointCount;
+            bool isNumericRow(List<String> r) =>
+                r.isNotEmpty && r.every((v) => double.tryParse(v) != null);
+            if (rows.length == n + 1 && !isNumericRow(rows.first)) {
+              rows = rows.sublist(1);
+            }
+            if (rows.length == n + 1 && !isNumericRow(rows.last)) {
+              rows = rows.sublist(0, rows.length - 1);
+            }
+            if (rows.length != n) {
+              setDlgState(() {
+                refErrorMsg =
+                    '입력한 행 수(${rows.length})가 X축 포인트 수($n)와 다릅니다.';
+              });
+              return;
+            }
+            setDlgState(() {
+              refValues = rows.map((r) => r[0]).toList();
+              refErrorMsg = null;
             });
           }
 
@@ -2971,9 +3031,98 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       ),
                     ),
                     const Divider(height: 24),
+                    // 요청: 레퍼런스(기준) 데이터와 상한/하한(허용오차) 값도
+                    // 화면에서 직접 입력/수정할 수 있어야 한다. 기본값은 원본
+                    // 엑셀 고정 데이터로 이미 채워져 있으므로, 수정하지 않으면
+                    // 기존과 동일하게 동작한다.
+                    const Text(
+                      '레퍼런스(기준) 데이터 & 허용오차',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
                     Text(
-                      'X축(${RtoProfileData.pointCount}개 포인트, -147~147mm)·Reference·상한/하한은 '
-                      '고정값으로 이미 반영되어 있습니다. 엑셀에서 PM1/PM2/PM3 3개 열'
+                      '기본적으로 원본 엑셀 Reference 고정값이 반영되어 있습니다. 다른 '
+                      '레퍼런스 데이터를 쓰려면 엑셀에서 1개 열(${RtoProfileData.pointCount}행)을 '
+                      '복사해 아래 칸에 붙여넣으세요.',
+                      style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: refPasteCtrl,
+                      maxLines: 3,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontFamily: 'monospace',
+                      ),
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                        hintText: '여기에 엑셀 Reference 1열 데이터를 붙여넣으세요 (선택)',
+                      ),
+                      onChanged: applyRefPaste,
+                    ),
+                    if (refErrorMsg != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        refErrorMsg!,
+                        style: const TextStyle(fontSize: 12, color: Colors.red),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Text(
+                          '상한/하한 = 레퍼런스 ±',
+                          style: TextStyle(fontSize: 12.5),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 90,
+                          child: TextField(
+                            controller: toleranceCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                              signed: false,
+                            ),
+                            style: const TextStyle(fontSize: 12.5),
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                            ),
+                            onChanged: (_) => setDlgState(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          chart.yLabel.contains('(')
+                              ? chart.yLabel.substring(
+                                  chart.yLabel.indexOf('(') + 1,
+                                  chart.yLabel.indexOf(')'),
+                                )
+                              : '',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '예: 3.0 입력 시 상한선 = 레퍼런스 + 3.0, 하한선 = 레퍼런스 − 3.0',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                    const Divider(height: 24),
+                    Text(
+                      'X축(${RtoProfileData.pointCount}개 포인트, -147~147mm)은 고정값으로 '
+                      '이미 반영되어 있습니다. 엑셀에서 PM1/PM2/PM3 3개 열'
                       '(${RtoProfileData.pointCount}행)을 그대로 복사(Ctrl+C)한 뒤, 아래 칸에 붙여넣으세요(Ctrl+V).',
                       style: const TextStyle(fontSize: 12, color: Colors.grey),
                     ),

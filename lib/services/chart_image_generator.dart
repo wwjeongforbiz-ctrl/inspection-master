@@ -26,6 +26,11 @@ class ChartInputData {
   // 입력해야 한다. 재수정 시에도 그대로 불러올 수 있도록 별도 필드로 저장한다.
   String titleSuffix1; // 예: "Pyro1~5번"
   String titleSuffix2; // 예: "Measured"
+  // 요청(레퍼런스/허용오차 직접 입력): 상한/하한선은 보통 "레퍼런스 ± 고정폭"
+  // 형태로 결정되므로, 그 폭(허용오차)을 숫자 하나로 입력받아 저장해둔다.
+  // 재수정 시 입력창에 그대로 복원하기 위한 용도이며, 실제 상한/하한 값은
+  // 여전히 tolUpper/tolLower에 저장된다(그래프 생성 로직은 변경 없음).
+  double? toleranceMargin; // 예: 3.0 (Reference ± 3.0)
 
   ChartInputData({
     required this.title,
@@ -37,6 +42,7 @@ class ChartInputData {
     this.tolLower,
     this.titleSuffix1 = '',
     this.titleSuffix2 = '',
+    this.toleranceMargin,
   });
 
   Map<String, dynamic> toJson() => {
@@ -49,6 +55,7 @@ class ChartInputData {
     'tolLower': tolLower,
     'titleSuffix1': titleSuffix1,
     'titleSuffix2': titleSuffix2,
+    'toleranceMargin': toleranceMargin,
   };
 
   factory ChartInputData.fromJson(Map<dynamic, dynamic> j) => ChartInputData(
@@ -70,6 +77,7 @@ class ChartInputData {
         .toList(),
     titleSuffix1: j['titleSuffix1'] as String? ?? '',
     titleSuffix2: j['titleSuffix2'] as String? ?? '',
+    toleranceMargin: (j['toleranceMargin'] as num?)?.toDouble(),
   );
 
   ChartInputData clone() => ChartInputData(
@@ -82,6 +90,7 @@ class ChartInputData {
     tolLower: tolLower == null ? null : List<double?>.from(tolLower!),
     titleSuffix1: titleSuffix1,
     titleSuffix2: titleSuffix2,
+    toleranceMargin: toleranceMargin,
   );
 }
 
