@@ -128,3 +128,12 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+  # PDF/문서 표지 미리보기에서 실제 Word/PDF 산출물과 동일한 글자체로 보이도록
+  # (이미 PDF 생성에 쓰이던 폰트 파일을 Flutter 위젯 폰트로도 등록)
+  fonts:
+    - family: NotoSansKR
+      fonts:
+        - asset: assets/fonts/NotoSansKR-Regular.ttf
+        - asset: assets/fonts/NotoSansKR-Bold.ttf
+          weight: 700

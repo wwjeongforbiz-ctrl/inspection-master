@@ -1154,42 +1154,51 @@ class _CoverPreview extends StatelessWidget {
         child: SizedBox(
           width: _canvasWidth,
           height: _canvasHeight,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: Colors.grey.shade300),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.12),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            padding: EdgeInsets.fromLTRB(
-              _px(28),
-              _px(20),
-              _px(28),
-              _px(24),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _headerTable(),
-                SizedBox(height: _px(40)),
-                _titleBlock(),
-                SizedBox(height: _px(60)),
-                _infoTable(),
-                const Spacer(),
-                Center(
-                  child: Text(
-                    'AP SYSTEMS Corporation',
-                    style: TextStyle(fontSize: _px(14), color: Colors.black),
+          // [요청 반영] 미리보기 글자체를 실제 Word/PDF 산출물과 동일하게
+          // 맞추기 위해, 실제 문서 생성에 쓰이는 NotoSansKR(docx는 맑은 고딕을
+          // 쓰지만 웹폰트로 번들되어 있지 않아, PDF 생성에 이미 쓰이는
+          // NotoSansKR을 재사용)을 이 미리보기 전체의 기본 폰트로 지정한다.
+          // 아래 모든 Text는 자신의 style에서 fontFamily를 지정하지 않으므로
+          // 이 DefaultTextStyle의 폰트를 그대로 물려받는다.
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(fontFamily: 'NotoSansKR'),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: Colors.grey.shade300),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
                   ),
-                ),
-                SizedBox(height: _px(24)),
-                _footerBar(),
-              ],
+                ],
+              ),
+              padding: EdgeInsets.fromLTRB(
+                _px(28),
+                _px(20),
+                _px(28),
+                _px(24),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _headerTable(),
+                  SizedBox(height: _px(40)),
+                  _titleBlock(),
+                  SizedBox(height: _px(60)),
+                  _infoTable(),
+                  const Spacer(),
+                  Center(
+                    child: Text(
+                      'AP SYSTEMS Corporation',
+                      style: TextStyle(fontSize: _px(14), color: Colors.black),
+                    ),
+                  ),
+                  SizedBox(height: _px(24)),
+                  _footerBar(),
+                ],
+              ),
             ),
           ),
         ),
@@ -1331,10 +1340,16 @@ class _CoverPreview extends StatelessWidget {
   }
 
   Widget _titleBlock() {
+    // [요청 반영] 왼쪽에서 설비군이 선택되지 않은 상태(equipModel이 빈 값)라면
+    // "RTP-12LR" 같은 기본값을 임의로 보여주지 않고, 제목/공정명 칸을 비워둔다.
+    // resolveEquipCoverLabel() 자체는 PDF/Word 내보내기(document_export_service.dart,
+    // docx_builder.dart)에서도 공유해서 쓰므로 함수 자체는 건드리지 않고, 이
+    // 미리보기 화면에서만 선택 여부를 따로 확인한다.
+    final hasSelection = equipModel.isNotEmpty;
     return Column(
       children: [
         Text(
-          _coverLabel.fullTitle,
+          hasSelection ? _coverLabel.fullTitle : '',
           style: TextStyle(
             fontSize: _px(26),
             fontWeight: FontWeight.w800,
@@ -1360,7 +1375,7 @@ class _CoverPreview extends StatelessWidget {
         ),
         SizedBox(height: _px(8)),
         Text(
-          '(${_coverLabel.process} 공정용)',
+          hasSelection ? '(${_coverLabel.process} 공정용)' : '',
           style: TextStyle(fontSize: _px(14), color: Colors.black),
         ),
       ],
