@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../utils/item_category.dart';
 import '../widgets/reference_image_thumb.dart';
 import '../widgets/result_charts.dart';
+import '../widgets/rto_profile_chart.dart';
 import 'checklist_screen.dart';
 import 'home_screen.dart';
 import 'item_detail_screen.dart';
@@ -595,11 +596,13 @@ class _CompleteScreenState extends State<CompleteScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            // [개선] RTO Profile 등 앱이 직접 그린 차트 이미지(2:1 비율 고정
-            // 생성)는 referenceImageChart로 표시해 카드 폭을 항상 꽉 채운다
-            // (기존 referenceImageFull은 높이 제한 때문에 가로로 긴 그래프가
-            // 세로에 맞춰 축소되어 카드 폭의 절반 정도만 채우는 문제가 있었다).
-            referenceImageChart(row.referenceImageUrls.first),
+            // 요청("RTO Profile 도 Clamp Ring 측정 그래프 같은 디자인으로
+            // 그려줘"): chartDataJson이 있으면(값 입력 완료) 측정 항목과
+            // 동일한 네이티브 CustomPainter 차트(RtoProfileChart)로 그린다.
+            // 구버전 데이터 등 파싱 실패 시에만 기존 PNG(referenceImageChart)
+            // 로 폴백한다.
+            tryBuildRtoProfileChart(row.chartDataJson, height: 240) ??
+                referenceImageChart(row.referenceImageUrls.first),
           ],
         ),
       ),

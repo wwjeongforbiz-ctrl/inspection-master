@@ -14,6 +14,7 @@ import '../widgets/photo_slot_widget.dart';
 import '../widgets/measurement_diagram.dart';
 import '../widgets/handwriting_pad.dart';
 import '../widgets/reference_image_thumb.dart';
+import '../widgets/rto_profile_chart.dart';
 import '../services/digital_ink_service.dart';
 import '../services/chart_image_generator.dart';
 import '../data/rto_profile_data.dart';
@@ -2538,12 +2539,34 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     // 최소화한다. 사진이 1장뿐인 행은 기존처럼 단독 표시하되 기본 크기를
     // 조금 더 줄인다.
     final multiImage = row.referenceImageUrls.length > 1 && !row.fullWidthImage;
+    // 요청("RTO Profile 도 Clamp Ring 측정 그래프 같은 디자인으로 그려줘"):
+    // 그래프 값을 이미 입력한(chartDataJson 보유) graphInput 행은 더 이상
+    // ChartImageGenerator가 그린 PNG 이미지를 보여주지 않고, 측정 항목
+    // (Heater Block/Clamp Ring)과 동일한 네이티브 CustomPainter 차트
+    // (RtoProfileChart)로 다시 그려서 톤을 통일한다. 아직 값을 입력하지
+    // 않은 경우에는 기존처럼 원본 참고 사진(엑셀 그래프 스캔본)을 그대로
+    // 보여줘 입력 기준을 확인할 수 있게 한다.
+    final nativeChart = row.graphInput
+        ? tryBuildRtoProfileChart(row.chartDataJson)
+        : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (row.referenceImageUrls.isNotEmpty) ...[
+          if (nativeChart != null) ...[
+            Text(
+              '[${row.label}] 측정 결과',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: nativeChart,
+              ),
+            ),
+          ] else if (row.referenceImageUrls.isNotEmpty) ...[
             Text(
               '[${row.label}] 참고 사진 (원본 문서, 눌러서 확대)',
               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
