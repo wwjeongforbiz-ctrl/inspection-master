@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../screens/admin/admin_home_screen.dart';
-import '../screens/admin/customer_manage_screen.dart';
 import '../screens/admin/group_list_screen.dart';
-import '../screens/admin/site_manage_screen.dart';
+import '../screens/admin/org_manage_screen.dart';
 import '../screens/defect_rate_screen.dart';
 import '../screens/history_screen.dart';
 import '../theme/app_theme.dart';
@@ -21,8 +20,7 @@ enum AppSection {
   home,
   history,
   templates,
-  sites,
-  customers,
+  org,
   admin,
   defectRate,
 }
@@ -112,15 +110,9 @@ class AppSidebar extends StatelessWidget {
           ),
           _navItem(
             context,
-            Icons.factory,
-            '사이트 관리',
-            section: AppSection.sites,
-          ),
-          _navItem(
-            context,
-            Icons.apartment,
-            '고객사 관리',
-            section: AppSection.customers,
+            Icons.account_tree,
+            '고객사·사이트·설비군 관리',
+            section: AppSection.org,
           ),
           const Spacer(),
           const Divider(color: AppColors.darkBorder, height: 1),
@@ -205,8 +197,7 @@ void navigateToSection(BuildContext context, AppSection section) {
     AppSection.home => throw StateError('unreachable'),
     AppSection.history => const HistoryScreen(),
     AppSection.templates => const GroupListScreen(),
-    AppSection.sites => const SiteManageScreen(),
-    AppSection.customers => const CustomerManageScreen(),
+    AppSection.org => const OrgManageScreen(),
     AppSection.admin => const AdminHomeScreen(),
     AppSection.defectRate => const DefectRateScreen(),
   };

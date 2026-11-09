@@ -9,8 +9,7 @@ import '../../widgets/responsive_layout.dart';
 import '../checklist_screen.dart';
 import '../defect_rate_screen.dart';
 import 'group_list_screen.dart';
-import 'customer_manage_screen.dart';
-import 'site_manage_screen.dart';
+import 'org_manage_screen.dart';
 import 'tablet_preview_screen.dart';
 
 class AdminHomeScreen extends StatelessWidget {
@@ -102,29 +101,11 @@ class AdminHomeScreen extends StatelessWidget {
                 ),
                 _menuCard(
                   context,
-                  icon: Icons.factory,
-                  title: '사이트(라인) 관리',
-                  subtitle: '고객사 하위 사이트(라인) 등록/관리 (설비 호기 조직화용)',
+                  icon: Icons.account_tree,
+                  title: '고객사·사이트·설비군 관리',
+                  subtitle: '고객사/사이트(라인)/설비군 조직 구조 등록/관리',
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SiteManageScreen()),
-                  ),
-                  trailing: Text(
-                    '${data.sites.length}개',
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                _menuCard(
-                  context,
-                  icon: Icons.apartment,
-                  title: '고객사 관리',
-                  subtitle: '고객사 목록 등록/관리',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const CustomerManageScreen(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const OrgManageScreen()),
                   ),
                   trailing: Text(
                     '${data.customers.length}개',
