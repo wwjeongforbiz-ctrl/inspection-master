@@ -3,6 +3,7 @@ import 'dart:math';
 
 import '../models/inspection_result.dart';
 import '../services/chart_image_generator.dart';
+import '../utils/rto_chart_title.dart';
 import 'rto_profile_data.dart';
 
 /// 데모/보고용 완결 세션 자동 채움 로직.
@@ -72,11 +73,14 @@ class DemoSeed {
     // 데모 세션에도 "그래프 값 입력→이미지 생성" 기능이 그대로 반영되도록 한다.
     for (final item in session.items) {
       if (item.templateId != 'rtp_4_3_rto_profile') continue;
-      await _fillRtoProfileGraph(item);
+      await _fillRtoProfileGraph(session, item);
     }
   }
 
-  static Future<void> _fillRtoProfileGraph(InspectionItemResult item) async {
+  static Future<void> _fillRtoProfileGraph(
+    InspectionSession session,
+    InspectionItemResult item,
+  ) async {
     for (final row in item.tableRows) {
       if (!row.graphInput) continue;
       final n = RtoProfileData.pointCount;
@@ -89,8 +93,13 @@ class DemoSeed {
             RtoProfileData.reference[i] +
             (rngLocal.nextDouble() - 0.5) * scale,
       );
+      // 요청: 제목 맨 앞 3단어(고객사/공정명/호기명)는 세션 정보로부터 동적
+      // 생성한다(하드코딩 금지). 데모 데이터이므로 "Pyro1~5번"/"Measured"는
+      // 대표 예시값을 그대로 사용한다.
+      const suffix1 = 'Pyro1~5번';
+      const suffix2 = 'Measured';
       final chart = ChartInputData(
-        title: 'CXMT ISSG #1호기 PM 간 RTO Matching_Pyro1~5번 Measured설정',
+        title: buildRtoProfileTitle(session, suffix1, suffix2),
         xValues: RtoProfileData.xValues,
         series: {
           'Reference': List<double?>.from(RtoProfileData.reference),
@@ -100,6 +109,8 @@ class DemoSeed {
         },
         tolUpper: List<double?>.from(RtoProfileData.upperLimit),
         tolLower: List<double?>.from(RtoProfileData.lowerLimit),
+        titleSuffix1: suffix1,
+        titleSuffix2: suffix2,
       );
       final dataUrl = await ChartImageGenerator.generateDataUrl(chart);
       row.referenceImageUrls = [dataUrl];

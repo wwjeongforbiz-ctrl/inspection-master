@@ -18,6 +18,7 @@ import '../services/digital_ink_service.dart';
 import '../services/chart_image_generator.dart';
 import '../data/rto_profile_data.dart';
 import '../utils/spec_red_text.dart';
+import '../utils/rto_chart_title.dart';
 
 class ItemDetailScreen extends StatefulWidget {
   final String sessionId;
@@ -2754,8 +2755,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 스타일의 그래프 이미지를 앱이 직접 그려서 row.referenceImageUrls에 저장한다
   // (사진을 그대로 첨부하는 대신, 값으로부터 재생성된 이미지).
   Future<void> _openGraphInputDialog(TableRowResult row) async {
+    // 요청: 제목 맨 앞 3단어(고객사/공정명/호기명)는 검수자가 이 검수를
+    // 시작할 때 선택한 값(session)으로부터 항상 자동으로 반영되어야 하므로
+    // 하드코딩하지 않는다. "Pyro1~5번"/"Measured" 같은 나머지 부분만 기본값
+    // (최초 1회)으로 채워두고, 검수자가 아래 다이얼로그에서 직접 수정할 수
+    // 있게 한다.
     ChartInputData newChart() => ChartInputData(
-      title: 'CXMT ISSG #1호기 PM 간 RTO Matching_Pyro1~5번 Measured설정',
+      title: '',
       xValues: RtoProfileData.xValues,
       series: {
         'Reference': List<double?>.from(RtoProfileData.reference),
@@ -2765,6 +2771,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       },
       tolUpper: List<double?>.from(RtoProfileData.upperLimit),
       tolLower: List<double?>.from(RtoProfileData.lowerLimit),
+      titleSuffix1: 'Pyro1~5번',
+      titleSuffix2: 'Measured',
     );
 
     ChartInputData chart;
@@ -2783,6 +2791,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     } else {
       chart = newChart();
     }
+
+    // 설비호기(location, 예: "1호기")는 unitById에서, 없으면 세션의
+    // equipSerial(일련번호)로 대체한다.
+    final unitLocation = data.unitById(session.equipUnitId)?.location;
+    final titlePrefix = rtoProfileTitlePrefix(
+      session,
+      unitLocation: unitLocation,
+    );
+    final suffix1Ctrl = TextEditingController(text: chart.titleSuffix1);
+    final suffix2Ctrl = TextEditingController(text: chart.titleSuffix2);
 
     final pasteCtrl = TextEditingController();
     String? errorMsg;
@@ -2876,6 +2894,83 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // 요청: 제목 맨 앞 3단어(고객사/공정명/호기명)는 이 검수를
+                    // 시작할 때 선택한 값 그대로 자동 반영되므로 수정 불가(읽기
+                    // 전용 표시). "Pyro1~5번"/"Measured"에 해당하는 나머지
+                    // 부분만 검수자가 이 화면에서 자유롭게 입력한다.
+                    const Text(
+                      '그래프 제목',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        titlePrefix,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2, bottom: 4),
+                      child: Text(
+                        '↑ 고객사·공정명·호기명은 이 검수에서 선택한 정보로 자동 반영됩니다 (수정 불가)',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: Colors.grey.shade500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: suffix1Ctrl,
+                            style: const TextStyle(fontSize: 12.5),
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                              labelText: '예: Pyro1~5번',
+                            ),
+                            onChanged: (_) => setDlgState(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: suffix2Ctrl,
+                            style: const TextStyle(fontSize: 12.5),
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                              labelText: '예: Measured',
+                            ),
+                            onChanged: (_) => setDlgState(() {}),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '최종 제목: $titlePrefix${suffix1Ctrl.text} ${suffix2Ctrl.text}설정',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontStyle: FontStyle.italic,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const Divider(height: 24),
                     Text(
                       'X축(${RtoProfileData.pointCount}개 포인트, -147~147mm)·Reference·상한/하한은 '
                       '고정값으로 이미 반영되어 있습니다. 엑셀에서 PM1/PM2/PM3 3개 열'
@@ -2951,6 +3046,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         chart.series['PM1'] = pm1.map(double.tryParse).toList();
                         chart.series['PM2'] = pm2.map(double.tryParse).toList();
                         chart.series['PM3'] = pm3.map(double.tryParse).toList();
+                        chart.titleSuffix1 = suffix1Ctrl.text.trim();
+                        chart.titleSuffix2 = suffix2Ctrl.text.trim();
+                        chart.title = buildRtoProfileTitle(
+                          session,
+                          chart.titleSuffix1,
+                          chart.titleSuffix2,
+                          unitLocation: unitLocation,
+                        );
                         final dataUrl =
                             await ChartImageGenerator.generateDataUrl(chart);
                         row.referenceImageUrls = [dataUrl];
@@ -2975,6 +3078,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       ),
     );
     pasteCtrl.dispose();
+    suffix1Ctrl.dispose();
+    suffix2Ctrl.dispose();
     if (mounted) setState(() {});
   }
 

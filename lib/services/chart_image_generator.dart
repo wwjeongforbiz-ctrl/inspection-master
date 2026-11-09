@@ -20,6 +20,12 @@ class ChartInputData {
   Map<String, List<double?>> series; // 계열명 -> 값 목록 (xValues와 동일 길이)
   List<double?>? tolUpper; // 상한 허용선 (xValues와 동일 길이, null이면 미표시)
   List<double?>? tolLower; // 하한 허용선
+  // 요청(제목 자유 입력): 제목 중 고객사/공정명/호기명(맨 앞 3단어)은 검수
+  // 세션 정보로부터 자동으로 만들어지지만(rto_chart_title.dart), 뒤에 붙는
+  // "Pyro1~5번"/"Measured" 같은 부분은 설비/현장마다 달라서 검수자가 직접
+  // 입력해야 한다. 재수정 시에도 그대로 불러올 수 있도록 별도 필드로 저장한다.
+  String titleSuffix1; // 예: "Pyro1~5번"
+  String titleSuffix2; // 예: "Measured"
 
   ChartInputData({
     required this.title,
@@ -29,6 +35,8 @@ class ChartInputData {
     required this.series,
     this.tolUpper,
     this.tolLower,
+    this.titleSuffix1 = '',
+    this.titleSuffix2 = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -39,6 +47,8 @@ class ChartInputData {
     'series': series.map((k, v) => MapEntry(k, v)),
     'tolUpper': tolUpper,
     'tolLower': tolLower,
+    'titleSuffix1': titleSuffix1,
+    'titleSuffix2': titleSuffix2,
   };
 
   factory ChartInputData.fromJson(Map<dynamic, dynamic> j) => ChartInputData(
@@ -58,6 +68,8 @@ class ChartInputData {
     tolLower: (j['tolLower'] as List?)
         ?.map((e) => (e as num?)?.toDouble())
         .toList(),
+    titleSuffix1: j['titleSuffix1'] as String? ?? '',
+    titleSuffix2: j['titleSuffix2'] as String? ?? '',
   );
 
   ChartInputData clone() => ChartInputData(
@@ -68,6 +80,8 @@ class ChartInputData {
     series: series.map((k, v) => MapEntry(k, List<double?>.from(v))),
     tolUpper: tolUpper == null ? null : List<double?>.from(tolUpper!),
     tolLower: tolLower == null ? null : List<double?>.from(tolLower!),
+    titleSuffix1: titleSuffix1,
+    titleSuffix2: titleSuffix2,
   );
 }
 
