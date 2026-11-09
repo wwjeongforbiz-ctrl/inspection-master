@@ -3195,6 +3195,22 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         chart.series['PM1'] = pm1.map(double.tryParse).toList();
                         chart.series['PM2'] = pm2.map(double.tryParse).toList();
                         chart.series['PM3'] = pm3.map(double.tryParse).toList();
+                        if (refValues.any((e) => e.isNotEmpty)) {
+                          chart.series['Reference'] =
+                              refValues.map(double.tryParse).toList();
+                        }
+                        final margin = double.tryParse(
+                          toleranceCtrl.text.trim(),
+                        );
+                        chart.toleranceMargin = margin;
+                        if (margin != null) {
+                          chart.tolUpper = chart.series['Reference']!
+                              .map((r) => r == null ? null : r + margin)
+                              .toList();
+                          chart.tolLower = chart.series['Reference']!
+                              .map((r) => r == null ? null : r - margin)
+                              .toList();
+                        }
                         chart.titleSuffix1 = suffix1Ctrl.text.trim();
                         chart.titleSuffix2 = suffix2Ctrl.text.trim();
                         chart.title = buildRtoProfileTitle(
@@ -3227,6 +3243,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       ),
     );
     pasteCtrl.dispose();
+    refPasteCtrl.dispose();
+    toleranceCtrl.dispose();
     suffix1Ctrl.dispose();
     suffix2Ctrl.dispose();
     if (mounted) setState(() {});
