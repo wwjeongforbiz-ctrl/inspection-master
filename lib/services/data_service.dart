@@ -1426,9 +1426,14 @@ class DataService extends ChangeNotifier {
     await _sessionsBox.put(session.id, session.toJson());
   }
 
-  Future<void> updateSession(InspectionSession session) async {
+  /// [notify]가 false면 Hive 저장만 하고 리스너에 알리지 않는다. 완료 화면의
+  /// 서명란처럼 한 글자 입력할 때마다 화면 전체가 다시 그려지면 포커스가
+  /// 깜빡이고 레이아웃이 순간적으로 깨지는 문제(요청 반영: 검사 완료 화면
+  /// 서명란 입력 시 화면이 이상하게 보이는 버그 수정)가 있어, 그런 경우에는
+  /// notify: false로 호출해 저장만 조용히 수행한다.
+  Future<void> updateSession(InspectionSession session, {bool notify = true}) async {
     await _saveSession(session);
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   /// 다른 기기(휴대폰/태블릿)에서 내보낸 검사 결과 JSON을 가져와 로컬에 병합한다.

@@ -53,7 +53,11 @@ class _CompleteScreenState extends State<CompleteScreen> {
     session.engineerProcess = _engineerProcessCtrl.text;
     session.manufactureConfirmer = _manufactureConfirmerCtrl.text;
     session.fsConfirmer = _fsConfirmerCtrl.text;
-    data.updateSession(session);
+    // [버그 수정] notify: false로 저장만 하고 전체 화면 리빌드는 하지 않는다.
+    // 매 키 입력마다 context.watch<DataService>()가 걸린 이 화면 전체가
+    // 다시 그려지면서 텍스트필드 포커스가 끊기고 AppBar 아래 레이아웃이
+    // 순간적으로 깨져 보이는 문제(요청 반영)가 있었다.
+    data.updateSession(session, notify: false);
   }
 
   @override
@@ -183,41 +187,44 @@ class _CompleteScreenState extends State<CompleteScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      _signatureField(
-                        'Engineer(Manufacture)',
-                        _engineerManufactureCtrl,
-                        data,
-                        session,
-                      ),
-                      _signatureField(
-                        'Engineer(Electric)',
-                        _engineerElectricCtrl,
-                        data,
-                        session,
-                      ),
-                      _signatureField(
-                        'Engineer(S/W)',
-                        _engineerSwCtrl,
-                        data,
-                        session,
-                      ),
-                      _signatureField(
-                        'Engineer(Process)',
-                        _engineerProcessCtrl,
-                        data,
-                        session,
-                      ),
-                      _signatureField(
-                        '제조 Confirmer',
-                        _manufactureConfirmerCtrl,
-                        data,
-                        session,
-                      ),
-                      _signatureField(
-                        'FS Confirmer',
-                        _fsConfirmerCtrl,
-                        data,
-                        session,
+                      // [레이아웃 개선] 6개 서명란을 세로로 쭉 나열하던 것을
+                      // 넓은 화면에서는 2열 그리드로 배치해 스크롤 범위를
+                      // 줄이고 한눈에 보기 좋게 정리한다(좁은 화면은 자동으로
+                      // 1열로 접힘).
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final twoCol = constraints.maxWidth >= 420;
+                          final fieldWidth = twoCol
+                              ? (constraints.maxWidth - 12) / 2
+                              : constraints.maxWidth;
+                          final fields = [
+                            (
+                              'Engineer(Manufacture)',
+                              _engineerManufactureCtrl,
+                            ),
+                            ('Engineer(Electric)', _engineerElectricCtrl),
+                            ('Engineer(S/W)', _engineerSwCtrl),
+                            ('Engineer(Process)', _engineerProcessCtrl),
+                            ('제조 Confirmer', _manufactureConfirmerCtrl),
+                            ('FS Confirmer', _fsConfirmerCtrl),
+                          ];
+                          return Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            children: [
+                              for (final f in fields)
+                                SizedBox(
+                                  width: fieldWidth,
+                                  child: _signatureField(
+                                    f.$1,
+                                    f.$2,
+                                    data,
+                                    session,
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
