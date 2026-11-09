@@ -395,13 +395,22 @@ class _CompleteScreenState extends State<CompleteScreen> {
             children: [summaryColumn, const SizedBox(height: 10), donutCard],
           );
         }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(flex: 3, child: summaryColumn),
-            const SizedBox(width: 10),
-            Expanded(flex: 2, child: donutCard),
-          ],
+        // [버그 수정] 이 Row가 SingleChildScrollView 안에서 세로 높이 제약이
+        // 없는(무한) 상태로 배치되는데, crossAxisAlignment.stretch는 자식을
+        // Row의 세로 높이에 맞춰 늘리려고 시도해 "BoxConstraints forces an
+        // infinite height" 레이아웃 예외를 일으켰다. 그 결과 이 위젯 아래의
+        // 모든 내용(그래프, NG 요약, 서명란, 출력 버튼 등)이 전혀 렌더링되지
+        // 않는 심각한 문제로 이어졌다. IntrinsicHeight로 감싸 Row 스스로
+        // 유한한 높이를 가지도록 먼저 계산하게 하면 stretch가 정상 동작한다.
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 3, child: summaryColumn),
+              const SizedBox(width: 10),
+              Expanded(flex: 2, child: donutCard),
+            ],
+          ),
         );
       },
     );
