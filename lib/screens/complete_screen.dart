@@ -595,7 +595,11 @@ class _CompleteScreenState extends State<CompleteScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            referenceImageFull(row.referenceImageUrls.first, maxWidth: null),
+            // [개선] RTO Profile 등 앱이 직접 그린 차트 이미지(2:1 비율 고정
+            // 생성)는 referenceImageChart로 표시해 카드 폭을 항상 꽉 채운다
+            // (기존 referenceImageFull은 높이 제한 때문에 가로로 긴 그래프가
+            // 세로에 맞춰 축소되어 카드 폭의 절반 정도만 채우는 문제가 있었다).
+            referenceImageChart(row.referenceImageUrls.first),
           ],
         ),
       ),

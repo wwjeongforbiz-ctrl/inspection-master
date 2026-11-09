@@ -221,6 +221,78 @@ Widget referenceImageFull(
   );
 }
 
+/// RTO Profile 그래프처럼 [ChartImageGenerator]가 직접 그려낸 차트 이미지를
+/// 표시하는 전용 위젯. 일반 참고 사진([referenceImageFull])과 달리 세로
+/// 높이를 고정값(maxHeight)으로 제한하지 않고, 차트가 항상 2:1 비율(가로
+/// 1400 x 세로 700)로 생성된다는 점을 이용해 [AspectRatio]로 가로 폭에 맞춰
+/// 세로 높이를 자동 계산한다. 그 결과 화면/카드 폭이 얼마든 그래프가 좌우
+/// 여백 없이 항상 꽉 차게 표시된다(기존 maxHeight 340 제한 때문에 가로로
+/// 긴 그래프가 세로에 맞춰 축소되면서 카드 폭의 절반 정도만 채우던 문제 수정).
+Widget referenceImageChart(
+  String url, {
+  // [개선] ChartImageGenerator가 더 이상 2:1(1400x700) 고정 비율로 그리지
+  // 않고 3:2(1200x800) 비율로 그리므로 표시 위젯도 동일 비율로 맞춘다.
+  // 세로 공간이 늘어나 PM1/PM2/PM3 계열의 변화가 더 잘 구분되어 보인다.
+  double aspectRatio = 1.5,
+  bool fullScreenOnTap = true,
+}) {
+  Widget image = AspectRatio(
+    aspectRatio: aspectRatio,
+    child: Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      clipBehavior: Clip.hardEdge,
+      child: _buildImage(
+        url,
+        width: double.infinity,
+        height: double.infinity,
+        fit: BoxFit.contain,
+        errorBoxSize: 200,
+      ),
+    ),
+  );
+  if (!fullScreenOnTap) return image;
+  return Builder(
+    builder: (context) => GestureDetector(
+      onTap: () => showFullScreenReferenceImage(context, url),
+      child: Stack(
+        children: [
+          image,
+          Positioned(
+            right: 10,
+            bottom: 10,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 9,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.zoom_in, color: Colors.white, size: 16),
+                  SizedBox(width: 4),
+                  Text(
+                    '확대',
+                    style: TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _ReferenceImageFull extends StatelessWidget {
   final String url;
   final double maxHeight;

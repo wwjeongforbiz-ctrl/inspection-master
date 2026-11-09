@@ -97,8 +97,12 @@ class ChartImageGenerator {
 
   static Future<Uint8List> generatePng(
     ChartInputData data, {
-    double width = 1400,
-    double height = 700,
+    // [개선] 원본 참고 사진의 2:1 비율(1400x700)을 그대로 따를 필요가 없다.
+    // 이 차트는 사진이 아니라 앱이 직접 그리는 것이므로, 카드 폭에 맞춰
+    // 세로 공간을 더 확보해(3:2 비율) PM1/PM2/PM3 계열 간 변화 폭이
+    // 좁은 Y축 범위 안에서도 더 잘 구분되어 보이도록 한다.
+    double width = 1200,
+    double height = 800,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width, height));
@@ -359,8 +363,8 @@ class ChartImageGenerator {
 
   static Future<String> generateDataUrl(
     ChartInputData data, {
-    double width = 1400,
-    double height = 700,
+    double width = 1200,
+    double height = 800,
   }) async {
     final bytes = await generatePng(data, width: width, height: height);
     return 'data:image/png;base64,${base64Encode(bytes)}';

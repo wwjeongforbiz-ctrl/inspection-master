@@ -2576,15 +2576,20 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       // 하는 특수 항목)만 예외적으로 폭 제한 없이 크게 표시.
                       // item.referenceImageScale(기본 1.0)로 항목별 추가
                       // 축소 가능 (예: ELEC SETTING/JUMPER는 0.7).
-                      referenceImageFull(
-                        row.referenceImageUrls[i],
-                        maxHeight: row.fullWidthImage
-                            ? 480
-                            : 240 * item.referenceImageScale,
-                        maxWidth: row.fullWidthImage
-                            ? null
-                            : 420 * item.referenceImageScale,
-                      ),
+                      // graphInput 행(RTO Profile 등 앱이 직접 그린 차트,
+                      // 2:1 비율 고정)은 referenceImageChart로 표시해 높이
+                      // 제한 없이 가로 폭을 항상 꽉 채운다.
+                      row.graphInput
+                          ? referenceImageChart(row.referenceImageUrls[i])
+                          : referenceImageFull(
+                              row.referenceImageUrls[i],
+                              maxHeight: row.fullWidthImage
+                                  ? 480
+                                  : 240 * item.referenceImageScale,
+                              maxWidth: row.fullWidthImage
+                                  ? null
+                                  : 420 * item.referenceImageScale,
+                            ),
                     ],
                   ),
                 ),
