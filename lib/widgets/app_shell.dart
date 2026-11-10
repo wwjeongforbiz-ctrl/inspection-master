@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../screens/admin/admin_home_screen.dart';
 import '../screens/admin/group_list_screen.dart';
 import '../screens/admin/org_manage_screen.dart';
+import '../screens/admin/revision_history_screen.dart';
 import '../screens/defect_rate_screen.dart';
 import '../screens/history_screen.dart';
 import '../theme/app_theme.dart';
@@ -20,6 +21,7 @@ enum AppSection {
   home,
   history,
   templates,
+  revision,
   org,
   admin,
   defectRate,
@@ -110,6 +112,12 @@ class AppSidebar extends StatelessWidget {
           ),
           _navItem(
             context,
+            Icons.history_edu,
+            '개정 이력 (Revision)',
+            section: AppSection.revision,
+          ),
+          _navItem(
+            context,
             Icons.account_tree,
             '고객사·사이트·설비군 관리',
             section: AppSection.org,
@@ -197,6 +205,7 @@ void navigateToSection(BuildContext context, AppSection section) {
     AppSection.home => throw StateError('unreachable'),
     AppSection.history => const HistoryScreen(),
     AppSection.templates => const GroupListScreen(),
+    AppSection.revision => const RevisionHistoryScreen(),
     AppSection.org => const OrgManageScreen(),
     AppSection.admin => const AdminHomeScreen(),
     AppSection.defectRate => const DefectRateScreen(),

@@ -266,7 +266,12 @@ class DataService extends ChangeNotifier {
     // INSPECTION CHECK SHEET, SEC/P4D Site, Rev.E12/2026.06, 73페이지) 기준
     // 1.1~1.10 + 2.1~2.40 + PART III/IIII/IIIII/IIIIII 전체(67개 항목)로
     // 전면 교체했다. seedVersion을 올려 _templatesBox를 강제 재시딩한다.
-    const seedVersion = 36;
+    // v37: [요청 반영] "원래는 이렇게 양식마다 Revision 관리를 했었다"는
+    // 서버 문서(History 표: Rev No./개정 내용/개정 일자/담당자) 캡처에 따라
+    // InspectionTemplateSet에 revisionHistory 필드를 추가하고, LR 양식에
+    // 원본 History 표(Rev. E00~E12) 13건을 그대로 반영했다. seedVersion을
+    // 올려 _templatesBox를 재시딩해야 새 개정 이력이 반영된다.
+    const seedVersion = 37;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

@@ -424,6 +424,40 @@ class InspectionItemTemplate {
   );
 }
 
+/// 검수 양식(InspectionTemplateSet)의 개정 이력 한 줄.
+///
+/// [요청 반영] 서버에서 실제로 쓰던 "INSPECTION CHECK SHEET" 문서의
+/// History 표(페일 Rev No. / 개정 내용 / 개정 일자 / 담당자 4개 컬럼)를
+/// 앱에도 그대로 들여와, 양식이 수정될 때마다 "무엇을, 언제, 누가" 바꿨는지
+/// 조회할 수 있게 한다.
+class RevisionEntry {
+  final String revNo; // 예: "Rev. E00"
+  final String content; // 개정 내용
+  final String date; // 개정 일자, 예: "2024.03.26" (자유 텍스트로 보관)
+  final String author; // 담당자
+
+  RevisionEntry({
+    required this.revNo,
+    required this.content,
+    required this.date,
+    required this.author,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'revNo': revNo,
+    'content': content,
+    'date': date,
+    'author': author,
+  };
+
+  factory RevisionEntry.fromJson(Map<dynamic, dynamic> j) => RevisionEntry(
+    revNo: j['revNo'] as String? ?? '',
+    content: j['content'] as String? ?? '',
+    date: j['date'] as String? ?? '',
+    author: j['author'] as String? ?? '',
+  );
+}
+
 /// 설비군(+고객사)에 매핑된 검사 양식(체크시트) 세트.
 ///
 /// 실무에서는 "설비군" 폴더 안에 "고객사"별 하위 폴더로 양식을 관리한다.
@@ -436,6 +470,9 @@ class InspectionTemplateSet {
   final String? customerId; // null이면 해당 설비군의 공통/기본 양식
   final String name; // 양식 이름 예: "Load Lock Robot 검수 양식"
   final List<InspectionItemTemplate> items;
+  // 개정 이력(최신 항목이 리스트 뒤에 오도록 저장). 과거 데이터(이 필드가
+  // 없던 버전)는 빈 리스트로 역호환 처리된다.
+  final List<RevisionEntry> revisionHistory;
 
   InspectionTemplateSet({
     required this.id,
@@ -443,6 +480,7 @@ class InspectionTemplateSet {
     this.customerId,
     required this.name,
     required this.items,
+    this.revisionHistory = const [],
   });
 
   Map<String, dynamic> toJson() => {
@@ -451,6 +489,7 @@ class InspectionTemplateSet {
     'customerId': customerId,
     'name': name,
     'items': items.map((e) => e.toJson()).toList(),
+    'revisionHistory': revisionHistory.map((e) => e.toJson()).toList(),
   };
 
   factory InspectionTemplateSet.fromJson(Map<dynamic, dynamic> j) =>
@@ -466,5 +505,12 @@ class InspectionTemplateSet {
               ),
             )
             .toList(),
+        revisionHistory:
+            (j['revisionHistory'] as List?)
+                ?.map(
+                  (e) => RevisionEntry.fromJson(Map<dynamic, dynamic>.from(e)),
+                )
+                .toList() ??
+            const [],
       );
 }

@@ -10,6 +10,7 @@ import '../checklist_screen.dart';
 import '../defect_rate_screen.dart';
 import 'group_list_screen.dart';
 import 'org_manage_screen.dart';
+import 'revision_history_screen.dart';
 import 'tablet_preview_screen.dart';
 
 class AdminHomeScreen extends StatelessWidget {
@@ -113,6 +114,21 @@ class AdminHomeScreen extends StatelessWidget {
                       color: AppColors.primary,
                       fontWeight: FontWeight.w700,
                     ),
+                  ),
+                ),
+                _menuCard(
+                  context,
+                  icon: Icons.history_edu,
+                  title: '개정 이력 (Revision)',
+                  subtitle: '검사 양식별 개정 내용/일자/담당자 이력 조회·등록',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const RevisionHistoryScreen(),
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 16),

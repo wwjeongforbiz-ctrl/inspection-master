@@ -218,6 +218,94 @@ class SeedData {
     ),
   ];
 
+  /// LR 양식(KORONA RTP-12LR INSPECTION CHECK SHEET)의 개정 이력.
+  /// 원본 문서 2페이지 History 표(Rev. E00~E12)를 그대로 반영.
+  static List<RevisionEntry> _lrRevisionHistory() => [
+    RevisionEntry(
+      revNo: 'Rev. E00',
+      content:
+          '제본 방식 변경, History 추가, S/W 검수 항목 추가, 항목 명칭 변경, DSP Firmware Ver. Check 기준 삽입',
+      date: '2024.03.26',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E01',
+      content: '[Process Test]측에 Particle Test 항목 추가',
+      date: '2024.05.07',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E02',
+      content:
+          'Process 항목 内 Cold Cycle 삭제(미실시 항목), Hot Cycle 매수 변경(200 -> 100)',
+      date: '2025.02.12',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E03',
+      content:
+          '2.37 TM Wafer Sensor Position Check / 2.38 TM Robot Parameter Check 항목 추가 및 내부 Ref. 값 입력 Update',
+      date: '2025.03.21',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E04',
+      content:
+          'Particle Management Action (4.4 신규 항목 추가) / Particle Test: Clean Booth 적용 명시, SPEC 추가 (4.5 내용 수정)',
+      date: '2025.05.27',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E05',
+      content:
+          '품질팀 Double Check 6항목 검수 확인란 추가 (Maglev Cal., BlackBody Cal., Robot Teaching, Response Cal., RTC, Hot Cycle)',
+      date: '2025.06.19',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E06',
+      content: '4.4 Particle Management Actions 11번 항목: Particle 방지 목적 Cleaning 상세 작업 추가',
+      date: '2025.09.08',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E07',
+      content: '2.11 K-Maglev Check: Rotor 가속 시간 항목 추가 Update',
+      date: '2025.12.23',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E08',
+      content: '2.18 Lamp Schematic 추가 및 실물 사진 추가 Update',
+      date: '2026.01.06',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E09',
+      content: '케이블 곡률 반경 내용 수정(20배경 -> 6배경 이상) (1.6항목)',
+      date: '2026.01.12',
+      author: '조성진',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E10',
+      content: '2.4 Regulator Leak Check 항목 추가 / 기존 항목 순번 조정',
+      date: '2026.02.02',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E11',
+      content: '2.2 He Leak Check SPEC 수정/ 기존 항목 강화',
+      date: '2026.04.02',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E12',
+      content: '2.16 Response Calibration Check Emissivity 최종 측정 항목 추가',
+      date: '2026.06.04',
+      author: '정원우',
+    ),
+  ];
+
   /// Load Lock Robot(LR) 설비군 전용 검사 템플릿 세트
   ///
   /// 원본 문서: KORONA RTP-12LR INSPECTION CHECK SHEET (SEC/P4D Site,
@@ -2040,6 +2128,7 @@ class SeedData {
       groupId: 'grp_lr',
       name: 'LR (KORONA RTP-12LR) SEC 검수 양식',
       items: items,
+      revisionHistory: _lrRevisionHistory(),
     );
   }
 
