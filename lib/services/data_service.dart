@@ -272,7 +272,10 @@ class DataService extends ChangeNotifier {
     // InspectionTemplateSet에 revisionHistory 필드를 추가하고, LR 양식에
     // 원본 History 표(Rev. E00~E12) 13건을 그대로 반영했다. seedVersion을
     // 올려 _templatesBox를 재시딩해야 새 개정 이력이 반영된다.
-    const seedVersion = 37;
+    // v38: [요청 반영] 유진테크(EUGENE)/한화세미텍(HANWHA) 고객사를 목록에서
+    // 제거하고, 서버 RPA(07)는 앱의 RPA2와 동일한 설비군임을 확인해 순번을
+    // 확정했다. seedVersion을 올려 _customersBox를 재시딩한다.
+    const seedVersion = 38;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

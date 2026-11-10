@@ -7,6 +7,7 @@ import '../../models/equip.dart';
 import '../../models/site.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/customer_order.dart';
 import '../../utils/group_order.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/responsive_layout.dart';
@@ -137,6 +138,7 @@ class _OrgManageScreenState extends State<OrgManageScreen> {
                     for (final c in customers)
                       _rowTile(
                         label: c.name,
+                        orderLabel: customerOrderLabelForCode(c.code),
                         selected: c.id == _selectedCustomerId,
                         trailingChevron: true,
                         onTap: () => setState(() {
@@ -444,7 +446,10 @@ class _OrgManageScreenState extends State<OrgManageScreen> {
           backgroundColor: AppColors.primary.withValues(alpha: 0.1),
           child: const Icon(Icons.apartment, color: AppColors.primary, size: 18),
         ),
-        title: Text(customer.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(
+          _customerDisplayName(customer),
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
         subtitle: Text(
           sites.isEmpty ? '등록된 사이트 없음' : '사이트 ${sites.length}개',
         ),
@@ -801,5 +806,10 @@ class _OrgManageScreenState extends State<OrgManageScreen> {
       await data.deleteSite(s.id);
       setState(() => _selectedSiteId = null);
     }
+  }
+
+  String _customerDisplayName(Customer c) {
+    final n = customerOrderLabelForCode(c.code);
+    return n.isEmpty ? c.name : '$n ${c.name}';
   }
 }

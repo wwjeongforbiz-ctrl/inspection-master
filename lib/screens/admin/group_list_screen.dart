@@ -7,6 +7,7 @@ import '../../models/equip.dart';
 import '../../models/inspection_item_template.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/customer_order.dart';
 import '../../utils/group_order.dart';
 import '../../utils/item_category.dart';
 import '../../widgets/app_shell.dart';
@@ -20,6 +21,12 @@ import 'item_edit_screen.dart';
 /// 목록으로 모아 "공통" / "설비별(고객사명)" 구분 배지, 대분류, 적용범위를
 /// 보여주고 검색·필터링하면서 항목 단위로 바로 추가/수정/삭제할 수 있는
 /// 통합 관리 화면으로 재구성한다.
+/// 고객사 드롭다운/칩 등에 "01 SEC"처럼 표준 순번을 붙여 보여준다.
+String _customerLabel(Customer c) {
+  final n = customerOrderLabelForCode(c.code);
+  return n.isEmpty ? c.name : '$n ${c.name}';
+}
+
 class GroupListScreen extends StatefulWidget {
   const GroupListScreen({super.key});
 
@@ -700,7 +707,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
               for (final c in data.customers)
                 if (owners.any((s) => s.customerId == c.id))
                   _folderChip(
-                    label: '${c.name} 전용',
+                    label: '${_customerLabel(c)} 전용',
                     filled: true,
                     color: AppColors.accentDark,
                   ),
@@ -769,7 +776,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
                 (c) => DropdownMenuItem(
                   value: c,
                   child: Text(
-                    c.name,
+                    _customerLabel(c),
                     style: const TextStyle(fontSize: 12.5),
                   ),
                 ),

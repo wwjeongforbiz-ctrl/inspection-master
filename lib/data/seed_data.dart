@@ -10,12 +10,12 @@ import '../models/inspection_item_template.dart';
 /// customerId가 null이면 해당 설비군의 공통/기본 양식이다. Site는 양식 내용에는
 /// 영향을 주지 않고 설비 호기를 조직화하는 용도로만 쓰인다.
 class SeedData {
+  // [요청 반영] 유진테크(EUGENE)/한화세미텍(HANWHA)는 실제 운영 대상 고객사가
+  // 아니므로 목록에서 제거한다.
   static List<Customer> customers() => [
     Customer(id: 'cust_sec', name: 'SEC', code: 'SEC'),
     Customer(id: 'cust_skh', name: 'SKH', code: 'SKH'),
-    Customer(id: 'cust_eugene', name: '유진테크', code: 'EUGENE'),
     Customer(id: 'cust_cxmt', name: 'CXMT', code: 'CXMT'),
-    Customer(id: 'cust_hanwha', name: '한화세미텍', code: 'HANWHA'),
     Customer(id: 'cust_jhicc', name: 'JHICC', code: 'JHICC'),
     Customer(id: 'cust_sst', name: 'S&S Tech', code: 'SST'),
     Customer(id: 'cust_scs', name: 'SCS', code: 'SCS'),

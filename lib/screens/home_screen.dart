@@ -9,6 +9,7 @@ import '../models/inspection_item_template.dart';
 import '../models/inspection_result.dart';
 import '../services/data_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/customer_order.dart';
 import '../utils/equip_cover_label.dart';
 import '../utils/item_category.dart';
 import 'checklist_screen.dart';
@@ -28,6 +29,12 @@ import '../widgets/app_shell.dart';
 /// 실제 사용하는 폭)에서는 기존 모바일 레이아웃(_MobileHomeBody)을 한 글자도
 /// 바꾸지 않고 그대로 사용해 현장 사용성 회귀를 방지한다.
 const double kDesktopBreakpoint = 1000;
+
+/// 고객사 드롭다운 등에 "01 SEC"처럼 표준 순번을 붙여 보여준다.
+String _customerLabel(Customer c) {
+  final n = customerOrderLabelForCode(c.code);
+  return n.isEmpty ? c.name : '$n ${c.name}';
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -327,7 +334,12 @@ class _MobileHomeBody extends StatelessWidget {
           initialValue: selectedCustomer,
           hint: const Text('고객사를 선택하세요'),
           items: data.customers
-              .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
+              .map(
+                (c) => DropdownMenuItem(
+                  value: c,
+                  child: Text(_customerLabel(c)),
+                ),
+              )
               .toList(),
           onChanged: onCustomerChanged,
         ),
@@ -904,7 +916,12 @@ class _DesktopHomeBody extends StatelessWidget {
                   initialValue: selectedCustomer,
                   hint: const Text('선택하세요'),
                   items: data.customers
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c,
+                          child: Text(_customerLabel(c)),
+                        ),
+                      )
                       .toList(),
                   onChanged: onCustomerChanged,
                 ),
