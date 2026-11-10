@@ -8,6 +8,7 @@ import '../models/equip.dart';
 import '../models/inspection_item_template.dart';
 import '../models/inspection_result.dart';
 import '../data/seed_data.dart';
+import '../utils/customer_order.dart';
 
 /// Hive 기반 로컬 데이터 서비스 (앱 전체 상태의 단일 소스)
 class DataService extends ChangeNotifier {
@@ -312,9 +313,11 @@ class DataService extends ChangeNotifier {
   }
 
   void _loadAll() {
-    customers = _customersBox.values
-        .map((e) => Customer.fromJson(Map<dynamic, dynamic>.from(e)))
-        .toList();
+    customers = sortCustomersCanonical(
+      _customersBox.values
+          .map((e) => Customer.fromJson(Map<dynamic, dynamic>.from(e)))
+          .toList(),
+    );
     sites = _sitesBox.values
         .map((e) => Site.fromJson(Map<dynamic, dynamic>.from(e)))
         .toList();
@@ -1573,7 +1576,7 @@ class DataService extends ChangeNotifier {
 
   Future<void> addCustomer(Customer c) async {
     await _customersBox.put(c.id, c.toJson());
-    customers.add(c);
+    customers = sortCustomersCanonical([...customers, c]);
     notifyListeners();
   }
 
