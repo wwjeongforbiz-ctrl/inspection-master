@@ -7,6 +7,7 @@ import '../../models/equip.dart';
 import '../../models/inspection_item_template.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/group_order.dart';
 import '../../utils/item_category.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/responsive_layout.dart';
@@ -26,15 +27,11 @@ class GroupListScreen extends StatefulWidget {
   State<GroupListScreen> createState() => _GroupListScreenState();
 }
 
-/// LPRR 설비군을 목록 맨 앞으로 옮긴다(그 외 순서는 유지).
-List<EquipGroup> _sortGroupsLprrFirst(List<EquipGroup> groups) {
-  final lprrIndex = groups.indexWhere((g) => g.code == 'LPRR');
-  if (lprrIndex <= 0) return groups;
-  final result = List<EquipGroup>.from(groups);
-  final lprr = result.removeAt(lprrIndex);
-  result.insert(0, lprr);
-  return result;
-}
+// [요청 반영] "설비군 목록이 허전하다"는 지적에 따라, 서버 "Inspection
+// Check Sheet" 폴더 체계(01_MP, 02_MPn, ... 13_RTP600)와 동일한 순서로
+// 설비군 목록을 정렬하고 번호를 매긴다(kCanonicalGroupCodeOrder,
+// lib/utils/group_order.dart 재사용, 중복 정의 없음). 기존의 "LPRR을
+// 맨 앞으로" 로직은 표준 순서 정렬로 대체되었다.
 
 class _GroupListScreenState extends State<GroupListScreen> {
   String? _selectedGroupId;
@@ -46,11 +43,9 @@ class _GroupListScreenState extends State<GroupListScreen> {
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
 
-    // 좌측 설비군 목록은 항상 전체(고객사와 무관)를 보여준다.
-    // [요청 반영] LPRR은 현재 가장 항목 수가 많은(62개) 핵심 양식이므로
-    // 목록 맨 위에 고정 배치하고, 양식 관리 진입 시에도 기본 선택되어
-    // 검수항목 패널이 비어있지 않고 바로 꽉 차 보이도록 한다.
-    final visibleGroups = _sortGroupsLprrFirst(data.groups);
+    // 좌측 설비군 목록은 항상 전체(고객사와 무관)를 보여준다. 서버 폴더
+    // 번호 체계(01_MP~13_RTP600)와 동일한 순서로 정렬해 번호를 매긴다.
+    final visibleGroups = sortGroupsCanonical(data.groups);
 
     if (visibleGroups.isNotEmpty) {
       if (_selectedGroupId == null ||
@@ -167,6 +162,7 @@ class _GroupListScreenState extends State<GroupListScreen> {
                 context,
                 data,
                 visibleGroups[i],
+                orderLabel: groupOrderLabelForCode(visibleGroups[i].code),
                 onTap: () {
                   setState(() {
                     _selectedGroupId = visibleGroups[i].id;
@@ -292,6 +288,17 @@ class _GroupListScreenState extends State<GroupListScreen> {
                     ),
                     child: Row(
                       children: [
+                        Text(
+                          groupOrderLabelForCode(g.code),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: selected
+                                ? AppColors.primary
+                                : Colors.grey.shade400,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
                         Icon(
                           Icons.precision_manufacturing,
                           size: 16,
@@ -345,6 +352,7 @@ class _GroupListScreenState extends State<GroupListScreen> {
     BuildContext context,
     DataService data,
     EquipGroup g, {
+    required String orderLabel,
     required VoidCallback onTap,
   }) {
     final tplCount = data.templateSetsForGroup(g.id).length;
@@ -353,11 +361,11 @@ class _GroupListScreenState extends State<GroupListScreen> {
         leading: CircleAvatar(
           backgroundColor: AppColors.primary.withValues(alpha: 0.1),
           child: Text(
-            g.code,
+            orderLabel,
             style: const TextStyle(
               color: AppColors.primary,
-              fontWeight: FontWeight.w700,
-              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
             ),
           ),
         ),

@@ -7,6 +7,7 @@ import '../../models/equip.dart';
 import '../../models/site.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/group_order.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/responsive_layout.dart';
 
@@ -54,7 +55,7 @@ class _OrgManageScreenState extends State<OrgManageScreen> {
     }
     final groupsOfSite = _selectedSiteId == null
         ? const <EquipGroup>[]
-        : data.groupsForSite(_selectedSiteId!);
+        : sortGroupsCanonical(data.groupsForSite(_selectedSiteId!));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -197,6 +198,7 @@ class _OrgManageScreenState extends State<OrgManageScreen> {
                       for (final g in groupsOfSite)
                         _rowTile(
                           label: g.name,
+                          orderLabel: groupOrderLabelForCode(g.code),
                           selected: false,
                           trailingCheck: true,
                         ),
@@ -285,6 +287,7 @@ class _OrgManageScreenState extends State<OrgManageScreen> {
   Widget _rowTile({
     required String label,
     required bool selected,
+    String? orderLabel,
     VoidCallback? onTap,
     VoidCallback? onEdit,
     VoidCallback? onDelete,
@@ -298,6 +301,17 @@ class _OrgManageScreenState extends State<OrgManageScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
+            if (orderLabel != null && orderLabel.isNotEmpty) ...[
+              Text(
+                orderLabel,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? AppColors.primary : Colors.grey.shade400,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
             Expanded(
               child: Text(
                 label,
@@ -473,7 +487,7 @@ class _OrgManageScreenState extends State<OrgManageScreen> {
     Customer customer,
     Site site,
   ) {
-    final groups = data.groupsForSite(site.id);
+    final groups = sortGroupsCanonical(data.groupsForSite(site.id));
     final unitCount = data.unitCountForSite(site.id);
     return Padding(
       padding: const EdgeInsets.only(left: 12, right: 12, bottom: 4),
@@ -489,7 +503,10 @@ class _OrgManageScreenState extends State<OrgManageScreen> {
           subtitle: Text(
             groups.isEmpty
                 ? (unitCount > 0 ? '등록 설비 $unitCount대' : '등록된 설비군 없음')
-                : '설비군: ${groups.map((g) => g.name).join(', ')}',
+                : '설비군: ${groups.map((g) {
+                    final n = groupOrderLabelForCode(g.code);
+                    return n.isEmpty ? g.name : '$n ${g.name}';
+                  }).join(', ')}',
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
