@@ -58,12 +58,13 @@ class _DefectRateBody extends StatelessWidget {
   final bool isWide;
   const _DefectRateBody({required this.isWide});
 
+  // sessions는 최신순 정렬 -> 최근 N건을 뽑아 시간순(과거→최근)으로 뒤집는다.
+  static const maxPoints = 14;
+
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
     final completed = data.sessions.where((s) => s.isCompleted).toList();
-    // sessions는 최신순 정렬 -> 최근 N건을 뽑아 시간순(과거→최근)으로 뒤집는다.
-    const maxPoints = 14;
     final recent = completed.take(maxPoints).toList().reversed.toList();
     final rates = recent
         .map((s) => s.doneCount == 0 ? 0.0 : (s.ngCount / s.doneCount) * 100)
@@ -110,6 +111,21 @@ class _DefectRateBody extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 6),
+        // [요청 반영] 이 화면의 불량률이 정확히 무엇을 집계한 수치인지
+        // 설명이 없어 오해가 있을 수 있으므로, 제목 바로 아래에 산출 기준을
+        // 명시한다.
+        Text(
+          '검사 이력에 저장된 완료 검사 건을 기준으로, 각 검사에서 완료된 '
+          '검사 항목 중 NG(불합격)로 판정된 항목의 비율(NG 항목 수 ÷ 완료 '
+          '항목 수 × 100)을 건별로 계산해 보여줍니다. 최근 완료된 ${_DefectRateBody.maxPoints}건까지의 추이를 표시하며, '
+          '진행중(미완료)인 검사는 집계에서 제외됩니다.',
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey.shade600,
+            height: 1.4,
+          ),
         ),
         const SizedBox(height: 16),
         _summaryCards(lastRate, avgRate, worstRate, recent.length),
@@ -197,9 +213,13 @@ class _DefectRateBody extends StatelessWidget {
               )
             else
               SizedBox(
-                height: 180,
+                height: 220,
                 child: CustomPaint(
-                  painter: _DefectTrendPainter(rates: rates),
+                  painter: _DefectTrendPainter(
+                    rates: rates,
+                    // [요청 반영] X축에 각 점의 PJT No.(equipSerial)를 표시.
+                    labels: recent.map((s) => s.equipSerial).toList(),
+                  ),
                   size: Size.infinite,
                 ),
               ),
@@ -238,8 +258,10 @@ class _DefectRateBody extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   children: const [
-                    Expanded(flex: 3, child: _ThTxt('고객사')),
-                    Expanded(flex: 3, child: _ThTxt('설비군')),
+                    Expanded(flex: 2, child: _ThTxt('고객사')),
+                    Expanded(flex: 2, child: _ThTxt('사이트')),
+                    Expanded(flex: 2, child: _ThTxt('설비군')),
+                    Expanded(flex: 2, child: _ThTxt('호기')),
                     Expanded(flex: 2, child: _ThTxt('불량률')),
                     Expanded(flex: 3, child: _ThTxt('완료 일시')),
                   ],
@@ -250,12 +272,18 @@ class _DefectRateBody extends StatelessWidget {
                 final rate = s.doneCount == 0
                     ? 0.0
                     : (s.ngCount / s.doneCount) * 100;
+                final data = context.watch<DataService>();
+                final siteName = s.siteId.isEmpty
+                    ? (s.siteName.isEmpty ? '-' : s.siteName)
+                    : (data.siteById(s.siteId)?.name ?? s.siteName);
+                final location =
+                    data.unitById(s.equipUnitId)?.location ?? '';
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
                     children: [
                       Expanded(
-                        flex: 3,
+                        flex: 2,
                         child: Text(
                           s.customerName,
                           style: const TextStyle(
@@ -266,9 +294,25 @@ class _DefectRateBody extends StatelessWidget {
                         ),
                       ),
                       Expanded(
-                        flex: 3,
+                        flex: 2,
+                        child: Text(
+                          siteName.isEmpty ? '-' : siteName,
+                          style: const TextStyle(fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
                         child: Text(
                           s.groupName,
+                          style: const TextStyle(fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          location.isEmpty ? '-' : location,
                           style: const TextStyle(fontSize: 13),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -353,7 +397,8 @@ class _ThTxt extends StatelessWidget {
 /// 신규 의존성 추가 없이 최소 코드로 구현한다.
 class _DefectTrendPainter extends CustomPainter {
   final List<double> rates;
-  _DefectTrendPainter({required this.rates});
+  final List<String> labels;
+  _DefectTrendPainter({required this.rates, required this.labels});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -363,7 +408,9 @@ class _DefectTrendPainter extends CustomPainter {
     const leftPad = 4.0;
     const rightPad = 4.0;
     const topPad = 10.0;
-    const bottomPad = 20.0;
+    // [요청 반영] 각 포인트마다 PJT No. 라벨을 비스듬히 표시해야 하므로
+    // 라벨이 겹치지 않도록 하단 여백을 넉넉히 확보한다.
+    const bottomPad = 48.0;
     final chartW = size.width - leftPad - rightPad;
     final chartH = size.height - topPad - bottomPad;
 
@@ -426,40 +473,35 @@ class _DefectTrendPainter extends CustomPainter {
       canvas.drawCircle(p, 3.6, dotStrokePaint);
     }
 
-    // x축 라벨(처음/마지막만, "이전"/"최근")
-    if (points.length > 1) {
-      _drawLabel(
+    // [요청 반영] x축에 각 포인트의 PJT No.(equipSerial)를 표시한다. 라벨이
+    // 길어 겹칠 수 있으므로 45도 회전시켜 표시한다.
+    for (var i = 0; i < points.length && i < labels.length; i++) {
+      final label = labels[i];
+      if (label.isEmpty) continue;
+      _drawRotatedLabel(
         canvas,
-        '이전',
-        Offset(points.first.dx, size.height - bottomPad + 4),
-      );
-      _drawLabel(
-        canvas,
-        '최근',
-        Offset(points.last.dx, size.height - bottomPad + 4),
-        alignRight: true,
+        label,
+        Offset(points[i].dx, size.height - bottomPad + 6),
       );
     }
   }
 
-  void _drawLabel(
-    Canvas canvas,
-    String text,
-    Offset anchor, {
-    bool alignRight = false,
-  }) {
+  void _drawRotatedLabel(Canvas canvas, String text, Offset anchor) {
     final tp = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+        style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
       ),
       textDirection: ui.TextDirection.ltr,
     )..layout();
-    final dx = alignRight ? anchor.dx - tp.width : anchor.dx;
-    tp.paint(canvas, Offset(dx, anchor.dy));
+    canvas.save();
+    canvas.translate(anchor.dx, anchor.dy);
+    canvas.rotate(-0.5); // 약 -28.6도 기울여 라벨 겹침 방지
+    tp.paint(canvas, Offset(-tp.width, 0));
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _DefectTrendPainter oldDelegate) =>
-      oldDelegate.rates != rates;
+      oldDelegate.rates != rates || oldDelegate.labels != labels;
 }

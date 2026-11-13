@@ -122,6 +122,14 @@ class AppSidebar extends StatelessWidget {
             '고객사·사이트·설비군 관리',
             section: AppSection.org,
           ),
+          // [요청 반영] 불량률 통계를 "고객사·사이트·설비군 관리" 바로
+          // 아래로 이동(기존에는 하단 관리자 설정 옆에 있었다).
+          _navItem(
+            context,
+            Icons.show_chart,
+            '불량률 통계',
+            section: AppSection.defectRate,
+          ),
           const Spacer(),
           const Divider(color: AppColors.darkBorder, height: 1),
           _navItem(
@@ -129,12 +137,6 @@ class AppSidebar extends StatelessWidget {
             Icons.settings,
             '관리자 설정',
             section: AppSection.admin,
-          ),
-          _navItem(
-            context,
-            Icons.show_chart,
-            '불량률 통계',
-            section: AppSection.defectRate,
           ),
           const SizedBox(height: 16),
         ],
