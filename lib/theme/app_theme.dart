@@ -45,7 +45,12 @@ class AppTheme {
         secondary: AppColors.accent,
       ),
       scaffoldBackgroundColor: AppColors.bg,
-      fontFamily: 'Roboto',
+      // [요청 반영] 검사 이력/개정이력 등 한글이 많은 화면에서 기본
+      // Roboto 폰트가 한글 글리프를 지원하지 않아 시스템 폴백 폰트로
+      // 렌더링되어 다른 화면과 글자체가 다르게 보이는 문제가 있었다.
+      // pubspec.yaml에 이미 번들된 NotoSansKR을 앱 전체 기본 폰트로
+      // 지정해 모든 화면에서 한글 글자체를 통일한다.
+      fontFamily: 'NotoSansKR',
     );
     return base.copyWith(
       appBarTheme: const AppBarTheme(

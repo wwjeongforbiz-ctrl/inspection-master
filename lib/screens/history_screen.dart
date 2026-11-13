@@ -9,6 +9,7 @@ import '../models/inspection_result.dart';
 import '../services/data_service.dart';
 import '../services/document_export_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/session_label.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/responsive_layout.dart';
 import 'checklist_screen.dart';
@@ -135,7 +136,7 @@ class HistoryScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${s.customerName} · ${s.groupName}',
+                    sessionSummaryLabel(s, data),
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
@@ -193,51 +194,52 @@ class HistoryScreen extends StatelessWidget {
                     label: Text(completed ? '상세 보기' : '이어하기'),
                   ),
                 ),
-                if (completed) ...[
-                  const SizedBox(width: 8),
-                  IconButton(
-                    tooltip: 'PDF 출력',
-                    icon: const Icon(
-                      Icons.picture_as_pdf,
-                      color: AppColors.primary,
-                    ),
-                    onPressed: () async {
-                      try {
-                        await DocumentExportService.exportAndSharePdf(
-                          s,
-                          equipModel: data.unitById(s.equipUnitId)?.customerModel,
-                        );
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('PDF 출력 실패: $e')),
-                          );
-                        }
-                      }
-                    },
+                // [요청 반영] 진행중인 검사도 현재까지 입력된 내용 그대로
+                // PDF/Word로 미리 출력해볼 수 있어야 하므로, 완료 여부와
+                // 무관하게 항상 출력 버튼을 노출한다.
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: 'PDF 출력',
+                  icon: const Icon(
+                    Icons.picture_as_pdf,
+                    color: AppColors.primary,
                   ),
-                  IconButton(
-                    tooltip: 'Word 출력',
-                    icon: const Icon(
-                      Icons.description,
-                      color: AppColors.primary,
-                    ),
-                    onPressed: () async {
-                      try {
-                        await DocumentExportService.exportAndShareWord(
-                          s,
-                          equipModel: data.unitById(s.equipUnitId)?.customerModel,
+                  onPressed: () async {
+                    try {
+                      await DocumentExportService.exportAndSharePdf(
+                        s,
+                        equipModel: data.unitById(s.equipUnitId)?.customerModel,
+                      );
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('PDF 출력 실패: $e')),
                         );
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Word 출력 실패: $e')),
-                          );
-                        }
                       }
-                    },
+                    }
+                  },
+                ),
+                IconButton(
+                  tooltip: 'Word 출력',
+                  icon: const Icon(
+                    Icons.description,
+                    color: AppColors.primary,
                   ),
-                ],
+                  onPressed: () async {
+                    try {
+                      await DocumentExportService.exportAndShareWord(
+                        s,
+                        equipModel: data.unitById(s.equipUnitId)?.customerModel,
+                      );
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Word 출력 실패: $e')),
+                        );
+                      }
+                    }
+                  },
+                ),
                 IconButton(
                   tooltip: '다른 컴퓨터로 옮기기 (JSON 내보내기)',
                   icon: const Icon(

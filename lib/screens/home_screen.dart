@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../utils/customer_order.dart';
 import '../utils/equip_cover_label.dart';
 import '../utils/item_category.dart';
+import '../utils/session_label.dart';
 import 'checklist_screen.dart';
 import 'complete_screen.dart';
 import 'history_screen.dart';
@@ -278,7 +279,16 @@ class _MobileHomeBody extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              if (selectedGroup != null) _templateStatusBanner(),
+              if (selectedGroup != null) ...[
+                selectionSummaryBadge(
+                  customer: selectedCustomer,
+                  site: selectedSite,
+                  group: selectedGroup,
+                  location: locationController.text,
+                ),
+                const SizedBox(height: 12),
+                _templateStatusBanner(),
+              ],
               const SizedBox(height: 22),
               _startButton(),
               const SizedBox(height: 26),
@@ -592,7 +602,7 @@ class _MobileHomeBody extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${s.customerName} · ${s.groupName}',
+                      sessionSummaryLabel(s, data),
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
@@ -627,6 +637,51 @@ class _MobileHomeBody extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [요청 반영] "고객사, 사이트, 설비군, 호기를 각각 적지 말고 'SEC P4D LR
+/// 4호기'처럼 한 줄로 간단하게 보여달라"는 요청에 따라, 검사 시작화면에서
+/// 선택 중인 항목을 한 줄로 요약해 보여주는 배지. 검사 이력 화면의 제목과
+/// 동일한 포맷(selectionSummaryLabel)을 재사용해 중복 로직 없이 일관된
+/// 표기를 유지한다.
+Widget selectionSummaryBadge({
+  required Customer? customer,
+  required Site? site,
+  required EquipGroup? group,
+  required String location,
+}) {
+  final label = selectionSummaryLabel(
+    customerCode: customer?.code,
+    siteCode: site?.code,
+    groupCode: group?.code,
+    location: location,
+  );
+  if (label.isEmpty) return const SizedBox.shrink();
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    decoration: BoxDecoration(
+      color: AppColors.primary.withValues(alpha: 0.06),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.label_outline, size: 16, color: AppColors.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppColors.primary,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// 양 레이아웃이 공유하는 카테고리별 항목 개수 뱃지 (Wrap). 모바일/데스크탑
@@ -976,6 +1031,13 @@ class _DesktopHomeBody extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             if (selectedGroup != null) ...[
+              selectionSummaryBadge(
+                customer: selectedCustomer,
+                site: selectedSite,
+                group: selectedGroup,
+                location: locationController.text,
+              ),
+              const SizedBox(height: 12),
               _templateStatusBanner(),
               const SizedBox(height: 16),
             ],
