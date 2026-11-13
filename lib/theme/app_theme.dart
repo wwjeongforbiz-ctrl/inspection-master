@@ -120,6 +120,21 @@ class AppTheme {
         unselectedLabelColor: Colors.grey,
         indicatorColor: AppColors.accentDark,
       ),
+      // [요청 반영] "좌측 메뉴 선택할 때마다 화면이 줌인/줌아웃 되는 것처럼
+      // 움직인다"는 지적 — Material 3 기본 페이지 전환 효과
+      // (ZoomPageTransitionsBuilder)가 화면 전환 시 확대/축소 애니메이션을
+      // 적용하기 때문이다. 모든 플랫폼에서 단순한 좌우 슬라이드 전환으로
+      // 통일해 줌 효과를 제거한다.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
+        },
+      ),
     );
   }
 }
