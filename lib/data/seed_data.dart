@@ -2132,67 +2132,19 @@ class SeedData {
     );
   }
 
-  /// Mask Process(MP) 설비군 전용 검사 템플릿 세트 (간소화 예시)
+  /// Mask Process(MP) 설비군 전용 검사 템플릿 세트.
+  ///
+  /// [요청 반영] "검수 양식 관리 화면에서 MP 안의 항목(외관 확인/Sputter
+  /// 상태/CVD 측정/정비 사진 + 공통 ESD Label)을 전부 비워달라"는 요청에
+  /// 따라, 기존 예시용 항목 4개와 공통 항목 추가(commonItems())를 모두
+  /// 제거했다. MP 설비군/양식 자체(좌측 메뉴, 드롭다운)는 그대로 유지하고
+  /// 항목 목록만 빈 상태로 둔다(관리자가 이후 "항목 추가"로 직접 등록).
   static InspectionTemplateSet mpTemplateSet() {
-    final items = <InspectionItemTemplate>[
-      InspectionItemTemplate(
-        id: 'mp_1_appearance',
-        order: 1,
-        title: '1.1 설비 외관 확인 (OK / NG)',
-        shortTitle: '장비 외관',
-        type: InspectionItemType.simpleOkNg,
-        description: '설비 외관 상태를 확인하세요.',
-        ngReasons: ['외관 손상 / 파손', '이물질 / 오염', '구성품 누락', '기타'],
-        photoSlotLabels: ['정면', '측면'],
-      ),
-      InspectionItemTemplate(
-        id: 'mp_2_sputter',
-        order: 2,
-        title: '1.2 Sputter 상태 확인',
-        shortTitle: 'Sputter 상태',
-        type: InspectionItemType.checklistTable,
-        description: 'Sputter 관련 모듈 상태를 확인하세요.',
-        checklistRows: [
-          ChecklistRowTemplate(name: 'Target'),
-          ChecklistRowTemplate(name: 'Shield'),
-          ChecklistRowTemplate(name: 'Shutter'),
-        ],
-        photoSlotLabels: ['Sputter 사진'],
-      ),
-      InspectionItemTemplate(
-        id: 'mp_3_cvd',
-        order: 3,
-        title: '1.3 CVD 챔버 측정 입력',
-        shortTitle: 'CVD 측정',
-        type: InspectionItemType.measurement,
-        description: 'CVD 챔버 갭 측정값을 입력하세요.',
-        measurementTabs: [
-          MeasurementTabTemplate(
-            tabName: 'PM1',
-            pointCount: 4,
-            specMin: 10.0,
-            specMax: 10.2,
-            specLabel: 'Spec : 10.2mm(0/-0.2)',
-          ),
-        ],
-      ),
-      InspectionItemTemplate(
-        id: 'mp_4_photo',
-        order: 4,
-        title: '1.4 정비 사진 촬영',
-        shortTitle: '사진 기록',
-        type: InspectionItemType.photoLog,
-        description: '정비 상태를 촬영하세요.',
-        photoSlotLabels: ['정면', '후면', '내부'],
-      ),
-    ];
-    items.addAll(commonItems());
-    items.sort((a, b) => a.order.compareTo(b.order));
     return InspectionTemplateSet(
       id: 'tpl_mp',
       groupId: 'grp_mp',
       name: 'Mask Process 검수 양식',
-      items: items,
+      items: const [],
     );
   }
 
