@@ -280,7 +280,13 @@ class DataService extends ChangeNotifier {
     // 정비 사진 + 공통 ESD Label)만 비워달라는 뜻이었다. MP 설비군(grp_mp),
     // 사이트 매핑, 데모 호기(eq_3)는 그대로 두고 mpTemplateSet()의 items만
     // 빈 리스트로 변경했다. seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 39;
+    // v40: [요청 반영] v39에서 items만 비운 tpl_mp 공통 양식 객체가 여전히
+    // 남아있어 "검수 양식 관리" 좌측 MP 배지가 0이 아니라 1(양식 개수)로
+    // 보였다. mpTemplateSet() 자체를 제거해 MP도 다른 빈 설비군(LPO/MPn
+    // 등)과 동일하게 등록된 양식이 0개가 되도록 했다. MP 설비군/메뉴, 사이트
+    // 매핑, 데모 호기(eq_3)는 그대로 유지한다. seedVersion을 올려
+    // _templatesBox를 재시딩한다.
+    const seedVersion = 40;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -308,11 +314,7 @@ class DataService extends ChangeNotifier {
     for (final u in SeedData.equipUnits()) {
       await _unitsBox.put(u.id, u.toJson());
     }
-    for (final t in [
-      SeedData.lrTemplateSet(),
-      SeedData.mpTemplateSet(),
-      SeedData.rtpTemplateSet(),
-    ]) {
+    for (final t in [SeedData.lrTemplateSet(), SeedData.rtpTemplateSet()]) {
       await _templatesBox.put(t.id, t.toJson());
     }
     for (final item in SeedData.allCommonItems()) {

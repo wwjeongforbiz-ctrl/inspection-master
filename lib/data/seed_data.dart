@@ -2132,21 +2132,13 @@ class SeedData {
     );
   }
 
-  /// Mask Process(MP) 설비군 전용 검사 템플릿 세트.
-  ///
-  /// [요청 반영] "검수 양식 관리 화면에서 MP 안의 항목(외관 확인/Sputter
-  /// 상태/CVD 측정/정비 사진 + 공통 ESD Label)을 전부 비워달라"는 요청에
-  /// 따라, 기존 예시용 항목 4개와 공통 항목 추가(commonItems())를 모두
-  /// 제거했다. MP 설비군/양식 자체(좌측 메뉴, 드롭다운)는 그대로 유지하고
-  /// 항목 목록만 빈 상태로 둔다(관리자가 이후 "항목 추가"로 직접 등록).
-  static InspectionTemplateSet mpTemplateSet() {
-    return InspectionTemplateSet(
-      id: 'tpl_mp',
-      groupId: 'grp_mp',
-      name: 'Mask Process 검수 양식',
-      items: const [],
-    );
-  }
+  // [요청 반영] "MP 양식 자체도 지워달라(Mask Process 공통 양식 객체까지
+  // 전부 삭제, 왼쪽 설비군 목록의 MP 배지가 0이 되도록)"에 따라 이전에
+  // 있던 mpTemplateSet()(items만 비워서 tpl_mp 객체는 유지하던 버전)을
+  // 완전히 제거했다. MP 설비군(grp_mp)/사이트 매핑/데모 호기(eq_3)는 그대로
+  // 두되, 다른 빈 설비군(LPO/MPn 등)과 동일하게 등록된 양식(템플릿 세트)이
+  // 0개인 상태가 된다. 데이터가 필요하면 "검수 양식 관리" 화면에서 관리자가
+  // 직접 "항목 추가"로 공통(기본) 양식을 새로 만들면 된다.
 
   static List<InspectionItemTemplate> allCommonItems() => commonItems();
 
