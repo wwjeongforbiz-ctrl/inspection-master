@@ -256,7 +256,7 @@ class _GroupListScreenState extends State<GroupListScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 8, 8),
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 10),
             child: Row(
               children: [
                 const Expanded(
@@ -277,6 +277,10 @@ class _GroupListScreenState extends State<GroupListScreen> {
             ),
           ),
           const Divider(height: 1),
+          // [요청 반영] "설비군 ⊕" 헤더가 바로 아래 목록과 붙어 보인다는
+          // 지적에 따라, 다른 메뉴(고객사·사이트·설비군 관리의 _column)와
+          // 동일하게 구분선 아래 여백을 넉넉히 둔다.
+          const SizedBox(height: 8),
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(vertical: 4),
