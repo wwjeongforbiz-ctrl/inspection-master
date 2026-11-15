@@ -29,31 +29,28 @@ class SeedData {
   /// 여러 설비군이 속할 수 있어 평면 중복 없이 한 번에 표현한다.
   /// 이 테이블 하나로 sites()/equipGroups()/equipUnits()를 모두 생성하므로
   /// 매핑표 수정 시 이 한 곳만 고치면 된다(중복 정의 방지).
-  // [요청 반영] MP 검수 양식/설비군을 더 이상 운영하지 않으므로, 아래
-  // 매핑표에서 모든 사이트의 설비군 목록에서 'MP'를 제거했다(SCS/X1,
-  // SCS/X2처럼 MP만 있던 사이트는 설비군 없는 빈 목록으로 남긴다).
   static const List<(String, String, String, List<String>)> _siteGroupMap = [
     ('SEC', 'NRD_K', 'NRD_K', ['LR3', 'LR']),
-    ('SEC', 'P1F', 'P1F', ['LR']),
+    ('SEC', 'P1F', 'P1F', ['MP', 'LR']),
     ('SEC', 'P1D', 'P1D', ['LR']),
     ('SEC', 'P2D', 'P2D', ['LR', 'LR2', 'LPO', 'RPNA']),
-    ('SEC', 'P2F', 'P2F', ['LPO']),
+    ('SEC', 'P2F', 'P2F', ['MP', 'LPO']),
     ('SEC', 'P3F', 'P3F', ['MPn', 'LPO']),
     ('SEC', 'P3D', 'P3D', ['LR', 'LR2', 'RPA2']),
-    ('SEC', 'P4H', 'P4H', ['LPO', 'LR']),
+    ('SEC', 'P4H', 'P4H', ['LPO', 'MP', 'LR']),
     ('SEC', 'P4D', 'P4D', ['LR', 'LR2']),
     ('SEC', '15L', '15L', ['LR']),
     ('SEC', '16L', '16L', ['LR']),
     ('SEC', '17L', '17L', ['LR']),
-    ('SKH', 'M14', 'M14', ['LPO', 'RPNA']),
-    ('SKH', 'M16', 'M16', ['RPNA', 'LPO']),
+    ('SKH', 'M14', 'M14', ['LPO', 'MP', 'RPNA']),
+    ('SKH', 'M16', 'M16', ['RPNA', 'MP', 'LPO']),
     ('SKH', 'R4', 'R4', ['RPNA', 'LPO']),
-    ('SKH', 'M15X', 'M15X', ['RPNA']),
+    ('SKH', 'M15X', 'M15X', ['RPNA', 'MP']),
     ('SKH', 'P&T6', 'PT6', []),
     ('SKH', 'C2', 'C2', ['RPNA']),
     ('SKH', 'C2F', 'C2F', ['RPNA']),
-    ('SCS', 'X1', 'X1', []),
-    ('SCS', 'X2', 'X2', []),
+    ('SCS', 'X1', 'X1', ['MP']),
+    ('SCS', 'X2', 'X2', ['MP']),
     ('JHICC', 'JHICC', 'JHICC', ['LPRR', 'LPO']),
     ('CXMT', '중국 허페이', 'HEFEI', ['LPRR']),
     ('CXMT', '중국 베이징', 'BEIJING', ['LPRR']),
@@ -83,11 +80,11 @@ class SeedData {
   /// 사이트는 _siteGroupMap에서 그룹 목록만 비우거나 LR로 대체).
   static const Map<String, String> _groupDisplayNames = {
     'LR': 'LR',
-    // [요청 반영] 'MP'는 더 이상 운영 대상이 아니므로 제거했다.
     'LR2': 'LR2',
     'LR3': 'LR3',
     'LPRR': 'LPRR',
     'LPO': 'LPO',
+    'MP': 'MP',
     'MPn': 'MPn',
     'RPNA': 'RPNA',
     'RPA2': 'RPA2',
@@ -136,9 +133,8 @@ class SeedData {
   /// (DataService.groupsForSite), 실제 일련번호 정보가 없는 조합도 호기
   /// 데이터 없이는 홈 화면 드롭다운에 노출되지 않는다. serialNo는 "등록
   /// 대기"로 표시해 실제 설비호기 정보가 아직 입력되지 않았음을 명확히 한다.
-  /// 기존 데모용 실제 호기(eq_1/eq_2/eq_4, 특히 eq_4는 테스트/관리자 데모
-  /// 세션에서 하드코딩 참조됨)는 절대 변경하지 않는다. [요청 반영] MP
-  /// 설비군을 제거하면서 MP 전용이던 eq_3(SKH/M16)도 함께 제거했다.
+  /// 기존 데모용 실제 호기(eq_1~eq_4, 특히 eq_4는 테스트/관리자 데모 세션에서
+  /// 하드코딩 참조됨)는 절대 변경하지 않는다.
   static List<EquipUnit> equipUnits() {
     final result = <EquipUnit>[
       EquipUnit(
@@ -160,6 +156,15 @@ class SeedData {
         customerModel: 'P3D',
       ),
       EquipUnit(
+        id: 'eq_3',
+        customerId: 'cust_skh',
+        siteId: 'site_skh_m16',
+        groupId: 'grp_mp',
+        serialNo: 'HXMP100321',
+        location: '1호기',
+        customerModel: 'M16',
+      ),
+      EquipUnit(
         id: 'eq_4',
         customerId: 'cust_cxmt',
         siteId: 'site_cxmt_hefei',
@@ -169,11 +174,12 @@ class SeedData {
         customerModel: 'RTP-12LPRR',
       ),
     ];
-    // eq_1/eq_2/eq_4가 이미 점유한 (site, group) 조합은 placeholder를 또
-    // 만들지 않는다(중복 방지). eq_1/eq_2는 SEC/P3D/LR, eq_4는
-    // CXMT/허페이/LPRR을 이미 커버한다.
+    // eq_1~eq_4가 이미 점유한 (site, group) 조합은 placeholder를 또 만들지
+    // 않는다(중복 방지). eq_1/eq_2는 SEC/P3D/LR, eq_3는 SKH/M16/MP,
+    // eq_4는 CXMT/허페이/LPRR을 이미 커버한다.
     final covered = <String>{
       'site_sec_p3d|grp_lr',
+      'site_skh_m16|grp_mp',
       'site_cxmt_hefei|grp_lprr',
     };
     for (final (custCode, _, siteCode, groupCodes) in _siteGroupMap) {
@@ -2126,9 +2132,69 @@ class SeedData {
     );
   }
 
-  // [요청 반영] Mask Process(MP) 설비군/검수 양식은 더 이상 운영 대상이
-  // 아니므로 mpTemplateSet()을 완전히 제거했다(data_service.dart의 시드
-  // 등록 목록에서도 함께 제거).
+  /// Mask Process(MP) 설비군 전용 검사 템플릿 세트 (간소화 예시)
+  static InspectionTemplateSet mpTemplateSet() {
+    final items = <InspectionItemTemplate>[
+      InspectionItemTemplate(
+        id: 'mp_1_appearance',
+        order: 1,
+        title: '1.1 설비 외관 확인 (OK / NG)',
+        shortTitle: '장비 외관',
+        type: InspectionItemType.simpleOkNg,
+        description: '설비 외관 상태를 확인하세요.',
+        ngReasons: ['외관 손상 / 파손', '이물질 / 오염', '구성품 누락', '기타'],
+        photoSlotLabels: ['정면', '측면'],
+      ),
+      InspectionItemTemplate(
+        id: 'mp_2_sputter',
+        order: 2,
+        title: '1.2 Sputter 상태 확인',
+        shortTitle: 'Sputter 상태',
+        type: InspectionItemType.checklistTable,
+        description: 'Sputter 관련 모듈 상태를 확인하세요.',
+        checklistRows: [
+          ChecklistRowTemplate(name: 'Target'),
+          ChecklistRowTemplate(name: 'Shield'),
+          ChecklistRowTemplate(name: 'Shutter'),
+        ],
+        photoSlotLabels: ['Sputter 사진'],
+      ),
+      InspectionItemTemplate(
+        id: 'mp_3_cvd',
+        order: 3,
+        title: '1.3 CVD 챔버 측정 입력',
+        shortTitle: 'CVD 측정',
+        type: InspectionItemType.measurement,
+        description: 'CVD 챔버 갭 측정값을 입력하세요.',
+        measurementTabs: [
+          MeasurementTabTemplate(
+            tabName: 'PM1',
+            pointCount: 4,
+            specMin: 10.0,
+            specMax: 10.2,
+            specLabel: 'Spec : 10.2mm(0/-0.2)',
+          ),
+        ],
+      ),
+      InspectionItemTemplate(
+        id: 'mp_4_photo',
+        order: 4,
+        title: '1.4 정비 사진 촬영',
+        shortTitle: '사진 기록',
+        type: InspectionItemType.photoLog,
+        description: '정비 상태를 촬영하세요.',
+        photoSlotLabels: ['정면', '후면', '내부'],
+      ),
+    ];
+    items.addAll(commonItems());
+    items.sort((a, b) => a.order.compareTo(b.order));
+    return InspectionTemplateSet(
+      id: 'tpl_mp',
+      groupId: 'grp_mp',
+      name: 'Mask Process 검수 양식',
+      items: items,
+    );
+  }
 
   static List<InspectionItemTemplate> allCommonItems() => commonItems();
 
