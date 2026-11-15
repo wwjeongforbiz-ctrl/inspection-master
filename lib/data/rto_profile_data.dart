@@ -46,4 +46,25 @@ class RtoProfileData {
   ];
 
   static int get pointCount => xValues.length;
+
+  /// 원본 엑셀 그래프와 동일하게, X축은 항상 -150~150mm 범위를 25mm 간격
+  /// 눈금(그리드선 13개)으로 표시한다. 실제 측정 포인트(-147~147)는 항상
+  /// 이 범위 안에 들어오므로 플롯 영역 양 끝에 약간의 여백만 생긴다.
+  static const double displayXMin = -150;
+  static const double displayXMax = 150;
+  static const List<double> displayXTicks = [
+    -150,
+    -125,
+    -100,
+    -75,
+    -50,
+    -25,
+    0,
+    25,
+    50,
+    75,
+    100,
+    125,
+    150,
+  ];
 }

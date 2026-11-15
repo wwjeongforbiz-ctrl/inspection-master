@@ -2539,25 +2539,22 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     // 최소화한다. 사진이 1장뿐인 행은 기존처럼 단독 표시하되 기본 크기를
     // 조금 더 줄인다.
     final multiImage = row.referenceImageUrls.length > 1 && !row.fullWidthImage;
-    // 요청("RTO Profile 도 Clamp Ring 측정 그래프 같은 디자인으로 그려줘"):
-    // 그래프 값을 이미 입력한(chartDataJson 보유) graphInput 행은 더 이상
-    // ChartImageGenerator가 그린 PNG 이미지를 보여주지 않고, 측정 항목
-    // (Heater Block/Clamp Ring)과 동일한 네이티브 CustomPainter 차트
-    // (RtoProfileChart)로 다시 그려서 톤을 통일한다. 아직 값을 입력하지
-    // 않은 경우에는 기존처럼 원본 참고 사진(엑셀 그래프 스캔본)을 그대로
-    // 보여줘 입력 기준을 확인할 수 있게 한다.
+    // 요청("RTO Profile 도 Clamp Ring 측정 그래프 같은 디자인으로 그려줘",
+    // "엑셀 그래프처럼 나오게 해줘. 범례 색깔도 실제 선 색과 맞게, 데이터가
+    // 없을 때도 X·Y축/범례/기본 제목은 있어야 돼"): graphInput 행은 값을
+    // 입력했든 안 했든 항상 같은 RtoExcelChartPainter로 그려진 네이티브
+    // 차트를 보여준다. 값을 입력하기 전에는 emptyRtoProfileChart()가 만든
+    // "빈 틀"(X·Y축/격자/범례/기본 제목 + Reference·상하한 고정값, PM1~3은
+    // 빈 선)을 보여주고, 값을 입력하면 저장된 chartDataJson으로 교체된다.
+    // 더 이상 원본 엑셀 스캔 사진을 결과처럼 보여주지 않는다(참고용으로만
+    // 접어서 제공).
+    final unitLocation = data.unitById(session.equipUnitId)?.location;
     final nativeChart = row.graphInput
-        ? tryBuildRtoProfileChart(row.chartDataJson)
+        ? (tryBuildRtoProfileChart(row.chartDataJson) ??
+              RtoProfileChart(
+                data: emptyRtoProfileChart(session, unitLocation: unitLocation),
+              ))
         : null;
-    // 요청("RTO 검수 항목 보면 왜 데이터를 넣지도 않았는데 이미 이미지가
-    // 들어가 있어? 데이터를 넣으면 그래프가 그려지게 해줘"): graphInput
-    // 행은 데이터를 아직 입력하지 않은 상태에서도 원본 문서의 엑셀 그래프
-    // 스캔 사진(참고용 양식 이미지)을 그대로 결과물처럼 보여줘서 "이미
-    // 그래프가 그려져 있다"는 오해를 줬다. 이제 graphInput 행은 데이터
-    // 입력 전에는 사진을 보여주지 않고 "아직 입력된 값이 없습니다"라는
-    // 빈 상태만 표시하며, 원본 참고 사진은 접어둔 섹션(기본 접힘)에서
-    // 필요할 때만 펼쳐 볼 수 있다. 값을 입력하면 즉시 앱이 직접 그린
-    // 네이티브 그래프(RtoProfileChart)로 교체된다.
     final showReferenceAsResult = !row.graphInput && row.referenceImageUrls.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
@@ -2566,7 +2563,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         children: [
           if (nativeChart != null) ...[
             Text(
-              '[${row.label}] 측정 결과',
+              row.chartDataJson == null
+                  ? '[${row.label}] 그래프 (값 입력 전 기본 틀)'
+                  : '[${row.label}] 측정 결과',
               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
             ),
             const SizedBox(height: 8),
@@ -2576,30 +2575,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 child: nativeChart,
               ),
             ),
-          ] else if (row.graphInput) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.show_chart, color: Colors.grey.shade400, size: 22),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '아직 입력된 그래프 데이터가 없습니다. 아래 버튼으로 측정값을 '
-                      '입력하면 그래프가 자동으로 그려집니다.',
-                      style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (row.referenceImageUrls.isNotEmpty)
+            if (row.graphInput && row.referenceImageUrls.isNotEmpty)
               Theme(
                 data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
@@ -2830,26 +2806,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     // 시작할 때 선택한 값(session)으로부터 항상 자동으로 반영되어야 하므로
     // 하드코딩하지 않는다. "Pyro1~5번"/"Measured" 같은 나머지 부분만 기본값
     // (최초 1회)으로 채워두고, 검수자가 아래 다이얼로그에서 직접 수정할 수
-    // 있게 한다.
-    ChartInputData newChart() => ChartInputData(
-      title: '',
-      xValues: RtoProfileData.xValues,
-      series: {
-        'Reference': List<double?>.from(RtoProfileData.reference),
-        'PM1': List<double?>.filled(RtoProfileData.pointCount, null),
-        'PM2': List<double?>.filled(RtoProfileData.pointCount, null),
-        'PM3': List<double?>.filled(RtoProfileData.pointCount, null),
-      },
-      tolUpper: List<double?>.from(RtoProfileData.upperLimit),
-      tolLower: List<double?>.from(RtoProfileData.lowerLimit),
-      titleSuffix1: 'Pyro1~5번',
-      titleSuffix2: 'Measured',
-      // 기본 허용오차 폭은 원본 엑셀 고정값 기준 Reference ± 3.0으로 동일하므로
-      // 첫 포인트 값으로 역산해 기본값을 채워둔다(검수자가 다르게 쓰고 싶으면
-      // 아래 입력란에서 직접 수정 가능).
-      toleranceMargin:
-          RtoProfileData.upperLimit[0] - RtoProfileData.reference[0],
-    );
+    // 있게 한다. 빈 틀 생성 로직은 rto_chart_title.dart의
+    // emptyRtoProfileChart()를 공유한다(화면 미리보기 빈 상태와 동일한
+    // 기본값, 중복 로직 없음).
+    final unitLocationForNew = data.unitById(session.equipUnitId)?.location;
+    ChartInputData newChart() =>
+        emptyRtoProfileChart(session, unitLocation: unitLocationForNew);
 
     ChartInputData chart;
     if (row.chartDataJson != null) {
