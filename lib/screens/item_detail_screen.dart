@@ -1013,15 +1013,27 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // (①번 부근, 상단) / "Gate"(⑦번 부근, 하단) 위치 라벨을 항목에 맞게 반환.
   // - Heater Block: Exhaust가 ① 바로 위, Gate가 ⑦ 바로 아래
   // - Clamp Ring : Exhaust가 ①~② 사이, Gate가 ⑦~⑧ 사이
+  // 요청(검수항목 그림이 참고 이미지와 다름): templateId 체크가 RTP 양식의
+  // 'rtp_1_9_clampring'만 확인해서, LR 양식의 'lr_1_9_clampring'(및
+  // heaterblock도 동일)에서는 8각형/Exhaust·Gate 라벨이 전혀 적용되지 않고
+  // 기본 12각형(원형)으로만 보이던 버그를 수정. LR/RTP 둘 다 인식하도록
+  // isHeaterBlock/isClampRing 헬퍼로 통일.
+  bool get _isHeaterBlock =>
+      item.templateId == 'rtp_1_8_heaterblock' ||
+      item.templateId == 'lr_1_8_heaterblock';
+  bool get _isClampRing =>
+      item.templateId == 'rtp_1_9_clampring' ||
+      item.templateId == 'lr_1_9_clampring';
+
   List<MeasurementReferenceLabel> _diagramReferenceLabels() {
-    if (item.templateId == 'rtp_1_8_heaterblock') {
+    if (_isHeaterBlock) {
       // Heater Block: ①번이 정확히 Exhaust 위치, ⑦번이 정확히 Gate 위치.
       return const [
         MeasurementReferenceLabel(text: 'Exhaust', position: 0),
         MeasurementReferenceLabel(text: 'Gate', position: 6),
       ];
     }
-    if (item.templateId == 'rtp_1_9_clampring') {
+    if (_isClampRing) {
       // Clamp Ring: Exhaust는 ①~② 사이(8각형 상단 평평한 변의 중앙, 0°),
       // Gate는 ⑦~⑧ 사이(하단 평평한 변의 중앙, 180°)에 위치.
       return const [
@@ -1036,7 +1048,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 반 스텝(포인트 12개 기준 30도의 절반 = 15도) 회전시킨다.
   // Heater Block은 ①번이 그대로 정상단(Exhaust)이므로 회전이 필요 없다(0).
   double _diagramRotationOffset() {
-    if (item.templateId == 'rtp_1_9_clampring') return 0.5;
+    if (_isClampRing) return 0.5;
     return 0;
   }
 
@@ -1048,7 +1060,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 모양으로 표시한다. Heater Block은 원형(12각형에 가까운 원)이 맞으므로
   // null을 반환해 기존 정n각형 렌더링을 그대로 사용한다.
   List<double>? _diagramPolygonVertexAngles() {
-    if (item.templateId == 'rtp_1_9_clampring') {
+    if (_isClampRing) {
       return const [-22.5, 22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5];
     }
     return null;
