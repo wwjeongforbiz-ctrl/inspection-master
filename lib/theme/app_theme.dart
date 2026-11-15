@@ -35,6 +35,25 @@ class AppColors {
   static const darkTextSecondary = Color(0xB3E7EAF0); // 다크 패널 보조 텍스트
 }
 
+/// [요청 반영] "슬라이드도 말고 그냥 바로 그 화면으로 들어가지면 된다"는
+/// 요청에 따라, 화면 전환 시 어떤 이동/확대 애니메이션도 주지 않고 즉시
+/// 다음 화면으로 바뀌도록 하는 전환 빌더. child를 그대로 반환해 자체
+/// 트랜지션 효과를 두지 않는다.
+class _NoAnimationPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _NoAnimationPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return child;
+  }
+}
+
 class AppTheme {
   static ThemeData light() {
     final base = ThemeData(
@@ -121,18 +140,17 @@ class AppTheme {
         indicatorColor: AppColors.accentDark,
       ),
       // [요청 반영] "좌측 메뉴 선택할 때마다 화면이 줌인/줌아웃 되는 것처럼
-      // 움직인다"는 지적 — Material 3 기본 페이지 전환 효과
-      // (ZoomPageTransitionsBuilder)가 화면 전환 시 확대/축소 애니메이션을
-      // 적용하기 때문이다. 모든 플랫폼에서 단순한 좌우 슬라이드 전환으로
-      // 통일해 줌 효과를 제거한다.
+      // 움직인다 / 슬라이드로 움직이는 것도 말고 그냥 바로 그 화면으로
+      // 들어가지면 된다"는 요청에 따라, 모든 플랫폼에서 전환 애니메이션
+      // 없이 즉시 화면이 바뀌도록 한다.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: _NoAnimationPageTransitionsBuilder(),
+          TargetPlatform.iOS: _NoAnimationPageTransitionsBuilder(),
+          TargetPlatform.windows: _NoAnimationPageTransitionsBuilder(),
+          TargetPlatform.macOS: _NoAnimationPageTransitionsBuilder(),
+          TargetPlatform.linux: _NoAnimationPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: _NoAnimationPageTransitionsBuilder(),
         },
       ),
     );
