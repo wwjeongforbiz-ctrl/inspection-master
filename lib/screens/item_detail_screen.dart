@@ -2549,6 +2549,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final nativeChart = row.graphInput
         ? tryBuildRtoProfileChart(row.chartDataJson)
         : null;
+    // 요청("RTO 검수 항목 보면 왜 데이터를 넣지도 않았는데 이미 이미지가
+    // 들어가 있어? 데이터를 넣으면 그래프가 그려지게 해줘"): graphInput
+    // 행은 데이터를 아직 입력하지 않은 상태에서도 원본 문서의 엑셀 그래프
+    // 스캔 사진(참고용 양식 이미지)을 그대로 결과물처럼 보여줘서 "이미
+    // 그래프가 그려져 있다"는 오해를 줬다. 이제 graphInput 행은 데이터
+    // 입력 전에는 사진을 보여주지 않고 "아직 입력된 값이 없습니다"라는
+    // 빈 상태만 표시하며, 원본 참고 사진은 접어둔 섹션(기본 접힘)에서
+    // 필요할 때만 펼쳐 볼 수 있다. 값을 입력하면 즉시 앱이 직접 그린
+    // 네이티브 그래프(RtoProfileChart)로 교체된다.
+    final showReferenceAsResult = !row.graphInput && row.referenceImageUrls.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
       child: Column(
@@ -2566,7 +2576,50 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 child: nativeChart,
               ),
             ),
-          ] else if (row.referenceImageUrls.isNotEmpty) ...[
+          ] else if (row.graphInput) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.show_chart, color: Colors.grey.shade400, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '아직 입력된 그래프 데이터가 없습니다. 아래 버튼으로 측정값을 '
+                      '입력하면 그래프가 자동으로 그려집니다.',
+                      style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (row.referenceImageUrls.isNotEmpty)
+              Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 8),
+                  title: Text(
+                    '[${row.label}] 원본 양식 참고 사진 보기 (입력 기준 참조용)',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                  children: [
+                    for (var i = 0; i < row.referenceImageUrls.length; i++)
+                      referenceImageFull(
+                        row.referenceImageUrls[i],
+                        maxHeight: 240,
+                        maxWidth: null,
+                      ),
+                  ],
+                ),
+              ),
+          ] else if (showReferenceAsResult) ...[
             Text(
               '[${row.label}] 참고 사진 (원본 문서, 눌러서 확대)',
               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
@@ -2596,24 +2649,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         ),
                       // 요청(임원 보고용 개선): 참고 사진이 화면을 과도하게
                       // 차지하지 않도록 기본 크기를 컴팩트하게 제한한다.
-                      // fullWidthImage(RTO Profile 그래프 등 원래 크게 봐야
-                      // 하는 특수 항목)만 예외적으로 폭 제한 없이 크게 표시.
-                      // item.referenceImageScale(기본 1.0)로 항목별 추가
-                      // 축소 가능 (예: ELEC SETTING/JUMPER는 0.7).
-                      // graphInput 행(RTO Profile 등 앱이 직접 그린 차트,
-                      // 2:1 비율 고정)은 referenceImageChart로 표시해 높이
-                      // 제한 없이 가로 폭을 항상 꽉 채운다.
-                      row.graphInput
-                          ? referenceImageChart(row.referenceImageUrls[i])
-                          : referenceImageFull(
-                              row.referenceImageUrls[i],
-                              maxHeight: row.fullWidthImage
-                                  ? 480
-                                  : 240 * item.referenceImageScale,
-                              maxWidth: row.fullWidthImage
-                                  ? null
-                                  : 420 * item.referenceImageScale,
-                            ),
+                      // fullWidthImage(원래 크게 봐야 하는 특수 항목)만
+                      // 예외적으로 폭 제한 없이 크게 표시. item.
+                      // referenceImageScale(기본 1.0)로 항목별 추가 축소
+                      // 가능 (예: ELEC SETTING/JUMPER는 0.7).
+                      referenceImageFull(
+                        row.referenceImageUrls[i],
+                        maxHeight: row.fullWidthImage
+                            ? 480
+                            : 240 * item.referenceImageScale,
+                        maxWidth: row.fullWidthImage
+                            ? null
+                            : 420 * item.referenceImageScale,
+                      ),
                     ],
                   ),
                 ),
