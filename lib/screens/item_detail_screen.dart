@@ -2575,26 +2575,6 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 child: nativeChart,
               ),
             ),
-            if (row.graphInput && row.referenceImageUrls.isNotEmpty)
-              Theme(
-                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: const EdgeInsets.only(bottom: 8),
-                  title: Text(
-                    '[${row.label}] 원본 양식 참고 사진 보기 (입력 기준 참조용)',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                  ),
-                  children: [
-                    for (var i = 0; i < row.referenceImageUrls.length; i++)
-                      referenceImageFull(
-                        row.referenceImageUrls[i],
-                        maxHeight: 240,
-                        maxWidth: null,
-                      ),
-                  ],
-                ),
-              ),
           ] else if (showReferenceAsResult) ...[
             Text(
               '[${row.label}] 참고 사진 (원본 문서, 눌러서 확대)',
