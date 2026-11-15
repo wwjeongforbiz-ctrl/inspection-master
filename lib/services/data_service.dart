@@ -275,7 +275,11 @@ class DataService extends ChangeNotifier {
     // v38: [요청 반영] 유진테크(EUGENE)/한화세미텍(HANWHA) 고객사를 목록에서
     // 제거하고, 서버 RPA(07)는 앱의 RPA2와 동일한 설비군임을 확인해 순번을
     // 확정했다. seedVersion을 올려 _customersBox를 재시딩한다.
-    const seedVersion = 38;
+    // v39: [요청 반영] "검수 양식에 MP는 지워줘" — MP 설비군/검수 양식
+    // (mpTemplateSet, grp_mp, 관련 호기 eq_3, 매핑표 내 'MP' 항목)을 모두
+    // 제거했다. seedVersion을 올려 groups/units/templates를 재시딩해야
+    // 기존에 이미 시딩된 기기에서도 MP가 실제로 사라진다.
+    const seedVersion = 39;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -305,7 +309,6 @@ class DataService extends ChangeNotifier {
     }
     for (final t in [
       SeedData.lrTemplateSet(),
-      SeedData.mpTemplateSet(),
       SeedData.rtpTemplateSet(),
     ]) {
       await _templatesBox.put(t.id, t.toJson());
