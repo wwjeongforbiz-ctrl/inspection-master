@@ -6,16 +6,38 @@ import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_re
 import '../services/digital_ink_service.dart';
 import '../theme/app_theme.dart';
 
-/// 펜(스타일러스)/손가락으로 숫자를 직접 써서 인식시키는 손글씨 입력 패드.
+/// 펜(스타일러스)/손가락으로 직접 써서 인식시키는 손글씨 입력 패드.
 ///
 /// Android/iOS 네이티브 앱(APK)에서만 동작한다 (Web 미리보기 미지원 —
 /// [DigitalInkService.isSupported] 참고). Surface 등 Windows 태블릿에서
 /// 웹으로 접속하는 경우에도 현재는 지원되지 않는다.
+///
+/// [요청 반영] 기존에는 측정값(숫자) 전용이었으나, MFC P/N·S/N처럼 영문+숫자가
+/// 섞인 긴 텍스트도 펜으로 써서 자동 인식할 수 있도록 [isTextMode]를 추가했다.
+/// 숫자 모드에서는 기존처럼 [onRecognized](double)가 호출되고, 텍스트 모드에서는
+/// [onTextRecognized](String)가 호출된다. 텍스트 모드는 입력 길이가 길 수 있어
+/// 쓰기 칸을 더 넓게 표시한다.
 class HandwritingPad extends StatefulWidget {
-  /// 숫자 인식에 성공했을 때 호출된다.
-  final ValueChanged<double> onRecognized;
+  /// 숫자 인식에 성공했을 때 호출된다 (숫자 모드에서만 사용).
+  final ValueChanged<double>? onRecognized;
 
-  const HandwritingPad({super.key, required this.onRecognized});
+  /// 텍스트 인식에 성공했을 때 호출된다 (텍스트 모드에서만 사용).
+  final ValueChanged<String>? onTextRecognized;
+
+  /// true면 P/N·S/N 등 영문+숫자 혼합 텍스트 인식 모드로 동작한다.
+  /// false(기본값)면 기존처럼 숫자만 인식하는 모드로 동작한다.
+  final bool isTextMode;
+
+  const HandwritingPad({
+    super.key,
+    this.onRecognized,
+    this.onTextRecognized,
+    this.isTextMode = false,
+  }) : assert(
+         (isTextMode && onTextRecognized != null) ||
+             (!isTextMode && onRecognized != null),
+         'isTextMode에 맞는 콜백(onRecognized/onTextRecognized)을 전달해야 합니다.',
+       );
 
   @override
   State<HandwritingPad> createState() => _HandwritingPadState();
@@ -80,8 +102,21 @@ class _HandwritingPadState extends State<HandwritingPad> {
       width: _canvasSize.width,
       height: _canvasSize.height,
     );
-    final value = DigitalInkService.firstNumberFrom(candidates);
     if (!mounted) return;
+
+    if (widget.isTextMode) {
+      final text = DigitalInkService.firstTextFrom(candidates);
+      setState(() {
+        _recognizing = false;
+        _resultText = text == null ? '인식 실패 - 다시 써주세요' : '인식됨: $text';
+      });
+      if (text != null) {
+        widget.onTextRecognized!(text);
+      }
+      return;
+    }
+
+    final value = DigitalInkService.firstNumberFrom(candidates);
     setState(() {
       _recognizing = false;
       _resultText = candidates.isEmpty
@@ -91,7 +126,7 @@ class _HandwritingPadState extends State<HandwritingPad> {
                 : '숫자를 찾지 못했습니다 (${candidates.first.text})');
     });
     if (value != null) {
-      widget.onRecognized(value);
+      widget.onRecognized!(value);
     }
   }
 
@@ -164,9 +199,11 @@ class _HandwritingPadState extends State<HandwritingPad> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          '펜(또는 손가락)으로 숫자를 써주세요',
-          style: TextStyle(fontSize: 12, color: Colors.grey),
+        Text(
+          widget.isTextMode
+              ? '펜(또는 손가락)으로 영문/숫자를 써주세요 (예: MKS-GE50A, SN12345)'
+              : '펜(또는 손가락)으로 숫자를 써주세요',
+          style: const TextStyle(fontSize: 12, color: Colors.grey),
         ),
         const SizedBox(height: 6),
         LayoutBuilder(

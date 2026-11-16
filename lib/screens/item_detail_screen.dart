@@ -1009,6 +1009,96 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     }
   }
 
+  // [요청 반영] MFC P/N·S/N, Lot Number 등 "영문+숫자가 섞인 긴 텍스트"
+  // 항목도 태블릿 펜으로 직접 써서 자동 입력할 수 있도록 하는 공용 다이얼로그.
+  // 측정값 입력(_showPointInputDialog)과 동일한 "키보드 / 펜으로 쓰기" 토글
+  // 패턴을 재사용하되, 숫자가 아닌 전체 문자열(firstTextFrom)을 그대로 받는다.
+  // 펜으로 쓴 결과는 입력칸에 바로 반영되며, 길게 써야 할 경우 지우고 이어서
+  // 쓰면 기존 값 뒤에 이어붙는다(한 번에 다 쓰기 어려운 P/N 등을 고려).
+  Future<String?> _showTextInputDialog({
+    required String title,
+    required String initialText,
+  }) async {
+    final tempCtrl = TextEditingController(text: initialText);
+    bool usePen = false;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(title),
+          content: SizedBox(
+            width: 340,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (DigitalInkService.isSupported)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(
+                          value: false,
+                          label: Text('키보드'),
+                          icon: Icon(Icons.keyboard, size: 16),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          label: Text('펜으로 쓰기'),
+                          icon: Icon(Icons.edit, size: 16),
+                        ),
+                      ],
+                      selected: {usePen},
+                      onSelectionChanged: (s) =>
+                          setDialogState(() => usePen = s.first),
+                    ),
+                  ),
+                if (usePen)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      HandwritingPad(
+                        isTextMode: true,
+                        onTextRecognized: (text) {
+                          // 긴 P/N·S/N은 한 번에 다 쓰기 어려우므로, 이미
+                          // 입력된 값이 있으면 이어붙이고 없으면 그대로 채운다.
+                          tempCtrl.text = tempCtrl.text.isEmpty
+                              ? text
+                              : '${tempCtrl.text} $text';
+                          setDialogState(() {});
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: tempCtrl,
+                        decoration: const InputDecoration(
+                          labelText: '인식된 값 (직접 수정 가능)',
+                          isDense: true,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  TextField(controller: tempCtrl, autofocus: true),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('취소'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(tempCtrl.text),
+              child: const Text('확인'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return result;
+  }
+
   // 참조 이미지(Heater Block / Clamp Ring 실측 양식)에 표시된 "Exhaust"
   // (①번 부근, 상단) / "Gate"(⑦번 부근, 하단) 위치 라벨을 항목에 맞게 반환.
   // - Heater Block: Exhaust가 ① 바로 위, Gate가 ⑦ 바로 아래
@@ -3619,6 +3709,42 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       required ValueChanged<String> onChanged,
       VoidCallback? onApply,
     }) {
+      // [요청 반영: MFC Maker/P·N/S·N 펜 수기 입력] 펜 아이콘을 탭하면
+      // 키보드/펜 토글이 포함된 공용 다이얼로그(_showTextInputDialog)를 열어
+      // 긴 영숫자 텍스트(P/N, S/N 등)를 수기로 이어 써서 인식할 수 있다.
+      // Maker/P·N 필드는 기존 "일괄 적용(copy_all)" 아이콘이 suffixIcon을
+      // 이미 쓰고 있으므로, 두 아이콘을 Row로 함께 배치해 기능이 겹치지
+      // 않도록 한다.
+      Future<void> onPenTap() async {
+        final result = await _showTextInputDialog(
+          title: hint,
+          initialText: ctrl.text,
+        );
+        if (result != null) {
+          ctrl.text = result;
+          onChanged(result);
+        }
+      }
+
+      final icons = <Widget>[
+        if (onApply != null)
+          Tooltip(
+            message: '같은 그룹의 다른 PM에 일괄 적용',
+            child: InkWell(
+              onTap: onApply,
+              child: const Icon(Icons.copy_all, size: 14),
+            ),
+          ),
+        if (DigitalInkService.isSupported)
+          Tooltip(
+            message: '펜으로 수기 입력',
+            child: InkWell(
+              onTap: onPenTap,
+              child: const Icon(Icons.edit, size: 14),
+            ),
+          ),
+      ];
+
       return SizedBox(
         width: colWidth,
         height: 36,
@@ -3639,17 +3765,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               borderSide: BorderSide(color: AppColors.cardBorder),
             ),
             isCollapsed: false,
-            suffixIcon: onApply == null
+            suffixIcon: icons.isEmpty
                 ? null
-                : Tooltip(
-                    message: '같은 그룹의 다른 PM에 일괄 적용',
-                    child: InkWell(
-                      onTap: onApply,
-                      child: const Icon(Icons.copy_all, size: 14),
-                    ),
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < icons.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 2),
+                        icons[i],
+                      ],
+                    ],
                   ),
-            suffixIconConstraints: const BoxConstraints(
-              minWidth: 22,
+            suffixIconConstraints: BoxConstraints(
+              minWidth: icons.length > 1 ? 40 : 22,
               minHeight: 22,
             ),
           ),
@@ -3977,23 +4105,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   Widget _textCell(TableRowResult row, int ci, TableCellResult cell) {
     return GestureDetector(
       onTap: () async {
-        final ctrl = TextEditingController(text: cell.textValue);
-        final result = await showDialog<String>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(row.label),
-            content: TextField(controller: ctrl, autofocus: true),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('취소'),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(ctx).pop(ctrl.text),
-                child: const Text('확인'),
-              ),
-            ],
-          ),
+        final result = await _showTextInputDialog(
+          title: row.label,
+          initialText: cell.textValue,
         );
         if (result != null) {
           setState(() => cell.textValue = result);
@@ -4030,6 +4144,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 요청(2.18 Lamp Check Lot Number/개수 확인): Lot Number처럼 입력할
   // 내용이 길어 팝업(AlertDialog)으로 입력하면 불편한 text 셀을, 팝업 대신
   // 표 셀 안에 바로 여러 줄 입력 가능한 TextField로 표시한다.
+  // [요청 반영] MFC P/N·S/N처럼 길게 수기로 써야 하는 항목도 태블릿 펜으로
+  // 쓰면 자동 인식되도록, 연필 아이콘(suffixIcon)으로 펜 입력 다이얼로그를
+  // 열 수 있게 했다 (Web 등 미지원 플랫폼에서는 아이콘 자체를 숨긴다).
   Widget _inlineTextCell(TableRowResult row, int ci, TableCellResult cell) {
     final ctrl = _inlineTextCtrls.putIfAbsent(
       cell,
@@ -4058,6 +4175,31 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide(color: AppColors.cardBorder),
+          ),
+          suffixIcon: DigitalInkService.isSupported
+              ? Tooltip(
+                  message: '펜으로 쓰기',
+                  child: InkWell(
+                    onTap: () async {
+                      final result = await _showTextInputDialog(
+                        title: row.label,
+                        initialText: cell.textValue,
+                      );
+                      if (result != null) {
+                        setState(() {
+                          cell.textValue = result;
+                          ctrl.text = result;
+                        });
+                        _save();
+                      }
+                    },
+                    child: const Icon(Icons.edit, size: 16),
+                  ),
+                )
+              : null,
+          suffixIconConstraints: const BoxConstraints(
+            minWidth: 28,
+            minHeight: 28,
           ),
         ),
         onChanged: (v) {
