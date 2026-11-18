@@ -467,11 +467,17 @@ class DocumentExportService {
                       ),
                     ),
                   ),
-                  pw.SizedBox(height: 8),
-                  pw.Text(
-                    '(${coverLabel.process} 공정용)',
-                    style: pw.TextStyle(font: fontData, fontSize: 14),
-                  ),
+                  // [요청 반영] LR/LPRR/RPNA/LR2 등 공정명이 지정된 설비군만
+                  // "(OOO 공정용)" 괄호 줄을 표시하고, MP/MPn/LPO 등 공정명이
+                  // 없는 설비군은 이 줄 자체를 아예 그리지 않는다
+                  // (equip_cover_label.dart: kGroupProcessLabels에 없으면 process=null).
+                  if (coverLabel.process != null) ...[
+                    pw.SizedBox(height: 8),
+                    pw.Text(
+                      coverLabel.processLabelText,
+                      style: pw.TextStyle(font: fontData, fontSize: 14),
+                    ),
+                  ],
                 ],
               ),
             ),

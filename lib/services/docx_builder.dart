@@ -392,9 +392,17 @@ class DocxBuilder {
     buf.write(
       '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="160"/></w:pPr>${_run("INSPECTION CHECK SHEET", bold: true, size: 48, color: "000000", underline: true)}</w:p>',
     );
-    buf.write(
-      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="600"/></w:pPr>${_run("(${coverLabel.process} 공정용)", size: 28, color: "000000")}</w:p>',
-    );
+    // [요청 반영] LR/LPRR/RPNA/LR2 등 공정명이 지정된 설비군만 "(OOO 공정용)"
+    // 괄호 줄을 표시하고, MP/MPn/LPO 등 공정명이 없는 설비군은 이 문단 자체를
+    // 생성하지 않는다(equip_cover_label.dart: kGroupProcessLabels에 없으면
+    // process=null).
+    if (coverLabel.process != null) {
+      buf.write(
+        '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="600"/></w:pPr>${_run(coverLabel.processLabelText, size: 28, color: "000000")}</w:p>',
+      );
+    } else {
+      buf.write('<w:p><w:pPr><w:spacing w:after="600"/></w:pPr></w:p>');
+    }
     // 요청(신규): 표지 정보표가 PDF(coverRow, margin: horizontal 40 좌우
     // 대칭)와 달리 Word에서는 좌측에만 tblInd(800dxa)를 주고 폭은 그대로
     // 100%(5000 pct)로 둬서, 표 오른쪽이 우측 여백을 넘어 페이지 끝까지

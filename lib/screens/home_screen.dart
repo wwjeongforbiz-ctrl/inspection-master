@@ -1452,11 +1452,17 @@ class _CoverPreview extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(height: _px(8)),
-        Text(
-          hasSelection ? '(${_coverLabel.process} 공정용)' : '',
-          style: TextStyle(fontSize: _px(14), color: Colors.black),
-        ),
+        // [요청 반영] LR/LPRR/RPNA/LR2 등 공정명이 지정된 설비군만 "(OOO 공정용)"
+        // 줄을 보여주고, MP/MPn/LPO 등 공정명이 없는 설비군은 실제 PDF/Word
+        // 출력과 동일하게 이 줄의 공간 자체를 접는다(equip_cover_label.dart:
+        // kGroupProcessLabels에 없으면 process=null).
+        if (hasSelection && _coverLabel.process != null) ...[
+          SizedBox(height: _px(8)),
+          Text(
+            _coverLabel.processLabelText,
+            style: TextStyle(fontSize: _px(14), color: Colors.black),
+          ),
+        ],
       ],
     );
   }
