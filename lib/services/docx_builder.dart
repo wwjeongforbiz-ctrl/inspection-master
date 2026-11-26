@@ -36,7 +36,11 @@ List<_DocxPhotoSlotGridRow>? _docxPhotoSlotGridRows(
     if (preParts[0] != postParts[0]) return null;
     if (preParts[1] != 'Pre' || postParts[1] != 'Post') return null;
     rows.add(
-      _DocxPhotoSlotGridRow(preParts[0], preSlot.base64Data, postSlot.base64Data),
+      _DocxPhotoSlotGridRow(
+        preParts[0],
+        preSlot.base64Data,
+        postSlot.base64Data,
+      ),
     );
   }
   return rows;
@@ -62,6 +66,7 @@ class DocxBuilder {
   static Future<Uint8List> build(
     InspectionSession session, {
     String? equipModel,
+    String? revisionLabel,
     Map<String, Uint8List> referenceImages = const {},
   }) async {
     final yieldSw = Stopwatch()..start();
@@ -79,6 +84,13 @@ class DocxBuilder {
     // [요청 반영] 표지 제목/공정 라벨은 설비군(session.groupName)에 따라
     // 동적으로 결정한다(equip_cover_label.dart, PDF와 동일 기준).
     final coverLabel = resolveEquipCoverLabel(session.groupName);
+    // [요청 반영, Rev. 관리 A안] 바닥글 Rev. 표기는 호출 측(화면)에서 세션이
+    // 사용한 양식(InspectionTemplateSet)의 최신 개정 이력을 조회해 전달한다.
+    // 전달되지 않거나(개정 이력이 아직 없는 설비군) 빈 값이면 기존 고정
+    // 문구(kDefaultRevisionLabel)로 폴백한다.
+    final revLabel = (revisionLabel != null && revisionLabel.isNotEmpty)
+        ? revisionLabel
+        : kDefaultRevisionLabel;
     final bodyXml = StringBuffer();
 
     // 요청: 표지(커버) 페이지에는 머리글/바닥글이 없고, 그 이후 모든 페이지
@@ -102,7 +114,9 @@ class DocxBuilder {
       final item = session.items[i];
       final partTitle = partSectionTitleForTemplateId(item.templateId);
       if (partTitle != null && partTitle != lastPartLabel) {
-        bodyXml.write(_partSectionHeader(partTitle, isFirst: lastPartLabel == null));
+        bodyXml.write(
+          _partSectionHeader(partTitle, isFirst: lastPartLabel == null),
+        );
         lastPartLabel = partTitle;
       }
       bodyXml.write(_itemSection(item, images, referenceImages));
@@ -156,7 +170,7 @@ class DocxBuilder {
     final headerTableXml = _pageHeaderTable(session, model);
     final headerFirstXml = _hdrFtrWrap('w:hdr', headerTableXml);
     final headerDefaultXml = _hdrFtrWrap('w:hdr', headerTableXml);
-    final footerTableXml = _footerParagraph(model);
+    final footerTableXml = _footerParagraph(model, revLabel);
     final footerFirstXml = _hdrFtrWrap('w:ftr', footerTableXml);
     final footerDefaultXml = _hdrFtrWrap('w:ftr', footerTableXml);
 
@@ -344,7 +358,12 @@ class DocxBuilder {
   }) {
     final segments = parseSpecRedSegments(text);
     if (segments.length == 1 && !segments.first.red) {
-      return _tcell(text, widthPct: widthPct, widthType: widthType, align: align);
+      return _tcell(
+        text,
+        widthPct: widthPct,
+        widthType: widthType,
+        align: align,
+      );
     }
     final runs = segments
         .map((s) => _run(s.text, size: 20, color: s.red ? 'FF0000' : '000000'))
@@ -536,7 +555,7 @@ class DocxBuilder {
     return buf.toString();
   }
 
-  static String _footerParagraph(String model) {
+  static String _footerParagraph(String model, String revLabel) {
     // 요청(Round5 #2): PDF 바닥글은 Rev. / AP SYSTEMS / 모델명 3개 항목을
     // Row(spaceBetween)로 좌측-중앙-우측 끝에 각각 배치한다. Word도 동일한
     // 레이아웃을 내도록, 테두리 없는 3칸 표(각 칸 좌/중/우 정렬)로 재구성한다.
@@ -553,7 +572,7 @@ class DocxBuilder {
         '<w:tblGrid><w:gridCol w:w="1667"/><w:gridCol w:w="1666"/><w:gridCol w:w="1667"/></w:tblGrid>'
         '<w:tr>'
         '<w:tc><w:tcPr><w:tcW w:w="1667" w:type="pct"/><w:tcMar><w:top w:w="40" w:type="dxa"/></w:tcMar></w:tcPr>'
-        '<w:p><w:pPr><w:spacing w:before="40" w:after="0"/><w:jc w:val="left"/></w:pPr>${_run("Rev. B01 (2022.10)", size: 20, color: "888888")}</w:p></w:tc>'
+        '<w:p><w:pPr><w:spacing w:before="40" w:after="0"/><w:jc w:val="left"/></w:pPr>${_run(revLabel, size: 20, color: "888888")}</w:p></w:tc>'
         '<w:tc><w:tcPr><w:tcW w:w="1666" w:type="pct"/><w:tcMar><w:top w:w="40" w:type="dxa"/></w:tcMar></w:tcPr>'
         '<w:p><w:pPr><w:spacing w:before="40" w:after="0"/><w:jc w:val="center"/></w:pPr>${_run("AP SYSTEMS Corporation", bold: true, size: 20, color: "1B365D")}</w:p></w:tc>'
         '<w:tc><w:tcPr><w:tcW w:w="1667" w:type="pct"/><w:tcMar><w:top w:w="40" w:type="dxa"/></w:tcMar></w:tcPr>'
@@ -623,10 +642,18 @@ class DocxBuilder {
     final dateOnlyFmt = DateFormat('yyyy-MM-dd');
     final rows = StringBuffer();
 
-    String row(String category, String checkPoint, List<String> causes, String detail, DateTime? resolvedDate) {
+    String row(
+      String category,
+      String checkPoint,
+      List<String> causes,
+      String detail,
+      DateTime? resolvedDate,
+    ) {
       final causeText = causes.isNotEmpty ? causes.join(', ') : '-';
       final detailText = detail.isNotEmpty ? detail : '-';
-      final resolvedText = resolvedDate != null ? dateOnlyFmt.format(resolvedDate) : '미개선';
+      final resolvedText = resolvedDate != null
+          ? dateOnlyFmt.format(resolvedDate)
+          : '미개선';
       final resolvedColor = resolvedDate != null ? '28A745' : 'DC3545';
       return '<w:tr>${_tcell(category, widthPct: 900, align: "left")}'
           '${_tcell(checkPoint, widthPct: 1600, align: "left")}'
@@ -642,12 +669,28 @@ class DocxBuilder {
           ? itemCategoryLabel(cat)
           : '$partLabel ${itemCategoryLabel(cat)}';
       if (item.ngCauses.isNotEmpty || item.ngDetail.isNotEmpty) {
-        rows.write(row(categoryText, item.title, item.ngCauses, item.ngDetail, item.ngResolvedDate));
+        rows.write(
+          row(
+            categoryText,
+            item.title,
+            item.ngCauses,
+            item.ngDetail,
+            item.ngResolvedDate,
+          ),
+        );
       }
       for (final r in item.tableRows) {
         if (!r.hasNg) continue;
         if (r.ngCauses.isEmpty && r.ngDetail.isEmpty) continue;
-        rows.write(row(categoryText, '${item.title} - ${r.label}', r.ngCauses, r.ngDetail, r.ngResolvedDate));
+        rows.write(
+          row(
+            categoryText,
+            '${item.title} - ${r.label}',
+            r.ngCauses,
+            r.ngDetail,
+            r.ngResolvedDate,
+          ),
+        );
       }
     }
 
@@ -742,9 +785,9 @@ class DocxBuilder {
   static String _sectPr({bool withHeaderFooter = false}) {
     final refs = withHeaderFooter
         ? '<w:headerReference w:type="first" r:id="rIdHeaderFirst"/>'
-            '<w:headerReference w:type="default" r:id="rIdHeaderDefault"/>'
-            '<w:footerReference w:type="first" r:id="rIdFooterFirst"/>'
-            '<w:footerReference w:type="default" r:id="rIdFooterDefault"/>'
+              '<w:headerReference w:type="default" r:id="rIdHeaderDefault"/>'
+              '<w:footerReference w:type="first" r:id="rIdFooterFirst"/>'
+              '<w:footerReference w:type="default" r:id="rIdFooterDefault"/>'
         : '';
     final titlePg = withHeaderFooter ? '<w:titlePg/>' : '';
     // 요청 #3(페이지 수 통일): 기존 좌우 여백(1134twips=0.79in)이 PDF 쪽
@@ -794,17 +837,10 @@ class DocxBuilder {
     // 이 두 항목만 짧은 표시명(shortTitle)을 사용한다.
     final displayTitle =
         (item.templateId.startsWith('rtp_5_') ||
-                item.templateId.startsWith('rtp_6_'))
-            ? item.shortTitle
-            : item.title;
-    buf.write(
-      _run(
-        '$displayTitle   ',
-        bold: true,
-        size: 24,
-        color: '1B365D',
-      ),
-    );
+            item.templateId.startsWith('rtp_6_'))
+        ? item.shortTitle
+        : item.title;
+    buf.write(_run('$displayTitle   ', bold: true, size: 24, color: '1B365D'));
     buf.write(_run('[$statusText]', bold: true, size: 22, color: statusColor));
     buf.write('</w:p>');
 
@@ -954,7 +990,9 @@ class DocxBuilder {
                   '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>'
                   '<w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr><w:tr>',
                 );
-                buf.write('<w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/></w:tcPr>');
+                buf.write(
+                  '<w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/></w:tcPr>',
+                );
                 buf.write('<w:p><w:pPr><w:jc w:val="center"/></w:pPr>');
                 // 본문 usable width(A4, 좌우 여백 1134twips씩)는 약 642px(96dpi
                 // 기준). 원본 차트 비율(1400x700=2:1)을 유지해 세로 크기를 계산한다.
@@ -987,8 +1025,7 @@ class DocxBuilder {
                   for (var ci = 0; ci < chunk.length; ci++) {
                     final bytes = chunk[ci];
                     final labelIdx = gi + ci;
-                    final caption =
-                        labelIdx < r.referenceImageLabels.length
+                    final caption = labelIdx < r.referenceImageLabels.length
                         ? r.referenceImageLabels[labelIdx]
                         : '';
                     final imgRef = _registerImageBytes(images, bytes);
@@ -1056,7 +1093,9 @@ class DocxBuilder {
               refIdx += 2;
             } else {
               // 짝지을 다음 행이 없는 마지막 1장: 나머지 50% 폭은 빈 칸으로 둔다.
-              buf.write('<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr><w:p/></w:tc>');
+              buf.write(
+                '<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr><w:p/></w:tc>',
+              );
               refIdx++;
             }
             buf.write('</w:tr></w:tbl><w:p/>');
@@ -1159,11 +1198,7 @@ class DocxBuilder {
         120,
         260,
       );
-      String gridCell(
-        String text, {
-        bool header = false,
-        int? widthDxa,
-      }) {
+      String gridCell(String text, {bool header = false, int? widthDxa}) {
         final shading = header ? '<w:shd w:val="clear" w:fill="E9EEF6"/>' : '';
         return '<w:tc><w:tcPr><w:tcW w:w="${widthDxa ?? chamberColDxa}" w:type="dxa"/>$shading<w:vAlign w:val="center"/></w:tcPr>'
             '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${_run(text, bold: header, size: 20, color: header ? "1B365D" : "000000")}</w:p></w:tc>';
@@ -1362,8 +1397,10 @@ class DocxBuilder {
         bytes[3] == 0x47) {
       // PNG: IHDR 청크(8바이트 시그니처+4바이트 길이+4바이트 "IHDR" 뒤)
       // 16~19바이트=width, 20~23바이트=height (big-endian).
-      final w = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
-      final h = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+      final w =
+          (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+      final h =
+          (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
       return (w > 0 && h > 0) ? (w, h) : null;
     }
     if (bytes.length > 4 && bytes[0] == 0xFF && bytes[1] == 0xD8) {
@@ -1375,14 +1412,17 @@ class DocxBuilder {
           continue;
         }
         final marker = bytes[offset + 1];
-        if (marker == 0xD8 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+        if (marker == 0xD8 ||
+            marker == 0x01 ||
+            (marker >= 0xD0 && marker <= 0xD7)) {
           offset += 2;
           continue;
         }
         if (marker == 0xD9) break; // EOI
         if (offset + 4 > bytes.length) break;
         final blockLen = (bytes[offset + 2] << 8) | bytes[offset + 3];
-        final isSOF = marker >= 0xC0 &&
+        final isSOF =
+            marker >= 0xC0 &&
             marker <= 0xCF &&
             marker != 0xC4 &&
             marker != 0xC8 &&
@@ -1695,7 +1735,9 @@ class DocxBuilder {
       } else {
         for (var ci = 0; ci < cols.length; ci++) {
           final content = cellContent(ci);
-          buf.write(_tcell(content.key, widthPct: colPct, color: content.value));
+          buf.write(
+            _tcell(content.key, widthPct: colPct, color: content.value),
+          );
         }
       }
       buf.write('</w:tr>');
@@ -1708,7 +1750,10 @@ class DocxBuilder {
     return _registerImageBytes(images, base64Decode(base64Data));
   }
 
-  static _ImageRef _registerImageBytes(List<_ImageRef> images, Uint8List bytes) {
+  static _ImageRef _registerImageBytes(
+    List<_ImageRef> images,
+    Uint8List bytes,
+  ) {
     final id = images.length + 1;
     final relId = 'rIdImg$id';
     final isPng =

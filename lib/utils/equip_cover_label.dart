@@ -32,9 +32,8 @@ class EquipCoverLabel {
 
   /// process가 있을 때만 "(RTS 공정용)" 형태의 문자열을 반환하고,
   /// 없으면 빈 문자열을 반환한다(PDF/Word/미리보기 공통 사용).
-  String get processLabelText => process == null || process!.isEmpty
-      ? ''
-      : '($process 공정용)';
+  String get processLabelText =>
+      process == null || process!.isEmpty ? '' : '($process 공정용)';
 }
 
 /// 설비군 코드 → 표지 공정명 매핑.
@@ -55,6 +54,13 @@ const Map<String, String> kGroupProcessLabels = {
   'RPNA': 'RPNA',
   'LR2': 'MEB RTA',
 };
+
+/// [요청 반영, Rev. 관리 A안] PDF/Word/미리보기 바닥글의 Rev. 표기를 양식의
+/// 개정 이력(InspectionTemplateSet.latestRevisionLabel)과 자동 연동한다.
+/// 개정 이력이 아직 등록되지 않은 설비군(MP/MPn/LPO 등)은 이 기본값을 그대로
+/// 사용해, 기존 하드코딩 문구와 동일한 화면을 유지한다(이력 추가 시 자동으로
+/// 해당 설비군 고유의 최신 Rev.로 바뀐다).
+const String kDefaultRevisionLabel = 'Rev. B01 (2022.10)';
 
 /// [groupNameOrCode](설비군 코드 또는 이름, seed_data.dart 기준 둘은 항상 동일한
 /// 값)에 해당하는 표지 제목/공정 라벨을 결정한다. 값이 없거나 알 수 없는

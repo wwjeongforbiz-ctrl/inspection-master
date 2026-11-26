@@ -1278,6 +1278,18 @@ class DataService extends ChangeNotifier {
   List<InspectionTemplateSet> templateSetsForGroup(String groupId) =>
       templateSets.where((t) => t.groupId == groupId).toList();
 
+  /// [요청 반영] 세션(InspectionSession.templateSetId)이 실제로 사용한
+  /// 양식을 id로 바로 조회한다. PDF/Word 바닥글의 Rev. 표기를 "세션이 시작될
+  /// 당시의 양식"의 개정 이력과 연동하기 위해 사용(document_export_service.dart/
+  /// docx_builder.dart).
+  InspectionTemplateSet? templateSetById(String id) {
+    try {
+      return templateSets.firstWhere((t) => t.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 하위호환/편의용: 설비군의 공통 양식만 조회 (customerId == null)
   InspectionTemplateSet? templateSetForGroup(String groupId) {
     try {
@@ -1449,7 +1461,10 @@ class DataService extends ChangeNotifier {
   /// 깜빡이고 레이아웃이 순간적으로 깨지는 문제(요청 반영: 검사 완료 화면
   /// 서명란 입력 시 화면이 이상하게 보이는 버그 수정)가 있어, 그런 경우에는
   /// notify: false로 호출해 저장만 조용히 수행한다.
-  Future<void> updateSession(InspectionSession session, {bool notify = true}) async {
+  Future<void> updateSession(
+    InspectionSession session, {
+    bool notify = true,
+  }) async {
     await _saveSession(session);
     if (notify) notifyListeners();
   }

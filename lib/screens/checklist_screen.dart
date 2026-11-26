@@ -51,33 +51,38 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       await DocumentExportService.exportAndSharePdf(
         session,
         equipModel: data.unitById(session.equipUnitId)?.customerModel,
+        // [요청 반영, Rev. 관리 A안] 세션이 사용한 양식의 최신 개정 이력을
+        // 바닥글 Rev. 표기에 반영한다(없으면 기본값으로 자동 폴백).
+        revisionLabel: data
+            .templateSetById(session.templateSetId)
+            ?.latestRevisionLabel,
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('PDF 출력 실패: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('PDF 출력 실패: $e')));
       }
     } finally {
       if (mounted) setState(() => _exportingPdf = false);
     }
   }
 
-  Future<void> _exportWord(
-    InspectionSession session,
-    DataService data,
-  ) async {
+  Future<void> _exportWord(InspectionSession session, DataService data) async {
     setState(() => _exportingWord = true);
     try {
       await DocumentExportService.exportAndShareWord(
         session,
         equipModel: data.unitById(session.equipUnitId)?.customerModel,
+        revisionLabel: data
+            .templateSetById(session.templateSetId)
+            ?.latestRevisionLabel,
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Word 출력 실패: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Word 출력 실패: $e')));
       }
     } finally {
       if (mounted) setState(() => _exportingWord = false);

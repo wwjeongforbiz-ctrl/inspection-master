@@ -483,6 +483,24 @@ class InspectionTemplateSet {
     this.revisionHistory = const [],
   });
 
+  /// [요청 반영] PDF/Word 바닥글의 "Rev. B01 (2022.10)" 고정 문구를, 이
+  /// 양식의 개정 이력(revisionHistory) 중 가장 최신 항목(리스트의 마지막
+  /// 요소, revision_history_screen.dart와 동일하게 "추가된 순서 = 과거→
+  /// 최신" 가정)의 Rev No.+개정 일자로 자동 대체하기 위한 헬퍼.
+  /// 이력이 비어 있는 설비군(개정 이력 데이터가 아직 없는 MP/MPn/LPO 등)은
+  /// null을 반환하며, 호출 측(equip_cover_label.dart)에서 fallback 기본값
+  /// ("Rev. B01 (2022.10)")을 사용한다.
+  RevisionEntry? get latestRevision =>
+      revisionHistory.isEmpty ? null : revisionHistory.last;
+
+  /// "Rev. E12 (2026.06.04)" 형태의 바닥글 표시용 문자열. latestRevision이
+  /// 없으면 null(호출 측에서 fallback 처리).
+  String? get latestRevisionLabel {
+    final r = latestRevision;
+    if (r == null) return null;
+    return '${r.revNo} (${r.date})';
+  }
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'groupId': groupId,
@@ -492,25 +510,24 @@ class InspectionTemplateSet {
     'revisionHistory': revisionHistory.map((e) => e.toJson()).toList(),
   };
 
-  factory InspectionTemplateSet.fromJson(Map<dynamic, dynamic> j) =>
-      InspectionTemplateSet(
-        id: j['id'] as String,
-        groupId: j['groupId'] as String,
-        customerId: j['customerId'] as String?,
-        name: j['name'] as String,
-        items: (j['items'] as List)
-            .map(
-              (e) => InspectionItemTemplate.fromJson(
-                Map<dynamic, dynamic>.from(e as Map),
-              ),
-            )
-            .toList(),
-        revisionHistory:
-            (j['revisionHistory'] as List?)
-                ?.map(
-                  (e) => RevisionEntry.fromJson(Map<dynamic, dynamic>.from(e)),
-                )
-                .toList() ??
-            const [],
-      );
+  factory InspectionTemplateSet.fromJson(
+    Map<dynamic, dynamic> j,
+  ) => InspectionTemplateSet(
+    id: j['id'] as String,
+    groupId: j['groupId'] as String,
+    customerId: j['customerId'] as String?,
+    name: j['name'] as String,
+    items: (j['items'] as List)
+        .map(
+          (e) => InspectionItemTemplate.fromJson(
+            Map<dynamic, dynamic>.from(e as Map),
+          ),
+        )
+        .toList(),
+    revisionHistory:
+        (j['revisionHistory'] as List?)
+            ?.map((e) => RevisionEntry.fromJson(Map<dynamic, dynamic>.from(e)))
+            .toList() ??
+        const [],
+  );
 }

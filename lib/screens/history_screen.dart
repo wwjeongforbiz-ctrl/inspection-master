@@ -33,9 +33,7 @@ class HistoryScreen extends StatelessWidget {
         throw Exception('파일 내용을 읽을 수 없습니다.');
       }
       final jsonStr = utf8.decode(bytes);
-      final map = Map<dynamic, dynamic>.from(
-        jsonDecode(jsonStr) as Map,
-      );
+      final map = Map<dynamic, dynamic>.from(jsonDecode(jsonStr) as Map);
       final session = await data.importSession(map);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -48,9 +46,9 @@ class HistoryScreen extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('가져오기 실패: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('가져오기 실패: $e')));
       }
     }
   }
@@ -74,19 +72,19 @@ class HistoryScreen extends StatelessWidget {
                 ),
               )
             : isWide
-                ? ResponsiveCardWrap(
-                    idealCardWidth: 380,
-                    children: sessions
-                        .map((s) => _sessionCard(context, s, data))
-                        .toList(),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(14),
-                    itemCount: sessions.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) =>
-                        _sessionCard(context, sessions[index], data),
-                  );
+            ? ResponsiveCardWrap(
+                idealCardWidth: 380,
+                children: sessions
+                    .map((s) => _sessionCard(context, s, data))
+                    .toList(),
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.all(14),
+                itemCount: sessions.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) =>
+                    _sessionCard(context, sessions[index], data),
+              );
 
         if (isWide) {
           return DesktopScaffold(
@@ -209,6 +207,10 @@ class HistoryScreen extends StatelessWidget {
                       await DocumentExportService.exportAndSharePdf(
                         s,
                         equipModel: data.unitById(s.equipUnitId)?.customerModel,
+                        // [요청 반영, Rev. 관리 A안]
+                        revisionLabel: data
+                            .templateSetById(s.templateSetId)
+                            ?.latestRevisionLabel,
                       );
                     } catch (e) {
                       if (context.mounted) {
@@ -221,15 +223,15 @@ class HistoryScreen extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Word 출력',
-                  icon: const Icon(
-                    Icons.description,
-                    color: AppColors.primary,
-                  ),
+                  icon: const Icon(Icons.description, color: AppColors.primary),
                   onPressed: () async {
                     try {
                       await DocumentExportService.exportAndShareWord(
                         s,
                         equipModel: data.unitById(s.equipUnitId)?.customerModel,
+                        revisionLabel: data
+                            .templateSetById(s.templateSetId)
+                            ?.latestRevisionLabel,
                       );
                     } catch (e) {
                       if (context.mounted) {
@@ -242,15 +244,10 @@ class HistoryScreen extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: '다른 컴퓨터로 옮기기 (JSON 내보내기)',
-                  icon: const Icon(
-                    Icons.ios_share,
-                    color: AppColors.primary,
-                  ),
+                  icon: const Icon(Icons.ios_share, color: AppColors.primary),
                   onPressed: () async {
                     try {
-                      await DocumentExportService.exportAndShareSessionJson(
-                        s,
-                      );
+                      await DocumentExportService.exportAndShareSessionJson(s);
                     } catch (e) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(

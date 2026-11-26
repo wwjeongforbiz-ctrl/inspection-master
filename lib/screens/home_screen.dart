@@ -294,7 +294,9 @@ class _MobileHomeBody extends StatelessWidget {
               const SizedBox(height: 26),
               _sectionLabel('최근 검사'),
               const SizedBox(height: 12),
-              ...data.sessions.take(3).map((s) => _recentSessionTile(context, s)),
+              ...data.sessions
+                  .take(3)
+                  .map((s) => _recentSessionTile(context, s)),
               if (data.sessions.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 20),
@@ -345,10 +347,8 @@ class _MobileHomeBody extends StatelessWidget {
           hint: const Text('고객사를 선택하세요'),
           items: data.customers
               .map(
-                (c) => DropdownMenuItem(
-                  value: c,
-                  child: Text(_customerLabel(c)),
-                ),
+                (c) =>
+                    DropdownMenuItem(value: c, child: Text(_customerLabel(c))),
               )
               .toList(),
           onChanged: onCustomerChanged,
@@ -381,7 +381,9 @@ class _MobileHomeBody extends StatelessWidget {
           controller: locationController,
           enabled: selectedGroup != null,
           decoration: InputDecoration(
-            hintText: selectedGroup == null ? '설비군을 먼저 선택하세요' : '호기를 입력하세요 (예: 1호기)',
+            hintText: selectedGroup == null
+                ? '설비군을 먼저 선택하세요'
+                : '호기를 입력하세요 (예: 1호기)',
           ),
         ),
         const SizedBox(height: 14),
@@ -536,7 +538,11 @@ class _MobileHomeBody extends StatelessWidget {
                 width: 1.2,
               ),
             ),
-            child: const Icon(Icons.fact_check, color: AppColors.accent, size: 26),
+            child: const Icon(
+              Icons.fact_check,
+              color: AppColors.accent,
+              size: 26,
+            ),
           ),
           const SizedBox(width: 16),
           const Expanded(
@@ -555,7 +561,10 @@ class _MobileHomeBody extends StatelessWidget {
                 SizedBox(height: 5),
                 Text(
                   '고객사·설비군별 맞춤 검수 체크시트',
-                  style: TextStyle(color: AppColors.darkTextSecondary, fontSize: 13),
+                  style: TextStyle(
+                    color: AppColors.darkTextSecondary,
+                    fontSize: 13,
+                  ),
                 ),
               ],
             ),
@@ -611,13 +620,19 @@ class _MobileHomeBody extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${s.equipSerial}  |  ${s.inspectorName}  |  진행 ${s.doneCount}/${s.totalCount}',
-                      style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
@@ -712,7 +727,11 @@ Widget categoryBreakdown(List<dynamic> items) {
         ),
         child: Text(
           '${itemCategoryLabel(c)} ${counts[c]}',
-          style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12),
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w700,
+            fontSize: 12,
+          ),
         ),
       );
     }).toList(),
@@ -922,7 +941,12 @@ class _DesktopHomeBody extends StatelessWidget {
           spacing: 14,
           runSpacing: 14,
           children: items
-              .map((it) => SizedBox(width: cardWidth < 180 ? 180 : cardWidth, child: it))
+              .map(
+                (it) => SizedBox(
+                  width: cardWidth < 180 ? 180 : cardWidth,
+                  child: it,
+                ),
+              )
               .toList(),
         );
       },
@@ -936,9 +960,7 @@ class _DesktopHomeBody extends StatelessWidget {
         final left = _quickStartCard(context);
         final right = _recentHistoryCard(context);
         if (!isSplit) {
-          return Column(
-            children: [left, const SizedBox(height: 16), right],
-          );
+          return Column(children: [left, const SizedBox(height: 16), right]);
         }
         return IntrinsicHeight(
           child: Row(
@@ -986,7 +1008,9 @@ class _DesktopHomeBody extends StatelessWidget {
                   initialValue: selectedSite,
                   hint: Text(selectedCustomer == null ? '고객사 먼저 선택' : '선택하세요'),
                   items: sites
-                      .map((s) => DropdownMenuItem(value: s, child: Text(s.name)))
+                      .map(
+                        (s) => DropdownMenuItem(value: s, child: Text(s.name)),
+                      )
                       .toList(),
                   onChanged: selectedCustomer == null ? null : onSiteChanged,
                 ),
@@ -996,7 +1020,9 @@ class _DesktopHomeBody extends StatelessWidget {
                   initialValue: selectedGroup,
                   hint: Text(selectedSite == null ? '사이트 먼저 선택' : '선택하세요'),
                   items: groups
-                      .map((g) => DropdownMenuItem(value: g, child: Text(g.name)))
+                      .map(
+                        (g) => DropdownMenuItem(value: g, child: Text(g.name)),
+                      )
                       .toList(),
                   onChanged: selectedSite == null ? null : onGroupChanged,
                 ),
@@ -1016,7 +1042,9 @@ class _DesktopHomeBody extends StatelessWidget {
                   controller: serialController,
                   enabled: selectedGroup != null,
                   decoration: InputDecoration(
-                    hintText: selectedGroup == null ? '설비군 먼저 선택' : '예: SKRT211013',
+                    hintText: selectedGroup == null
+                        ? '설비군 먼저 선택'
+                        : '예: SKRT211013',
                   ),
                   onChanged: (_) => onFieldChanged(),
                 ),
@@ -1088,7 +1116,9 @@ class _DesktopHomeBody extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  templateSet == null ? Icons.warning_amber : Icons.assignment_turned_in,
+                  templateSet == null
+                      ? Icons.warning_amber
+                      : Icons.assignment_turned_in,
                   color: templateSet == null ? AppColors.na : AppColors.primary,
                   size: 20,
                 ),
@@ -1098,7 +1128,11 @@ class _DesktopHomeBody extends StatelessWidget {
                     templateSet == null
                         ? '이 설비군에 등록된 검사 양식이 없습니다.'
                         : '적용 양식: ${templateSet!.name} (총 ${templateSet!.items.length}개 항목)',
-                    style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary, fontSize: 13),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
@@ -1140,6 +1174,9 @@ class _DesktopHomeBody extends StatelessWidget {
                 equipModel: selectedGroup?.name ?? '',
                 equipSerial: serialController.text.trim(),
                 inspectorName: inspectorController.text.trim(),
+                // [요청 반영, Rev. 관리 A안] 미리보기도 실제 PDF/Word와 동일하게
+                // 선택된 양식의 최신 개정 이력을 반영한다(없으면 null → 기본값 폴백).
+                revisionLabel: templateSet?.latestRevisionLabel,
               ),
             ),
           ],
@@ -1176,7 +1213,11 @@ class _DesktopHomeBody extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 5),
     child: Text(
       text,
-      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: Colors.black54),
+      style: const TextStyle(
+        fontWeight: FontWeight.w600,
+        fontSize: 12.5,
+        color: Colors.black54,
+      ),
     ),
   );
 }
@@ -1191,12 +1232,16 @@ class _CoverPreview extends StatelessWidget {
   final String equipModel;
   final String equipSerial;
   final String inspectorName;
+  // [요청 반영, Rev. 관리 A안] 선택된 양식(InspectionTemplateSet)의 최신 개정
+  // 이력 라벨. null이면 기본값(kDefaultRevisionLabel)으로 폴백한다.
+  final String? revisionLabel;
 
   const _CoverPreview({
     required this.customerName,
     required this.equipModel,
     required this.equipSerial,
     required this.inspectorName,
+    this.revisionLabel,
   });
 
   static const _originGrey = Color(0xFF606060);
@@ -1253,12 +1298,7 @@ class _CoverPreview extends StatelessWidget {
                   ),
                 ],
               ),
-              padding: EdgeInsets.fromLTRB(
-                _px(28),
-                _px(20),
-                _px(28),
-                _px(24),
-              ),
+              padding: EdgeInsets.fromLTRB(_px(28), _px(20), _px(28), _px(24)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1352,7 +1392,10 @@ class _CoverPreview extends StatelessWidget {
           ),
           Row(
             children: [
-              Expanded(flex: 94, child: _hdrCell('SITE', grey: true, bold: true)),
+              Expanded(
+                flex: 94,
+                child: _hdrCell('SITE', grey: true, bold: true),
+              ),
               Expanded(flex: 123, child: _hdrCell(customerName)),
               Expanded(
                 flex: 87,
@@ -1368,11 +1411,7 @@ class _CoverPreview extends StatelessWidget {
               ),
               Expanded(
                 flex: 135,
-                child: _hdrCell(
-                  'Equip. No.와 동일',
-                  bold: true,
-                  showRight: false,
-                ),
+                child: _hdrCell('Equip. No.와 동일', bold: true, showRight: false),
               ),
             ],
           ),
@@ -1546,7 +1585,9 @@ class _CoverPreview extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Rev. B01 (2022.10)',
+              (revisionLabel != null && revisionLabel!.isNotEmpty)
+                  ? revisionLabel!
+                  : kDefaultRevisionLabel,
               style: TextStyle(fontSize: _px(8), color: Colors.grey.shade600),
             ),
             Text(

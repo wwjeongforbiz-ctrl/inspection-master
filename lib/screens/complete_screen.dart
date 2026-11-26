@@ -199,10 +199,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
                               ? (constraints.maxWidth - 12) / 2
                               : constraints.maxWidth;
                           final fields = [
-                            (
-                              'Engineer(Manufacture)',
-                              _engineerManufactureCtrl,
-                            ),
+                            ('Engineer(Manufacture)', _engineerManufactureCtrl),
                             ('Engineer(Electric)', _engineerElectricCtrl),
                             ('Engineer(S/W)', _engineerSwCtrl),
                             ('Engineer(Process)', _engineerProcessCtrl),
@@ -243,6 +240,10 @@ class _CompleteScreenState extends State<CompleteScreen> {
                             await DocumentExportService.exportAndSharePdf(
                               session,
                               equipModel: equipModel,
+                              // [요청 반영, Rev. 관리 A안]
+                              revisionLabel: data
+                                  .templateSetById(session.templateSetId)
+                                  ?.latestRevisionLabel,
                             );
                           } catch (e) {
                             if (context.mounted) {
@@ -279,6 +280,9 @@ class _CompleteScreenState extends State<CompleteScreen> {
                             await DocumentExportService.exportAndShareWord(
                               session,
                               equipModel: equipModel,
+                              revisionLabel: data
+                                  .templateSetById(session.templateSetId)
+                                  ?.latestRevisionLabel,
                             );
                           } catch (e) {
                             if (context.mounted) {

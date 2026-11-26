@@ -124,6 +124,7 @@ class DocumentExportService {
   static Future<Uint8List> buildPdfBytes(
     InspectionSession session, {
     String? equipModel,
+    String? revisionLabel,
   }) async {
     final doc = pw.Document();
     final fontData = await _fontRegular();
@@ -140,6 +141,13 @@ class DocumentExportService {
     // 설비군(session.groupName)에 따라 달라져야 하므로 하드코딩 대신 동적으로
     // 결정한다(equip_cover_label.dart).
     final coverLabel = resolveEquipCoverLabel(session.groupName);
+    // [요청 반영, Rev. 관리 A안] 바닥글 Rev. 표기는 호출 측(화면)에서 세션이
+    // 사용한 양식(InspectionTemplateSet)의 개정 이력 중 최신 항목을 조회해
+    // 전달한다. 전달되지 않거나(개정 이력이 아직 없는 설비군) 빈 값이면
+    // 기존 고정 문구(kDefaultRevisionLabel)로 폴백한다.
+    final revLabel = (revisionLabel != null && revisionLabel.isNotEmpty)
+        ? revisionLabel
+        : kDefaultRevisionLabel;
     final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
     final reportDate = session.completedAt ?? session.startedAt;
 
@@ -358,7 +366,9 @@ class DocumentExportService {
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              'Rev. B01 (2022.10)',
+              // [요청 반영, Rev. 관리 A안] 고정 문구 대신, 세션이 사용한 양식의
+              // 최신 개정 이력(또는 fallback 기본값)을 클로저로 캡처해 사용한다.
+              revLabel,
               style: pw.TextStyle(
                 font: fontData,
                 fontSize: 8,
@@ -1841,7 +1851,8 @@ class DocumentExportService {
           header: (context) => pw.Column(
             children: [originHeaderBlock(context), pw.SizedBox(height: 8)],
           ),
-          footer: (context) => originFooterBlock(footerModel: coverLabel.fullTitle),
+          footer: (context) =>
+              originFooterBlock(footerModel: coverLabel.fullTitle),
           build: (context) => [
             pw.Text(
               'NG 이력 요약 (사내 관리용)',
@@ -2084,8 +2095,13 @@ class DocumentExportService {
   static Future<void> exportAndSharePdf(
     InspectionSession session, {
     String? equipModel,
+    String? revisionLabel,
   }) async {
-    final bytes = await buildPdfBytes(session, equipModel: equipModel);
+    final bytes = await buildPdfBytes(
+      session,
+      equipModel: equipModel,
+      revisionLabel: revisionLabel,
+    );
     final fileName = '${_fileBaseName(session)}.pdf';
     await _saveOrShare(
       bytes,
@@ -2099,6 +2115,7 @@ class DocumentExportService {
   static Future<Uint8List> buildDocxBytes(
     InspectionSession session, {
     String? equipModel,
+    String? revisionLabel,
   }) async {
     final referenceImageUrls = <String>{
       for (final item in session.items)
@@ -2117,6 +2134,7 @@ class DocumentExportService {
     return await DocxBuilder.build(
       session,
       equipModel: equipModel,
+      revisionLabel: revisionLabel,
       referenceImages: referenceImages,
     );
   }
@@ -2124,8 +2142,13 @@ class DocumentExportService {
   static Future<void> exportAndShareWord(
     InspectionSession session, {
     String? equipModel,
+    String? revisionLabel,
   }) async {
-    final bytes = await buildDocxBytes(session, equipModel: equipModel);
+    final bytes = await buildDocxBytes(
+      session,
+      equipModel: equipModel,
+      revisionLabel: revisionLabel,
+    );
     final fileName = '${_fileBaseName(session)}.docx';
     const mimeType =
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
