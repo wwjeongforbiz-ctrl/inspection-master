@@ -1718,7 +1718,10 @@ class DocumentExportService {
         ),
         // 요청 #1: 표지 페이지와 동일한 바닥글(originFooterBlock)을 본문
         // 페이지에도 그대로 사용해 표지-본문 바닥글 구조를 통일한다.
-        footer: (context) => originFooterBlock(footerModel: model),
+        // [요청 반영] 바닥글 우측에는 표지 상단 제목과 동일한 "KORONA™
+        // RTP-12xx" 문구가 나와야 하므로(사용자 스크린샷 기준), 실제 고객
+        // 입력 모델명(model)이 아니라 coverLabel.fullTitle로 통일한다.
+        footer: (context) => originFooterBlock(footerModel: coverLabel.fullTitle),
         build: (context) {
           final itemWidgets = <pw.Widget>[];
           String? lastPartLabel;

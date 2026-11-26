@@ -1599,7 +1599,11 @@ class _CoverPreview extends StatelessWidget {
               ),
             ),
             Text(
-              equipModel.isNotEmpty ? equipModel : '-',
+              // [요청 반영] 바닥글 우측에는 표지 상단 제목과 동일한
+              // "KORONA™ RTP-12xx" 문구가 나와야 한다(사용자 스크린샷 기준,
+              // PDF/Word와 동일 기준). equipModel(설비군 이름) 원문이 아니라
+              // _coverLabel.fullTitle을 사용한다.
+              _coverLabel.fullTitle,
               style: TextStyle(fontSize: _px(8), color: Colors.grey.shade600),
             ),
           ],

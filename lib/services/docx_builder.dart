@@ -170,7 +170,10 @@ class DocxBuilder {
     final headerTableXml = _pageHeaderTable(session, model);
     final headerFirstXml = _hdrFtrWrap('w:hdr', headerTableXml);
     final headerDefaultXml = _hdrFtrWrap('w:hdr', headerTableXml);
-    final footerTableXml = _footerParagraph(model, revLabel);
+    // [요청 반영] 바닥글 우측에는 표지 상단 제목과 동일한 "KORONA™
+    // RTP-12xx" 문구가 나와야 하므로(사용자 스크린샷 기준, PDF와 동일 기준),
+    // 실제 고객 입력 모델명(model)이 아니라 coverLabel.fullTitle로 통일한다.
+    final footerTableXml = _footerParagraph(coverLabel.fullTitle, revLabel);
     final footerFirstXml = _hdrFtrWrap('w:ftr', footerTableXml);
     final footerDefaultXml = _hdrFtrWrap('w:ftr', footerTableXml);
 
