@@ -1387,6 +1387,7 @@ class DataService extends ChangeNotifier {
             specColumnScale: t.specColumnScale,
             dataColumnScale: t.dataColumnScale,
             referenceImageScale: t.referenceImageScale,
+            gasRowEditable: t.gasRowEditable,
             tableRows: t.tableRows
                 .map(
                   (r) => TableRowResult(

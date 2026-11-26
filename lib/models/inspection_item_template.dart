@@ -310,6 +310,13 @@ class InspectionItemTemplate {
   // CONNECTOR CHECK처럼 사진이 다른 항목보다 다소 커 보인다는 피드백이 있는
   // 항목만 1.0 미만으로 지정해 더 작게 표시할 수 있다.
   final double referenceImageScale;
+  // 요청(가스 종류는 설비군/고객사 사양서에 따라 달라질 수 있어, 양식을 매번
+  // 코드로 고쳐야 하는 상황을 막기 위함): true면 이 항목(Gas Flow Test,
+  // Regulator Leak Check 등 가스 종류가 행으로 나열되는 dataTable 항목)은
+  // 검수 실행 화면에서 현장 검수자가 직접 가스 행을 추가/삭제하고 가스명·
+  // Spec 문구를 수정할 수 있다. 기본값(false)인 다른 모든 항목은 기존과
+  // 동일하게 양식에 정의된 행 구성이 고정된다.
+  final bool gasRowEditable;
 
   InspectionItemTemplate({
     required this.id,
@@ -334,6 +341,7 @@ class InspectionItemTemplate {
     this.specColumnScale = 1.0,
     this.dataColumnScale = 1.0,
     this.referenceImageScale = 1.0,
+    this.gasRowEditable = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -359,6 +367,7 @@ class InspectionItemTemplate {
     'specColumnScale': specColumnScale,
     'dataColumnScale': dataColumnScale,
     'referenceImageScale': referenceImageScale,
+    'gasRowEditable': gasRowEditable,
   };
 
   factory InspectionItemTemplate.fromJson(
@@ -421,6 +430,7 @@ class InspectionItemTemplate {
     specColumnScale: (j['specColumnScale'] as num?)?.toDouble() ?? 1.0,
     dataColumnScale: (j['dataColumnScale'] as num?)?.toDouble() ?? 1.0,
     referenceImageScale: (j['referenceImageScale'] as num?)?.toDouble() ?? 1.0,
+    gasRowEditable: j['gasRowEditable'] as bool? ?? false,
   );
 }
 

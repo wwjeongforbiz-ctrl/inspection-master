@@ -1582,6 +1582,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ),
         const SizedBox(height: 10),
         _bulkApplyBar(),
+        _gasRowEditBar(),
         LayoutBuilder(
           builder: (context, constraints) {
             // 주의: 아래 SingleChildScrollView(가로)는 자식에게 '무한 폭' 제약을
@@ -1760,9 +1761,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     // 측정값 + 좌우 여백(12) 이 기본 폭보다 크면 그만큼 넓히고, 과도하게
     // 넓어지지 않도록 기본 폭의 2.2배를 상한으로 둔다.
     final needed = maxTextWidth + 12;
-    _cachedLabelColWidth = needed > base
-        ? math.min(needed, base * 2.2)
-        : base;
+    _cachedLabelColWidth = needed > base ? math.min(needed, base * 2.2) : base;
     return _cachedLabelColWidth!;
   }
 
@@ -1950,6 +1949,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
         const SizedBox(height: 10),
+        _gasRowEditBar(),
         _pmTabBar(pmLabels),
         const SizedBox(height: 12),
         Card(
@@ -2087,7 +2087,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
-        Text(helpText, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+        Text(
+          helpText,
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+        ),
         const SizedBox(height: 10),
         if (commonRows.isNotEmpty) ...[
           Card(
@@ -2117,8 +2120,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 _dataTableRow(
                   pmRows[i],
                   cols,
-                  showLabel:
-                      i == 0 || pmRows[i - 1].label != pmRows[i].label,
+                  showLabel: i == 0 || pmRows[i - 1].label != pmRows[i].label,
                 ),
                 if (i != pmRows.length - 1) const Divider(height: 1),
               ],
@@ -2657,7 +2659,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 data: emptyRtoProfileChart(session, unitLocation: unitLocation),
               ))
         : null;
-    final showReferenceAsResult = !row.graphInput && row.referenceImageUrls.isNotEmpty;
+    final showReferenceAsResult =
+        !row.graphInput && row.referenceImageUrls.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
       child: Column(
@@ -3049,8 +3052,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             }
             if (rows.length != n) {
               setDlgState(() {
-                refErrorMsg =
-                    '입력한 행 수(${rows.length})가 X축 포인트 수($n)와 다릅니다.';
+                refErrorMsg = '입력한 행 수(${rows.length})가 X축 포인트 수($n)와 다릅니다.';
               });
               return;
             }
@@ -3075,7 +3077,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     // 부분만 검수자가 이 화면에서 자유롭게 입력한다.
                     const Text(
                       '그래프 제목',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Container(
@@ -3162,7 +3167,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       '기본적으로 원본 엑셀 Reference 고정값이 반영되어 있습니다. 다른 '
                       '레퍼런스 데이터를 쓰려면 엑셀에서 1개 열(${RtoProfileData.pointCount}행)을 '
                       '복사해 아래 칸에 붙여넣으세요.',
-                      style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.grey,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     TextField(
@@ -3311,8 +3319,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         chart.series['PM2'] = pm2.map(double.tryParse).toList();
                         chart.series['PM3'] = pm3.map(double.tryParse).toList();
                         if (refValues.any((e) => e.isNotEmpty)) {
-                          chart.series['Reference'] =
-                              refValues.map(double.tryParse).toList();
+                          chart.series['Reference'] = refValues
+                              .map(double.tryParse)
+                              .toList();
                         }
                         final margin = double.tryParse(
                           toleranceCtrl.text.trim(),
@@ -3484,6 +3493,275 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 요청(2.18 Lamp Check Lot Number/개수 확인): 팝업 대신 표 안에서 바로
   // 입력하는 인라인 멀티라인 text 셀용 컨트롤러 캐시.
   final Map<TableCellResult, TextEditingController> _inlineTextCtrls = {};
+
+  // 요청(가스 종류는 설비군/고객사 사양서에 따라 달라질 수 있어, 양식을 매번
+  // 코드로 고쳐야 하는 상황을 막기 위함): item.gasRowEditable이 true인
+  // 항목(Gas Flow Test, Regulator Leak Check 등 가스 종류가 행으로
+  // 나열되는 항목)에 한해, 현장 검수자가 이 세션의 tableRows만(템플릿/다른
+  // 세션에는 영향 없음) 직접 추가/삭제하고 가스명·Spec을 수정할 수 있는
+  // 버튼 + 다이얼로그.
+  Widget _gasRowEditBar() {
+    if (!item.gasRowEditable) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          onPressed: _openGasRowEditor,
+          icon: const Icon(Icons.science_outlined, size: 18),
+          label: const Text('가스 종류 수정 (추가 / 삭제)'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openGasRowEditor() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) {
+          void refresh() {
+            setDialogState(() {});
+            setState(() {});
+            _save();
+          }
+
+          return AlertDialog(
+            title: const Text('가스 종류 수정'),
+            content: SizedBox(
+              width: 480,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '양식에 정의된 가스 종류는 기본으로 표시되며, 설비 사양에 맞게 '
+                      '이름·Spec을 수정하거나 행을 추가/삭제할 수 있습니다.',
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 12),
+                    for (var i = 0; i < item.tableRows.length; i++)
+                      _gasRowEditorTile(i, refresh),
+                    const SizedBox(height: 4),
+                    TextButton.icon(
+                      onPressed: () {
+                        final template = item.tableRows.isNotEmpty
+                            ? item.tableRows.last
+                            : null;
+                        item.tableRows.add(_duplicateGasRow(template, '새 가스'));
+                        refresh();
+                      },
+                      icon: const Icon(Icons.add),
+                      label: const Text('가스 행 추가 (마지막 행과 동일 Spec)'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(),
+                child: const Text('닫기'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  // 기존 행(template)의 Spec 구성(specText/specMin/specMax/unit/
+  // cellSpecMin/cellSpecMax)을 그대로 복사하고 가스명(label)과 입력값
+  // (cells)만 새로 만든다. template이 없으면(모든 행 삭제 후) 빈 number
+  // 행을 만든다.
+  TableRowResult _duplicateGasRow(TableRowResult? template, String label) {
+    final colCount = item.tableColumns.isEmpty ? 1 : item.tableColumns.length;
+    if (template == null) {
+      return TableRowResult(
+        label: label,
+        cellKindStr: 'number',
+        unit: 'slm',
+        cells: List.generate(colCount, (_) => TableCellResult()),
+      );
+    }
+    return TableRowResult(
+      label: label,
+      specText: template.specText,
+      cellKindStr: template.cellKindStr,
+      specMin: template.specMin,
+      specMax: template.specMax,
+      unit: template.unit,
+      merged: template.merged,
+      cellSpecMin: template.cellSpecMin == null
+          ? null
+          : List<double?>.from(template.cellSpecMin!),
+      cellSpecMax: template.cellSpecMax == null
+          ? null
+          : List<double?>.from(template.cellSpecMax!),
+      cells: List.generate(
+        template.merged ? 1 : colCount,
+        (_) => TableCellResult(),
+      ),
+    );
+  }
+
+  // 행 1개(가스명/Spec)를 수정하는 카드.
+  // - cellSpecMin/cellSpecMax가 컬럼별로 설정된 행(Gas Flow Test, PM1~3 x
+  //   0/50/100% 9개 컬럼)은 "기준 유량(Set값)" 숫자 하나만 입력받아 0%는
+  //   ±0.5slm 고정, 50%/100%는 Set값 대비 ±1%로 자동 재계산한다(원본
+  //   _gasFlowRow와 동일한 공식).
+  // - 그 외(Regulator Leak Check처럼 행 전체에 단일 상/하한이 적용되는
+  //   행)는 Spec 문구·상한값·단위를 직접 수정한다.
+  Widget _gasRowEditorTile(int index, VoidCallback refresh) {
+    final row = item.tableRows[index];
+    final isPerColumnSpec =
+        row.cellSpecMin != null && row.cellSpecMin!.isNotEmpty;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: TextEditingController(text: row.label),
+                    decoration: const InputDecoration(
+                      labelText: '가스명 (Check Point)',
+                      isDense: true,
+                    ),
+                    onChanged: (v) {
+                      row.label = v;
+                      refresh();
+                    },
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(
+                    Icons.remove_circle_outline,
+                    color: Colors.red,
+                  ),
+                  tooltip: '이 가스 행 삭제',
+                  onPressed: () {
+                    item.tableRows.removeAt(index);
+                    refresh();
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (isPerColumnSpec)
+              _gasFlowSetValueField(row, refresh)
+            else
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: TextEditingController(text: row.specText),
+                      decoration: const InputDecoration(
+                        labelText: 'Spec 표시 문구',
+                        isDense: true,
+                      ),
+                      onChanged: (v) {
+                        row.specText = v;
+                        refresh();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: TextEditingController(
+                        text: row.specMax?.toString() ?? '',
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: '상한값',
+                        isDense: true,
+                      ),
+                      onChanged: (v) {
+                        row.specMax = double.tryParse(v);
+                        refresh();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 64,
+                    child: TextField(
+                      controller: TextEditingController(text: row.unit),
+                      decoration: const InputDecoration(
+                        labelText: '단위',
+                        isDense: true,
+                      ),
+                      onChanged: (v) {
+                        row.unit = v;
+                        refresh();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Gas Flow Test형 행(9개 컬럼: PM1/PM2/PM3 x 0%/50%/100%)의 "기준 유량
+  // (Set값)" 입력 필드. fullMax(index 2, PM1 100%)로부터 역산해 현재
+  // Set값을 보여주고, 수정 시 _gasFlowRow와 동일한 공식으로 cellSpecMin/
+  // cellSpecMax 9개 값을 전부 재계산한다.
+  Widget _gasFlowSetValueField(TableRowResult row, VoidCallback refresh) {
+    final maxList = row.cellSpecMax;
+    final currentSet = (maxList != null && maxList.length > 2)
+        ? (maxList[2] ?? 0) / 1.01
+        : 0.0;
+    final display = currentSet == 0
+        ? ''
+        : (currentSet == currentSet.roundToDouble()
+              ? currentSet.toInt().toString()
+              : currentSet.toString());
+    return TextField(
+      controller: TextEditingController(text: display),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: const InputDecoration(
+        labelText:
+            '기준 유량 Set값 (slm) · 0%는 0±0.5 고정, 50%/100%는 Set값 대비 ±1% 자동 계산',
+        isDense: true,
+      ),
+      onChanged: (v) {
+        final setValue = double.tryParse(v);
+        if (setValue == null) return;
+        const zeroMin = -0.5, zeroMax = 0.5;
+        final halfMin = setValue * 0.5 * 0.99, halfMax = setValue * 0.5 * 1.01;
+        final fullMin = setValue * 0.99, fullMax = setValue * 1.01;
+        row.cellSpecMin = [
+          zeroMin, halfMin, fullMin, // PM1
+          zeroMin, halfMin, fullMin, // PM2
+          zeroMin, halfMin, fullMin, // PM3
+        ];
+        row.cellSpecMax = [
+          zeroMax,
+          halfMax,
+          fullMax,
+          zeroMax,
+          halfMax,
+          fullMax,
+          zeroMax,
+          halfMax,
+          fullMax,
+        ];
+        refresh();
+      },
+    );
+  }
 
   // 요청(WIRE CONNECTION CHECK / ELEC SETTING·JUMPER CONNECTOR CHECK 전체
   // 반영): 행 수가 매우 많은(427건/30건) 이 두 항목에 한해 ① OK/NG 타입

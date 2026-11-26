@@ -443,6 +443,10 @@ class InspectionItemResult {
   // 표 하단 참고 사진의 기본 최대 크기 배율 (템플릿의 동명 필드와 동일한
   // 의미, 세션 생성 시 스냅샷으로 복사됨). 기본 1.0 = 기존과 동일한 크기.
   double referenceImageScale;
+  // 템플릿의 동명 필드와 동일한 의미(세션 생성 시 스냅샷으로 복사됨).
+  // true면 이 항목(Gas Flow Test, Regulator Leak Check 등)은 검수 실행
+  // 화면에서 가스 행을 추가/삭제하고 가스명·Spec을 수정할 수 있다.
+  bool gasRowEditable;
   bool completed;
 
   InspectionItemResult({
@@ -472,6 +476,7 @@ class InspectionItemResult {
     this.specColumnScale = 1.0,
     this.dataColumnScale = 1.0,
     this.referenceImageScale = 1.0,
+    this.gasRowEditable = false,
     this.completed = false,
   });
 
@@ -502,6 +507,7 @@ class InspectionItemResult {
     'specColumnScale': specColumnScale,
     'dataColumnScale': dataColumnScale,
     'referenceImageScale': referenceImageScale,
+    'gasRowEditable': gasRowEditable,
     'completed': completed,
   };
 
@@ -577,6 +583,7 @@ class InspectionItemResult {
     specColumnScale: (j['specColumnScale'] as num?)?.toDouble() ?? 1.0,
     dataColumnScale: (j['dataColumnScale'] as num?)?.toDouble() ?? 1.0,
     referenceImageScale: (j['referenceImageScale'] as num?)?.toDouble() ?? 1.0,
+    gasRowEditable: j['gasRowEditable'] as bool? ?? false,
     completed: j['completed'] as bool? ?? false,
   );
 

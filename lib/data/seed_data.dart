@@ -264,7 +264,8 @@ class SeedData {
     ),
     RevisionEntry(
       revNo: 'Rev. E06',
-      content: '4.4 Particle Management Actions 11번 항목: Particle 방지 목적 Cleaning 상세 작업 추가',
+      content:
+          '4.4 Particle Management Actions 11번 항목: Particle 방지 목적 Cleaning 상세 작업 추가',
       date: '2025.09.08',
       author: '정원우',
     ),
@@ -614,10 +615,26 @@ class SeedData {
           _okRow('MPD', '사진 참조'),
         ],
         photos: const [
-          'EFEM 정면', 'EFEM 후면', 'EFEM 측면', 'EFEM 상단', 'EFEM 대각선',
-          'TM 정면', 'TM 후면', 'TM 측면', 'TM 상단', 'TM 대각선',
-          'PM 정면', 'PM 후면', 'PM 측면', 'PM 상단', 'PM 대각선',
-          'MPD 정면', 'MPD 후면', 'MPD 측면', 'MPD 상단', 'MPD 대각선',
+          'EFEM 정면',
+          'EFEM 후면',
+          'EFEM 측면',
+          'EFEM 상단',
+          'EFEM 대각선',
+          'TM 정면',
+          'TM 후면',
+          'TM 측면',
+          'TM 상단',
+          'TM 대각선',
+          'PM 정면',
+          'PM 후면',
+          'PM 측면',
+          'PM 상단',
+          'PM 대각선',
+          'MPD 정면',
+          'MPD 후면',
+          'MPD 측면',
+          'MPD 상단',
+          'MPD 대각선',
         ],
       ),
 
@@ -791,6 +808,7 @@ class SeedData {
           _numRow('N2 (30SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
           _numRow('N2 (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
         ],
+        gasRowEditable: true,
       ),
       _tableItem(
         id: 'lr_2_4_tmll',
@@ -828,6 +846,7 @@ class SeedData {
           _gasFlowRow('N2 (30SLM)', 30),
           _gasFlowRow('N2 (50SLM)', 50),
         ],
+        gasRowEditable: true,
       ),
       _tableItem(
         id: 'lr_2_7_mfc_sn',
@@ -1527,10 +1546,7 @@ class SeedData {
         // 요청: "Power Control Board" 참고사진 안내 행 삭제(실제 점검 항목이
         // 아니므로 제거). _removeMaglevStatorScbRows()가 기존 세션에서도
         // 동일 라벨 행을 제거한다.
-        rows: [
-          _okRow('XRMS DROP', '≥0.970'),
-          _okRow('XRMS Hunting', '≤0.030'),
-        ],
+        rows: [_okRow('XRMS DROP', '≥0.970'), _okRow('XRMS Hunting', '≤0.030')],
       ),
       _tableItem(
         id: 'lr_2_20_h2_detector',
@@ -1685,13 +1701,7 @@ class SeedData {
             cellKind: CellKind.text,
             makerLabel: 'ZR5-1.1I',
           ),
-          _numRow(
-            'Sample TEMP',
-            spec: '750℃±3',
-            min: 747,
-            max: 753,
-            unit: '℃',
-          ),
+          _numRow('Sample TEMP', spec: '750℃±3', min: 747, max: 753, unit: '℃'),
           _numRow('Sample LPH', spec: '12LPH±2', min: 10, max: 14, unit: 'LPH'),
           _numRow(
             'O2 Sampling Check',
@@ -2081,8 +2091,7 @@ class SeedData {
         order: 64,
         title: '4.5 Particle Test (Clean Booth 적용, FFU 미가동)',
         shortTitle: 'Particle Test',
-        description:
-            '각 Particle Size에서 <100EA, 각 PM Particle total < 200EA',
+        description: '각 Particle Size에서 <100EA, 각 PM Particle total < 200EA',
         columns: const ['결과'],
         rows: [
           _numRow('PM1 0.060~0.090㎛', spec: '<100EA', max: 100, unit: 'EA'),
@@ -2205,16 +2214,13 @@ class SeedData {
 
   // Pyrometer S/N Check 등: label=PM 그룹, spec=Pyro No (specColumnHeader로
   // 열 제목을 "Pyro. No"로 표시), Serial/Host&Firmware Ver 2개 텍스트 컬럼 입력.
-  static TableRowTemplate _textRow2(
-    String pm,
-    String pyroNo, [
-    int? pmIndex,
-  ]) => TableRowTemplate(
-    label: pm,
-    specText: pyroNo,
-    cellKind: CellKind.text,
-    pmIndex: pmIndex,
-  );
+  static TableRowTemplate _textRow2(String pm, String pyroNo, [int? pmIndex]) =>
+      TableRowTemplate(
+        label: pm,
+        specText: pyroNo,
+        cellKind: CellKind.text,
+        pmIndex: pmIndex,
+      );
 
   // Gas Flow Test 행: PM1/PM2/PM3 x 0%/50%/100% = 9개 컬럼, 컬럼별 개별 spec 적용
   // (0%는 0±0.5slm 허용, 50%/100%는 Set값 대비 ±1%)
@@ -2332,6 +2338,10 @@ class SeedData {
     // displayOnly 처리 없이 테이블 아래에 사진 그리드로만 표시된다.
     List<String> referenceImageUrls = const [],
     List<String> referenceImageLabels = const [],
+    // 요청(가스 종류는 설비군/고객사 사양서에 따라 달라질 수 있음): true면
+    // 검수 실행 화면에서 현장 검수자가 가스 행을 추가/삭제하고 가스명·Spec을
+    // 직접 수정할 수 있다(Gas Flow Test, Regulator Leak Check 등 전용).
+    bool gasRowEditable = false,
   }) => InspectionItemTemplate(
     id: id,
     order: order,
@@ -2353,6 +2363,7 @@ class SeedData {
     specColumnScale: specColumnScale,
     dataColumnScale: dataColumnScale,
     referenceImageScale: referenceImageScale,
+    gasRowEditable: gasRowEditable,
   );
 
   // ---------------- PART IIIII WIRE CONNECTION CHECK (압축 재현) ----------------
@@ -3333,6 +3344,7 @@ class SeedData {
           _gasFlowRow('H2 (1SLM)', 1),
           _gasFlowRow('N2 (50SLM)', 50),
         ],
+        gasRowEditable: true,
       ),
       _tableItem(
         id: 'rtp_2_6_mfc_sn',
@@ -4132,10 +4144,7 @@ class SeedData {
         // 요청: "Power Control Board" 참고사진 안내 행 삭제(실제 점검 항목이
         // 아니므로 제거). _removeMaglevStatorScbRows()가 기존 세션에서도
         // 동일 라벨 행을 제거한다.
-        rows: [
-          _okRow('XRMS DROP', '≥0.970'),
-          _okRow('XRMS Hunting', '≤0.030'),
-        ],
+        rows: [_okRow('XRMS DROP', '≥0.970'), _okRow('XRMS Hunting', '≤0.030')],
       ),
       _tableItem(
         id: 'rtp_2_20_h2_detector',
