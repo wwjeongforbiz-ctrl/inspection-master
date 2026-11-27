@@ -3302,10 +3302,36 @@ class SeedData {
           ),
         ],
       ),
+      // [원본 재확인 반영] VAC_LPRR_CXMT 원본 PDF(History Rev.E11, Summary
+      // 표, 상세 p.23)에 모두 존재하는 항목이 코드에는 빠져 있었다
+      // (LR에는 lr_2_4_regulator_leak으로 이미 있음). LR과 Spec 구조
+      // (≤0.3 psig)는 동일하되 가스 종류/개수는 LPRR(CXMT) 전용 구성
+      // (9행: N2/O2/H2 혼합, LR은 6행)으로 원본 그대로 추가한다.
+      _tableItem(
+        id: 'rtp_2_4_regulator_leak',
+        order: 14,
+        title: '2.4 Regulator Leak Check',
+        shortTitle: 'Regulator Leak',
+        description:
+            'SPEC: MFC 0SLM Setting 및 Regulator 압력을 50 psig 설정 후 Manual Valve를 잠그고 '
+            'Gui 상 나타난 압력 변화 값(Δ)',
+        rows: [
+          _numRow('N2 (50SLM) N/O', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('N2 (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('O2 (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('O2 (3SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('N2 (30SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('H2 (30SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('H2 (5.5SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('N2 (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('N2 (30SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+        ],
+        gasRowEditable: true,
+      ),
       _tableItem(
         id: 'rtp_2_4_tmll',
-        order: 14,
-        title: '2.4 TM & LL Leak Test, Unit: mTorr',
+        order: 15,
+        title: '2.5 TM & LL Leak Test, Unit: mTorr',
         shortTitle: 'TM/LL Leak',
         columns: const ['TM', 'LLA', 'LLB'],
         rows: [
@@ -3314,8 +3340,8 @@ class SeedData {
       ),
       _tableItem(
         id: 'rtp_2_5_gasflow',
-        order: 15,
-        title: '2.5 Gas Flow Test, Unit: slm',
+        order: 16,
+        title: '2.6 Gas Flow Test, Unit: slm',
         shortTitle: 'Gas Flow',
         description:
             'PM1/PM2/PM3 각각 0% / 50% / 100% 유량 값을 입력하세요. (Set값 대비 ±1%, 0%는 0±0.5 허용)',
@@ -3343,6 +3369,41 @@ class SeedData {
           _gasFlowRow('H2 (30SLM)', 30),
           _gasFlowRow('H2 (1SLM)', 1),
           _gasFlowRow('N2 (50SLM)', 50),
+        ],
+        gasRowEditable: true,
+      ),
+      // [원본 재확인 반영] 원본 PDF(History Rev.E03, Summary 표 2.7, 상세
+      // p.24)에 존재하는 LPRR(CXMT) 전용 항목. MKP MFC 리얼타임 Gas Test
+      // 작업 여부 확인(0slm→MAX값/MAX값→0slm 응답 속도 측정, < 0.8sec).
+      _tableItem(
+        id: 'rtp_2_6a_gas_rear_time',
+        order: 17,
+        title: '2.7 Gas Rear Time Flow Test',
+        shortTitle: 'Gas Rear Time Flow',
+        description: 'PM1/PM2/PM3 각 가스별 0slm→MAX값, MAX값→0slm 응답 시간을 확인하세요. (< 0.8sec)',
+        columns: const [
+          'PM1 0→MAX',
+          'PM1 MAX→0',
+          'PM2 0→MAX',
+          'PM2 MAX→0',
+          'PM3 0→MAX',
+          'PM3 MAX→0',
+        ],
+        rows: [
+          _numRow(
+            'N2 (50SLM) N/O',
+            spec: '< 0.8sec',
+            max: 0.8,
+            unit: 'sec',
+          ),
+          _numRow('N2 (50SLM)', spec: '< 0.8sec', max: 0.8, unit: 'sec'),
+          _numRow('N2 (30SLM)', spec: '< 0.8sec', max: 0.8, unit: 'sec'),
+          _numRow('O2 (50SLM)', spec: '< 0.8sec', max: 0.8, unit: 'sec'),
+          _numRow('O2 (3SLM)', spec: '< 0.8sec', max: 0.8, unit: 'sec'),
+          _numRow('N2 (30SLM)', spec: '< 0.8sec', max: 0.8, unit: 'sec'),
+          _numRow('H2 (30SLM)', spec: '< 0.8sec', max: 0.8, unit: 'sec'),
+          _numRow('H2 (5.5SLM)', spec: '< 0.8sec', max: 0.8, unit: 'sec'),
+          _numRow('N2 (50SLM)', spec: '< 0.8sec', max: 0.8, unit: 'sec'),
         ],
         gasRowEditable: true,
       ),
