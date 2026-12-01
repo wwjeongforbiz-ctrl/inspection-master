@@ -288,7 +288,10 @@ class DataService extends ChangeNotifier {
     // _templatesBox를 재시딩한다.
     // v41: ATM_MP(SEC) PDF 전체 내용을 반영한 mpTemplateSet()(68개 항목)을
     // 신규 구현하여 등록. seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 41;
+    // v42: ATM_MP_SKH(SKH 오버라이드) PDF 내용을 반영한 mpSkhTemplateSet()을
+    // 신규 구현하여 등록(SEC 대비 차이나는 항목만 새로 작성, 나머지는
+    // copyWith로 재사용). seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 42;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -320,6 +323,7 @@ class DataService extends ChangeNotifier {
       SeedData.lrTemplateSet(),
       SeedData.rtpTemplateSet(),
       SeedData.mpTemplateSet(),
+      SeedData.mpSkhTemplateSet(),
     ]) {
       await _templatesBox.put(t.id, t.toJson());
     }

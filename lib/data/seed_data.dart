@@ -3596,6 +3596,819 @@ class SeedData {
     );
   }
 
+  static List<RevisionEntry> _mpSkhRevisionHistory() => [
+    RevisionEntry(
+      revNo: 'Rev. E00',
+      content:
+          '채번 방식 변경, History 추가, S/W 검수 항목 추가, 항목 명칭 변경, DSP Firmware Ver. Check 기준 삽입',
+      date: '2024.03.26',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E01',
+      content: '[Process Test]측에 Particle Test 항목 추가',
+      date: '2024.05.07',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E02',
+      content: '일부 Spec SKH向 Matching, RTN 산화, 고반사판 확인 항목 추가',
+      date: '2024.07.31',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E03',
+      content: 'H/W 검사 內 He Leak Check 항목 추가(FS요청)(2.2)',
+      date: '2024.08.19',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E04',
+      content: 'GN2 Line Leak Check 항목 추가(FS요청)',
+      date: '2024.10.22',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E05',
+      content: 'Gate Valve O-Ring 재질 Check 항목 추가(FS요청)',
+      date: '2024.11.08',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E06',
+      content: 'Wafer Slip 여부 Check 항목 추가(FS요청, 2.43 항목)',
+      date: '2025.01.07',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E07',
+      content:
+          'Orifice 적용 부위 추가, EXH DP Gauge Spec 부등호 추가, Maglev 가감속 SW 매칭 검수 '
+          '항목 추가, O2 TTTM 평가 내용 추가, Robot Sensor 평가 항목 추가, EFEM MCUL 눈관리 '
+          '항목 추가, EFEM Mode Switch Check 항목 추가, 양산 Config 적용 여부 Check 항목 '
+          '추가, Hot Cycle 매수 변경(200 -> 100)',
+      date: '2025.02.12',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E08',
+      content:
+          'Particle Management Actions (4.6 신규 항목 추가) / Particle Test: Clean Booth '
+          '적용 명시, SPEC 추가 (4.7 내용 수정)',
+      date: '2025.05.27',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E09',
+      content:
+          '품질팀 Double Check 6항목 검수 확인란 추가 (Maglev Cal., BlackBody Cal., '
+          'Robot Teaching, Response Cal., RTO, Hot Cycle)',
+      date: '2025.06.19',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E10',
+      content: '4.6 Particle Management Actions 11번 항목: Particle 방지 목적 Cleaning 상세 작업 추가',
+      date: '2025.09.08',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E11',
+      content: '1.12 5D 사진: Gate Valve 정면, 측면 사진 추가',
+      date: '2025.10.01',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E12',
+      content: '2.4 Regulator Leak Check 항목 추가 / 기존 항목 순번 조정',
+      date: '2026.02.04',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E13',
+      content: '2.24 Response Calibration Check Emissivity 최종 측정 항목 추가',
+      date: '2026.06.01',
+      author: '정원우',
+    ),
+  ];
+
+  /// MP(ATM, KORONA RTP-12MP) 설비군 SKH 전용 검수 양식 (SEC 양식의
+  /// 오버라이드).
+  ///
+  /// 원본 문서: KORONA RTP-12MP INSPECTION CHECK SHEET (SKH向, Rev.E13/
+  /// 2026.06, 83페이지). SEC(mpTemplateSet) 대비 "차이나는 부분만" 반영한다
+  /// (요청: "차이나는 부분만 반영해줘"). WIRE CONNECTION CHECK, PART III
+  /// S/W는 두 문서가 완전히 동일함을 diff로 확인하여 SEC 항목을 그대로
+  /// copyWith로 재사용한다.
+  ///
+  /// SEC 대비 주요 차이:
+  /// - 1.12: Gate Valve 사진 결과값 차이(PM1만 OK, PM2는 N/A) + 1.13
+  ///   Gate Valve O-Ring 재질 확인 신규 항목 추가
+  /// - 2.2(SEC 없음) He Leak Check 신규 삽입 → 이후 번호 전체 +1
+  /// - 2.3(SEC 2.2) Gas Box Leak: 가스 종류 차이(NH3/He 없음, O2 100sccm/
+  ///   N2 200slm 추가)
+  /// - 2.4(SEC 2.3) Regulator Leak: 가스 종류 차이(O2 100sccm 추가, NH3/He 없음)
+  /// - 2.5(SEC 2.4) MFC Flow: 위와 동일 가스 구성 차이
+  /// - 2.6(SEC 2.5) MFC S/N: Maker 전부 Horiba, CH#A/B 대신 PM1_/PM2_ 명명,
+  ///   가스 종류 차이
+  /// - 2.8(SEC 2.7) APC S/N: PM1_APC/PM2_APC 단일 행 구조(SEC는 APC+Controller 2행씩)
+  /// - 2.10(SEC 2.9) Lift Pin: Pin Up position spec 22.5mm±1 (SEC 21.5mm±1)
+  /// - 2.11(SEC 2.10) O2 Analyzer: 5,6번 행(Peak값/Purge Time) 실제 포함(SEC는 footnote로 제외)
+  /// - 2.12(SEC 2.11) Orifice: Backside Purge 대신 Lift/Pyro Purge/Chamber Interlock 3행
+  /// - 2.16(SEC 2.16 Heat Jacket), 2.17(SEC NH3 Detector) 미존재 → 삭제
+  /// - 2.18(SEC 2.19) K-Maglev 기본: SCB 서버 S/N 등 값만 차이(구조 동일, SEC 재사용)
+  /// - 2.18(5) Maglev XYZ: Rotor 정 정지 spec이 "6500sec 이하"로 변경(SEC 6.5sec),
+  ///   설명 문구 삭제
+  /// - 2.18(6) Parameter Setting: 가감속 SW 확인 행 신규 추가
+  /// - 2.24(SEC 2.25) Response Calibration: 최종 Emissivity 열 추가는 SEC와 동일(E13→E12 반영됨)
+  /// - 2.29(SEC 2.31) Robot Wafer Sensor: AMP Type FX-501(SEC FX-301) + Idle 감도/
+  ///   Wafer 유무 감지/안착 Reading 3개 신규 항목 추가
+  /// - 2.33(SEC 없음) EFEM MCUL 눈관리 Check 신규
+  /// - 2.34(SEC 없음) EFEM Mode Switch Check 신규
+  /// - 2.37(SEC 2.36) DSP Firmware footnote: SEC(단종) 행 제외, SKH M14/M16만
+  /// - 2.40(SEC 2.39) O2 Analyzer V/V: "설비 내 모든 Valve 방향 확인 必" 문구 추가(내용 동일)
+  /// - 2.41(SEC 없음) 고반사판 가공상태 Check 신규
+  /// - 2.43(SEC 없음) Wafer Slip 여부 Check 신규
+  /// - 2.44(SEC 없음) 양산 Config 적용 Check 신규
+  /// - 4.2(SEC 없음) RTN 산화 Check 신규 → PART IIII 번호 전체 +1(4.3~4.7)
+  /// - PART III S/W, WIRE CONNECTION CHECK: SEC와 100% 동일(diff 확인) → 재사용
+  static InspectionTemplateSet mpSkhTemplateSet() {
+    const pmCols = ['PM1', 'PM2'];
+    final sec = {for (final t in mpTemplateSet().items) t.id: t};
+    final items = <InspectionItemTemplate>[
+      // ===== PART I 외관 검사 (1.1~1.11은 SEC와 동일, id/order만 교체) =====
+      sec['mp_1_1_sticker']!.copyWith(id: 'mp_skh_1_1_sticker', order: 1),
+      sec['mp_1_2_imark']!.copyWith(id: 'mp_skh_1_2_imark', order: 2),
+      sec['mp_1_3_cover']!.copyWith(id: 'mp_skh_1_3_cover', order: 3),
+      sec['mp_1_4_paint']!.copyWith(id: 'mp_skh_1_4_paint', order: 4),
+      sec['mp_1_5_label']!.copyWith(id: 'mp_skh_1_5_label', order: 5),
+      sec['mp_1_6_cable']!.copyWith(
+        id: 'mp_skh_1_6_cable',
+        order: 6,
+        description:
+            '설명)\n'
+            '1. 케이블 지름의 20배 원으로 설치\n'
+            '2. 케이블 묶는 강도의 적정여부 - 난 연성재질(파란색): 고온이나 내압이 요구되는 Cable류\n'
+            '3. 강/약전 Cable 분리 정리(약전: AC 48V이하); AC, DC, Signal 별도 분리\n'
+            '4. 설비 내 말아놓지 않고 Cable 최적화 적용되어야 함',
+      ),
+      sec['mp_1_7_processkit']!.copyWith(id: 'mp_skh_1_7_processkit', order: 7),
+      sec['mp_1_8_emo_cover']!.copyWith(id: 'mp_skh_1_8_emo_cover', order: 8),
+      sec['mp_1_9_lamp_vacpack']!.copyWith(
+        id: 'mp_skh_1_9_lamp_vacpack',
+        order: 9,
+      ),
+      sec['mp_1_10_exhaust_fix']!.copyWith(
+        id: 'mp_skh_1_10_exhaust_fix',
+        order: 10,
+      ),
+      sec['mp_1_11_gasbox_damper']!.copyWith(
+        id: 'mp_skh_1_11_gasbox_damper',
+        order: 11,
+      ),
+      // 1.12: SEC와 거의 동일하나 Gate Valve 결과값(PM1만 OK, 측면도 OK)이 다름
+      _tableItem(
+        id: 'mp_skh_1_12_photo5d',
+        order: 12,
+        title: '1.12 5D 사진 확인',
+        shortTitle: '5D 사진',
+        description: '각 모듈의 정면·후면·측면·상단·대각선 5방향 사진을 촬영하세요(TM은 설비 구조상 N/A).',
+        columns: const ['정면', '후면', '측면', '상단', '대각선'],
+        rows: [
+          _okRow('EFEM', '사진 참조'),
+          _okRow('TM', 'N/A'),
+          _okRow('PM', '사진 참조'),
+          _okRow('MPD', '사진 참조'),
+          _okRow('Gate Valve', '사진 참조'),
+        ],
+        photos: const [
+          'EFEM 정면',
+          'EFEM 후면',
+          'EFEM 측면',
+          'EFEM 상단',
+          'EFEM 대각선',
+          'PM 정면',
+          'PM 후면',
+          'PM 측면',
+          'PM 상단',
+          'PM 대각선',
+          'MPD 정면',
+          'MPD 후면',
+          'MPD 측면',
+          'MPD 상단',
+          'MPD 대각선',
+          'Gate Valve PM1 정면',
+          'Gate Valve PM1 측면',
+          'Gate Valve PM2 정면',
+          'Gate Valve PM2 측면',
+        ],
+      ),
+      // 1.13: SKH 전용 신규 항목
+      _tableItem(
+        id: 'mp_skh_1_13_gatevalve_oring',
+        order: 13,
+        title: '1.13 Gate Valve O-Ring 재질 확인',
+        shortTitle: 'Gate Valve O-Ring',
+        description: '설명) Gate Valve의 Door Plate 측 O-Ring 재질이 FFKM인지 확인할 것.',
+        columns: pmCols,
+        rows: [
+          _okRow('Gate Valve Door Plate O-Ring', 'AS568-372-4175-00(FFKM)'),
+        ],
+        referenceImageLabels: const ['FFKM O-Ring 사진'],
+      ),
+
+      // ===== PART II H/W =====
+      _tableItem(
+        id: 'mp_skh_2_1_chamber_leak',
+        order: 14,
+        title: '2.1 Chamber Leak Check (Test Value)',
+        shortTitle: 'Chamber Leak',
+        columns: pmCols,
+        rows: [
+          _numRow(
+            'Initial Pressure 810Torr',
+            spec: '≤-50mTorr/min',
+            max: -50,
+            unit: 'mTorr/min',
+            noColor: true,
+          ),
+        ],
+      ),
+      // 2.2: SKH 전용 신규 He Leak Check
+      _tableItem(
+        id: 'mp_skh_2_2_he_leak',
+        order: 15,
+        title: '2.2 He Leak Check',
+        shortTitle: 'He Leak',
+        columns: const ['PM1', 'PM2', 'PM3'],
+        rows: [
+          _okRow('Chamber', '이상 유/무'),
+          _okRow('Gas Line', '이상 유/무'),
+          _okRow('Gas Box', '이상 유/무'),
+        ],
+        referenceImageLabels: const [
+          'Chamber Pre',
+          'Chamber Post',
+          'PM1',
+          'PM2',
+        ],
+      ),
+      _tableItem(
+        id: 'mp_skh_2_3_gasbox_leak',
+        order: 16,
+        title: '2.3 Gas Box Leak Check (Test Value) (Set psig: 40~70)',
+        shortTitle: 'Gas Box Leak',
+        columns: pmCols,
+        rows: [
+          _numRow('N2 Purge', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
+          _numRow('N2 50slm', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
+          _numRow('N2 20slm', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
+          _numRow('O2 20slm', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
+          _numRow('O2 100sccm', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
+          _numRow('N2 200slm', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
+        ],
+        gasRowEditable: true,
+      ),
+      _tableItem(
+        id: 'mp_skh_2_4_regulator_leak',
+        order: 17,
+        title: '2.4 Regulator Leak Check',
+        shortTitle: 'Regulator Leak',
+        description:
+            '※ SPEC: MFC 0SLM Setting 및 Regulator 압력을 50 psig 설정 후 Manual Valve를 '
+            '잠그고 Gui 상 나타난 압력 변화 값(Δ)',
+        columns: pmCols,
+        rows: [
+          _numRow('PN2_1(200SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('PN2_1(50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('PN2_1(20SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('O2(20SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('O2(100sccm)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('PN2_1(200SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+        ],
+        gasRowEditable: true,
+      ),
+      _tableItem(
+        id: 'mp_skh_2_5_mfc_flow',
+        order: 18,
+        title: '2.5 MFC Flow Check (Test Value), Unit: slm',
+        shortTitle: 'MFC Flow',
+        description:
+            'PM1/PM2 각각 0% / 50% / 100% 유량 값을 입력하세요. (Set값 대비 ±1%, 0%는 0±0.5 허용)',
+        columns: const [
+          'PM1 0%',
+          'PM1 50%',
+          'PM1 100%',
+          'PM2 0%',
+          'PM2 50%',
+          'PM2 100%',
+        ],
+        rows: [
+          _mpGasFlowRow('PN2_1(200SLM)', 200),
+          _mpGasFlowRow('PN2_1(50SLM)', 50),
+          _mpGasFlowRow('PN2_1(20SLM)', 20),
+          _mpGasFlowRow('O2(20SLM)', 20),
+          _mpGasFlowRow('O2(100sccm)', 20),
+          _mpGasFlowRow('PN2_1(200SLM)', 15),
+        ],
+        gasRowEditable: true,
+      ),
+      _tableItem(
+        id: 'mp_skh_2_6_mfc_sn',
+        order: 19,
+        title: '2.6 MFC Serial Number Check',
+        shortTitle: 'MFC S/N',
+        checkPointColumnHeader: 'MFC',
+        hideSpecColumn: true,
+        columns: const ['Maker', 'P/N', 'S/N'],
+        rows: [
+          for (final g in [
+            'PN2_1(200SLM)',
+            'PN2_1(50SLM)',
+            'PN2_1(20SLM)',
+            'PN2_1(200SLM)',
+            'O2(20SLM)',
+            'O2(100sccm)',
+          ])
+            _mfcSnRow('PM1_$g'),
+          for (final g in [
+            'PN2_1(200SLM)',
+            'PN2_1(50SLM)',
+            'PN2_1(20SLM)',
+            'PN2_1(200SLM)',
+            'O2(20SLM)',
+            'O2(100sccm)',
+          ])
+            _mfcSnRow('PM2_$g'),
+        ],
+      ),
+      _tableItem(
+        id: 'mp_skh_2_7_pressure_control',
+        order: 20,
+        title: '2.7 Pressure Control Check (Test Value)',
+        shortTitle: 'Pressure Control',
+        columns: pmCols,
+        rows: [
+          _numRow('Fully Open(100%)', spec: '≤3sec', max: 3, unit: 'sec'),
+          _numRow('Close(0%)', spec: '≤3sec', max: 3, unit: 'sec'),
+          _numRow('50% Open', spec: '≤3sec', max: 3, unit: 'sec'),
+          _numRow(
+            'Pressure = 780Torr',
+            spec: '≤10sec, ±2 Torr',
+            min: 778,
+            max: 782,
+            unit: 'Torr',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'mp_skh_2_8_apc_sn',
+        order: 21,
+        title: '2.8 APC Serial Number Check',
+        shortTitle: 'APC S/N',
+        checkPointColumnHeader: 'APC',
+        hideSpecColumn: true,
+        columns: const ['Maker', 'P/N', 'S/N'],
+        rows: [_mfcSnRow('PM1_APC'), _mfcSnRow('PM2_APC')],
+      ),
+      sec['mp_2_8_baratron_setting']!.copyWith(
+        id: 'mp_skh_2_9_baratron_setting',
+        order: 22,
+        title: '2.9 Baratron Gauge Setting Check (Value)',
+      ),
+      // 2.10: Pin Up position spec이 SEC(21.5mm±1)와 다름(22.5mm±1)
+      _tableItem(
+        id: 'mp_skh_2_10_liftpin',
+        order: 23,
+        title: '2.10 Lift Pin 동작 Check (Test Value)',
+        shortTitle: 'Lift Pin',
+        columns: pmCols,
+        rows: [
+          _numRow(
+            'Pin Up position',
+            spec: 'Base plate기준 22.5mm±1',
+            min: 21.5,
+            max: 23.5,
+            unit: 'mm',
+          ),
+          _numRow('Pin Up Time', spec: '≤5sec', max: 5, unit: 'sec'),
+          _numRow('Pin Down Time', spec: '≤3sec', max: 3, unit: 'sec'),
+          _okRow('Vibration', '없 음'),
+          _okRow('Wafer slip', '없 음'),
+        ],
+      ),
+      // 2.11: SEC는 footnote로 5,6번(SKH 전용) 제외했으나 SKH는 실제 포함
+      InspectionItemTemplate(
+        id: 'mp_skh_2_11_o2_analyzer',
+        order: 24,
+        title: '2.11 O2 Analyzer Check',
+        shortTitle: 'O2 Analyzer',
+        type: InspectionItemType.dataTable,
+        tableColumns: pmCols,
+        tableRows: [
+          _numRow('Sample TEMP', spec: '750℃±3', min: 747, max: 753, unit: '℃'),
+          _numRow('Sample LPH', spec: '12LPH±2', min: 10, max: 14, unit: 'LPH'),
+          _numRow(
+            'Gate Open O2 Sampling Check',
+            spec: '>200000ppm',
+            min: 200000,
+            unit: 'ppm',
+          ),
+          _okRow('Firmware Ver. Check', '230622 Ver.5'),
+          _numRow('O2 CHK Step Peak값 확인', spec: '<1500ppm', max: 1500, unit: 'ppm'),
+          _okRow('O2 Peak Purge Time', '0ppm, 30sec'),
+        ],
+        referenceImageUrls: const ['assets/reference/o2_analyzer_display.jpg'],
+        ngReasons: const ['이상 있음', '기타'],
+      ),
+      // 2.12: Orifice 구성이 SEC(Backside Purge)와 다름(Lift/Pyro/Chamber Interlock)
+      _tableItem(
+        id: 'mp_skh_2_12_orifice',
+        order: 25,
+        title: '2.12 Orifice 장착 여부 확인 (OK / NG)',
+        shortTitle: 'Orifice',
+        columns: pmCols,
+        rows: [
+          _okRow('O2Analyzer Sampling단', 'Φ0.3'),
+          _okRow('O2Analyzer Purge단', 'Φ0.5'),
+          _okRow('Lift Purge', 'Φ0.3'),
+          _okRow('Pyro Purge', 'Φ0.3'),
+          _okRow('Chamber Interlock', 'Φ0.3'),
+        ],
+        referenceImageLabels: const [
+          'O2 Purge&Sampling단 VCR(30a)',
+          'Lift Purge(15a)',
+          'Orifice Φ0.5',
+          'Orifice Φ0.3',
+          'Pyro Purge(14a)',
+          'Chamber Interlock(25a)',
+          'Orifice Φ0.3 (2)',
+        ],
+      ),
+      sec['mp_2_12_pcw_flow']!.copyWith(
+        id: 'mp_skh_2_13_pcw_flow',
+        order: 26,
+        title: '2.13 PCW Flow Check',
+      ),
+      sec['mp_2_13_eurotherm']!.copyWith(
+        id: 'mp_skh_2_14_eurotherm',
+        order: 27,
+        title: '2.14 Eurotherm Setting Check (OK / NG)',
+      ),
+      sec['mp_2_14_pt_gauge_zero']!.copyWith(
+        id: 'mp_skh_2_15_pt_gauge_zero',
+        order: 28,
+        title: '2.15 PT Gauge Zero Check',
+      ),
+      sec['mp_2_15_dp_gauge']!.copyWith(
+        id: 'mp_skh_2_16_dp_gauge',
+        order: 29,
+        title: '2.16 DP Gauge Setting Check',
+      ),
+      // SEC의 2.16 Heat Jacket / 2.17 NH3 Detector는 SKH 양식에 존재하지 않음(삭제)
+      sec['mp_2_18_smoke_detector']!.copyWith(
+        id: 'mp_skh_2_17_smoke_detector',
+        order: 30,
+        title: '2.17 Smoke Detector Check',
+      ),
+      // 2.18 K-Maglev (1)~(4): SEC와 구조 동일(값만 차이), copyWith 재사용
+      sec['mp_2_19_maglev']!.copyWith(
+        id: 'mp_skh_2_18_maglev',
+        order: 31,
+        title: '2.18 K-Maglev Check (1) - 기본 항목',
+      ),
+      sec['mp_2_19a_maglev_gain']!.copyWith(
+        id: 'mp_skh_2_18a_maglev_gain',
+        order: 32,
+        title: '2.18 K-Maglev Check (2) - Maglev 부상 Gain Check',
+      ),
+      sec['mp_2_19b_maglev_motor_gain']!.copyWith(
+        id: 'mp_skh_2_18b_maglev_motor_gain',
+        order: 33,
+        title: '2.18 K-Maglev Check (3) - Maglev Motor Gain Check',
+      ),
+      sec['mp_2_19c_maglev_hall_optimize']!.copyWith(
+        id: 'mp_skh_2_18c_maglev_hall_optimize',
+        order: 34,
+        title: '2.18 K-Maglev Check (4) - Maglev Hall Optimize Option Check',
+      ),
+      // 2.18(5): Rotor 정 정지 spec이 SEC(6.5sec 이하)와 다름(6500sec 이하 — 원문 그대로 반영)
+      _tableItem(
+        id: 'mp_skh_2_18d_maglev_xyz_sensor',
+        order: 35,
+        title: '2.18 K-Maglev Check (5) - Maglev X,Y,Z Sensor Check',
+        shortTitle: 'K-Maglev XYZ Sensor',
+        columns: pmCols,
+        rows: [
+          _okRow('Rotor Direction', 'CCW'),
+          _numRow('Rotor Parking(X)', spec: '±0.500 이하', min: -0.5, max: 0.5, unit: 'mm'),
+          _numRow('Rotor Parking(Y)', spec: '±0.500 이하', min: -0.5, max: 0.5, unit: 'mm'),
+          _numRow('Rotor Parking(Z)', spec: '±0.500 이하', min: -0.5, max: 0.5, unit: 'mm'),
+          _numRow('Rotor HOME(X)', spec: '±0.030 이하', min: -0.03, max: 0.03, unit: 'mm'),
+          _numRow('Rotor HOME(Y)', spec: '±0.030 이하', min: -0.03, max: 0.03, unit: 'mm'),
+          _numRow('Rotor HOME(Z)', spec: '±0.030 이하', min: -0.03, max: 0.03, unit: 'mm'),
+          _numRow('Rotor 정 정지', spec: '6500sec 이하', max: 6500, unit: 'sec'),
+          _numRow('Rotor RPM', spec: '240±1 RPM', min: 239, max: 241, unit: 'RPM'),
+        ],
+      ),
+      // 2.18(6): 가감속 SW 확인 행 신규 추가
+      _tableItem(
+        id: 'mp_skh_2_18e_maglev_param_setting',
+        order: 36,
+        title: '2.18 K-Maglev Check (6) - Parameter Setting Check',
+        shortTitle: 'K-Maglev Param Setting',
+        description: '붉은색 텍스트 값만 대조 확인하세요.',
+        columns: pmCols,
+        rows: [
+          _okRow('부상Parking Para 확인', 'Sf08000,01500,15000,02000,00010;'),
+          _okRow(
+            '전류제한시간증가확인 (붉은색만 확인)',
+            'SI {{00480}},00328,{{03000}},01000,{{00005}},00005,{{00500}},00500;',
+          ),
+          _okRow(
+            'MOSFET 전압 체크 (붉은색만 확인)',
+            '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
+          ),
+          _okRow('가감속 SW 확인', 'Sa00003,00007,00005,00005;'),
+        ],
+        referenceImageLabels: const [
+          'Stator Align',
+          'SCB Check',
+          'Maglev 부상 Gain Check',
+          'Maglev Motor Gain Check',
+          'Maglev Phase Angle Set Check',
+          'Maglev Hall Optimize Option',
+          'Maglev X,Y,Z Sensor Check',
+          '부상 Parking Para',
+          '전류제한시간증가',
+        ],
+      ),
+      sec['mp_2_20_baseplate_wafer']!.copyWith(
+        id: 'mp_skh_2_19_baseplate_wafer',
+        order: 37,
+        title: '2.19 Base Plate ~ Wafer 높이 확인',
+      ),
+      sec['mp_2_21_signal_tower']!.copyWith(
+        id: 'mp_skh_2_20_signal_tower',
+        order: 38,
+        title: '2.20 Signal Tower Check (OK / NG)',
+      ),
+      sec['mp_2_22_pyro_setting']!.copyWith(
+        id: 'mp_skh_2_21_pyro_setting',
+        order: 39,
+        title: '2.21 Pyrometer Setting Check (OK / NG)',
+      ),
+      sec['mp_2_23_pyro_sn']!.copyWith(
+        id: 'mp_skh_2_22_pyro_sn',
+        order: 40,
+        title: '2.22 Pyrometer Serial Number Check',
+      ),
+      sec['mp_2_24_blackbody']!.copyWith(
+        id: 'mp_skh_2_23_blackbody',
+        order: 41,
+        title: '2.23 Black Body Calibration Check',
+      ),
+      sec['mp_2_25_response_cal']!.copyWith(
+        id: 'mp_skh_2_24_response_cal',
+        order: 42,
+        title: '2.24 Response Calibration Check',
+      ),
+      sec['mp_2_26_reflection']!.copyWith(
+        id: 'mp_skh_2_25_reflection',
+        order: 43,
+        title: '2.25 Reflection Check',
+      ),
+      sec['mp_2_27_auto_response']!.copyWith(
+        id: 'mp_skh_2_26_auto_response',
+        order: 44,
+        title: '2.26 Auto Response Reflection Check',
+      ),
+      sec['mp_2_28_lamp_pyro_zone']!.copyWith(
+        id: 'mp_skh_2_27a_lamp_pyro_zone',
+        order: 45,
+        title: '2.27 Lamp Check',
+      ),
+      sec['mp_2_28_lamp_watt']!.copyWith(
+        id: 'mp_skh_2_27b_lamp_watt',
+        order: 46,
+        title: '2.27 Lamp Check - Watt/수량/Lot',
+      ),
+      sec['mp_2_29_mux_power']!.copyWith(
+        id: 'mp_skh_2_28_mux_power',
+        order: 47,
+        title: '2.28 Mux Board Power Set Check',
+      ),
+      sec['mp_2_30_efem_fluorescent']!.copyWith(
+        id: 'mp_skh_2_29_efem_fluorescent',
+        order: 48,
+        title: '2.29 EFEM 형광등 Type 확인',
+      ),
+      // 2.30: AMP Type FX-501(SEC FX-301) + Idle 감도/Wafer 감지/안착 Reading 3개 신규
+      _tableItem(
+        id: 'mp_skh_2_30_robot_wafer_sensor',
+        order: 49,
+        title: '2.30 Robot Wafer Sensor Check',
+        shortTitle: 'Robot Wafer Sensor',
+        description:
+            '설명) Mode를 눌러서 "Pro"로 이동하고 이후 "Pro1"로 이동, 위로 버튼을 누르면 '
+            'dely가 나오면 Default 값이 "non"을 -> nod로 바꾸고 300을 설정합니다.',
+        columns: const ['결과'],
+        rows: [
+          _okRow('Pusher 동작'),
+          _okRow('Hot Arm Wafer Sensor Value Pro1: 300 확인 (Chattering)'),
+          _okRow('AMP Type FX-501 확인'),
+          _numRow('Idle 상태 감도', spec: '70~120', min: 70, max: 120),
+          _numRow('Wafer 유/무 감지 Set Value', spec: '1500', min: 1500, max: 1500),
+          _numRow('Wafer 안착 시 감도 Reading 상태', spec: '4000', min: 4000, max: 4000),
+        ],
+      ),
+      sec['mp_2_32_robot_sn']!.copyWith(
+        id: 'mp_skh_2_31_robot_sn',
+        order: 50,
+        title: '2.31 Robot Serial Number',
+      ),
+      sec['mp_2_33_loadport']!.copyWith(
+        id: 'mp_skh_2_32_loadport',
+        order: 51,
+        title: '2.32 Load Port 동작 Check',
+      ),
+      // 2.33: SKH 전용 신규 EFEM MCUL 눈관리 Check
+      _tableItem(
+        id: 'mp_skh_2_33_efem_mcul',
+        order: 52,
+        title: '2.33 EFEM MCUL 눈관리 Check',
+        shortTitle: 'EFEM MCUL',
+        columns: const ['결과'],
+        rows: [_okRow('MCUL Spec 확인', 'DP Mode, 0.13~0.36mmaq')],
+      ),
+      // 2.34: SKH 전용 신규 EFEM Mode Switch Check
+      _tableItem(
+        id: 'mp_skh_2_34_efem_mode_switch',
+        order: 53,
+        title: '2.34 EFEM Mode Switch Check',
+        shortTitle: 'EFEM Mode Switch',
+        description: '설명) Mode Switch의 Position마다 해당 Spec의 동작을 하는지 확인합니다.',
+        columns: const ['결과'],
+        rows: [
+          _okRow('Maint Mode 후 Bypass Check'),
+          _okRow('Auto Mode 및 1hr 후 전원 차단 Check'),
+          _okRow('Auto Mode 후 Door Open 시, 구동부 전원 차단 Check'),
+          _okRow('Stop Mode 시 구동부 전원 차단 Check'),
+        ],
+        referenceImageLabels: const ['Mode Switch'],
+      ),
+      sec['mp_2_34_robot_data']!.copyWith(
+        id: 'mp_skh_2_35_robot_data',
+        order: 54,
+        title: '2.35 Robot Data',
+      ),
+      sec['mp_2_34b_robot_teaching']!.copyWith(
+        id: 'mp_skh_2_35b_robot_teaching',
+        order: 55,
+        title: '2.35 Robot Data - Teaching Data',
+      ),
+      sec['mp_2_35_processed_sn']!.copyWith(
+        id: 'mp_skh_2_36_processed_sn',
+        order: 56,
+        title: '2.36 가공품 Serial Number Check',
+      ),
+      // 2.37: DSP Firmware footnote가 SEC(단종 행 포함)와 다름(SKH M14/M16만)
+      _tableItem(
+        id: 'mp_skh_2_37_dsp_firmware',
+        order: 57,
+        title: '2.37 DSP Firmware Check',
+        shortTitle: 'DSP Firmware',
+        specColumnHeader: 'Firmware Version',
+        columns: const ['결과'],
+        footnote: 'DSP Firmware Ver. Spec: SKH M14 170405.0 / SKH M16 170405.0',
+        rows: [_okRow('DSP Firmware', '하단 참조')],
+      ),
+      sec['mp_2_37_heaterblock_gn2']!.copyWith(
+        id: 'mp_skh_2_38_heaterblock_gn2',
+        order: 58,
+        title: '2.38 Heater Block GN2 Check',
+      ),
+      sec['mp_2_38_regulator_pt']!.copyWith(
+        id: 'mp_skh_2_39_regulator_pt',
+        order: 59,
+        title: '2.39 Regulator PT Pressure Check',
+      ),
+      sec['mp_2_39_o2_analyzer_vv']!.copyWith(
+        id: 'mp_skh_2_40_o2_analyzer_vv',
+        order: 60,
+        title: '2.40 O2 Analyzer V/V Check',
+        description:
+            '설명) O2 Analyzer 방향으로 Gas가 Flow 되도록 화살표 방향 확인. 설비 내 모든 Valve '
+            'Gas Flow 방향 확인 必',
+      ),
+      // 2.41: SKH 전용 신규 고반사판 가공상태 Check
+      _tableItem(
+        id: 'mp_skh_2_41_reflector',
+        order: 61,
+        title: '2.41 고반사판 가공상태 Check',
+        shortTitle: '고반사판 가공상태',
+        columns: pmCols,
+        rows: [_okRow('고반사판 가공 Check', '도면 대조 확인')],
+        referenceImageLabels: const ['도면 대조 확인 필수 가공품'],
+      ),
+      sec['mp_2_40_gn2_leak']!.copyWith(
+        id: 'mp_skh_2_42_gn2_leak',
+        order: 62,
+        title: '2.42 GN2 Line Leak Check (Initial Pressure: 0.4~0.6MPa)',
+      ),
+      // 2.43: SKH 전용 신규 Wafer Slip 여부 Check
+      _tableItem(
+        id: 'mp_skh_2_43_wafer_slip',
+        order: 63,
+        title: '2.43 Wafer Slip 여부 Check',
+        shortTitle: 'Wafer Slip',
+        description: '설명) BlackBody Calibration 이후 Wafer Rotation 시 Slip 여부 확인',
+        columns: pmCols,
+        rows: [_okRow('Wafer Slip 여부', 'Edge Ring 정중앙부')],
+      ),
+      // 2.44: SKH 전용 신규 양산 Config 적용 Check
+      _tableItem(
+        id: 'mp_skh_2_44_production_config',
+        order: 64,
+        title: '2.44 양산 Config 적용 Check',
+        shortTitle: '양산 Config',
+        description: '설명) 공정평가 및 TTTM 진행 전 양산 Config 적용 여부 확인',
+        columns: pmCols,
+        rows: [_okRow('양산 Config 적용 여부 확인', '하기 참조')],
+        referenceImageLabels: const [
+          'TM Configuration',
+          'CM Configuration',
+          'General Configuration',
+          'Gas Configuration',
+          'Pressure Configuration',
+          'Heater Configuration',
+        ],
+      ),
+
+      // ===== PART III S/W (SEC와 100% 동일, copyWith 재사용) =====
+      sec['mp_3_1_sw']!.copyWith(id: 'mp_skh_3_1_sw', order: 65),
+
+      // ===== PART IIII PROCESS TEST =====
+      sec['mp_4_1_hot_cycle']!.copyWith(id: 'mp_skh_4_1_hot_cycle', order: 66),
+      // 4.2: SKH 전용 신규 RTN 산화 Check
+      _tableItem(
+        id: 'mp_skh_4_2_rtn_oxidation',
+        order: 67,
+        title: '4.2 RTN 산화 Check',
+        shortTitle: 'RTN 산화',
+        columns: pmCols,
+        rows: [_okRow('820℃ 20S', '< -1.5Å')],
+      ),
+      sec['mp_4_2_edgering_seasoning']!.copyWith(
+        id: 'mp_skh_4_3_edgering_seasoning',
+        order: 68,
+        title: '4.3 Edge Ring RTO Seasoning',
+      ),
+      sec['mp_4_3_rto_profile']!.copyWith(
+        id: 'mp_skh_4_4_rto_profile',
+        order: 69,
+        title: '4.4 RTO Profile (Zero Offset)',
+      ),
+      sec['mp_4_4_tool_matching']!.copyWith(
+        id: 'mp_skh_4_5_tool_matching',
+        order: 70,
+        title: '4.5 Tool Matching',
+        description:
+            '설명) Pyro Temp, Emiss, Press, MTC, CWTC, BPTC, RMTC, WF\n'
+            'O2 농도 Check 시 Sampling Valve Open 조건으로 진행',
+      ),
+      sec['mp_4_5_particle_management']!.copyWith(
+        id: 'mp_skh_4_6_particle_management',
+        order: 71,
+        title: '4.6 Particle Management Actions',
+      ),
+      sec['mp_4_6_particle_test']!.copyWith(
+        id: 'mp_skh_4_7_particle_test',
+        order: 72,
+        title: '4.7 Particle Test (Clean Booth 적용, FFU 미가동)',
+      ),
+
+      // ===== PART IIIII WIRE CONNECTION CHECK (SEC와 100% 동일, copyWith 재사용) =====
+      sec['mp_5_wire_connection_check_1']!.copyWith(
+        id: 'mp_skh_5_wire_connection_check_1',
+        order: 73,
+      ),
+      sec['mp_5_wire_connection_check_2']!.copyWith(
+        id: 'mp_skh_5_wire_connection_check_2',
+        order: 74,
+      ),
+    ];
+    items.sort((a, b) => a.order.compareTo(b.order));
+    return InspectionTemplateSet(
+      id: 'tpl_mp_skh',
+      groupId: 'grp_mp',
+      customerId: 'cust_skh',
+      name: 'MP (KORONA RTP-12MP) SKH 검수 양식',
+      items: items,
+      revisionHistory: _mpSkhRevisionHistory(),
+    );
+  }
+
   // MP 전용 Gas Flow Test 행: PM1/PM2 x 0%/50%/100% = 6개 컬럼.
   static TableRowTemplate _mpGasFlowRow(String label, double setValue) {
     final zeroMin = -0.5, zeroMax = 0.5;
