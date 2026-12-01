@@ -1593,13 +1593,23 @@ class DataService extends ChangeNotifier {
 
   /// 특정 설비군에 속한 모든 양식(공통 양식 + 고객사별 전용 양식) 전체에
   /// [template]을 id 기준으로 upsert한다(기존 항목이 있으면 교체, 없으면
-  /// order 끝에 추가). 호출자가 각 TemplateSet을 저장하고 revisionHistory도
-  /// 함께 갱신한다.
+  /// order 끝에 추가).
+  ///
+  /// [요청 반영] "각 문서로 해야지, 공유해준 양식 기준으로 개별적으로 Rev
+  /// 숫자가 올라가야 한다" — Rev 번호를 공통 항목 쪽에서 만들어 모든 문서에
+  /// 그대로 복사하면(예: 전부 "Rev. E03") MP는 이미 E13까지 와 있는데 오히려
+  /// 번호가 내려가는 등 각 문서 고유의 개정 체계가 깨진다. 따라서 Rev 번호는
+  /// 여기서 "그 문서 자신의" revisionHistory.length를 기준으로 새로 매기고,
+  /// 개정 내용/일자/담당자([content]/[date]/[author])만 모든 문서에 동일하게
+  /// 적용해, 문서마다 번호는 다르지만(MP E13→E14, LPO E05→E06 등) "같은
+  /// 시점·같은 사유로 함께 한 단계씩 올라갔다"는 사실을 추적할 수 있게 한다.
   Future<void> _upsertItemIntoGroup(
     String groupId,
-    InspectionItemTemplate template,
-    RevisionEntry revision,
-  ) async {
+    InspectionItemTemplate template, {
+    required String content,
+    required String date,
+    required String author,
+  }) async {
     for (final set in templateSetsForGroup(groupId)) {
       final items = [...set.items];
       final idx = items.indexWhere((it) => it.id == template.id);
@@ -1608,6 +1618,12 @@ class DataService extends ChangeNotifier {
       } else {
         items.add(template);
       }
+      final revision = RevisionEntry(
+        revNo: 'Rev. E${set.revisionHistory.length.toString().padLeft(2, '0')}',
+        content: content,
+        date: date,
+        author: author,
+      );
       await saveTemplateSet(
         set.copyWith(
           items: items,
@@ -1619,8 +1635,9 @@ class DataService extends ChangeNotifier {
 
   /// 공통 항목을 저장(신규 등록 또는 수정)하고, linkedGroupIds에 연결된 모든
   /// 설비군 양식에 즉시 전파(횡전개)한다. [revisionContent]/[author]로 이번
-  /// 수정 건의 개정 이력 한 줄을 생성해 공통 항목 자신과 전파 대상 양식
-  /// 전체에 동일하게 기록한다.
+  /// 수정 건의 개정 사유/일자/담당자를 전파 대상 양식 전체와 공통 항목
+  /// 자신에게 전달하되, Rev 번호(예: "Rev. E07")는 각자 자기 고유의 개정
+  /// 이력 개수를 기준으로 독립적으로 매겨진다(요청 반영: 문서별 개별 증가).
   Future<void> saveCommonPoolItem(
     CommonInspectionItem common, {
     required String revisionContent,
@@ -1629,18 +1646,17 @@ class DataService extends ChangeNotifier {
     final now = DateTime.now();
     final dateStr =
         '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
-    final revNo =
-        'Rev. E${common.revisionHistory.length.toString().padLeft(2, '0')}';
-    final revision = RevisionEntry(
-      revNo: revNo,
+
+    // 1) 공통 항목 자체 저장(자신의 revisionHistory.length 기준 Rev 번호로 기록)
+    final selfRevision = RevisionEntry(
+      revNo:
+          'Rev. E${common.revisionHistory.length.toString().padLeft(2, '0')}',
       content: revisionContent,
       date: dateStr,
       author: author,
     );
-
-    // 1) 공통 항목 자체 저장(개정 이력 포함)
     final updated = common.copyWith(
-      revisionHistory: [...common.revisionHistory, revision],
+      revisionHistory: [...common.revisionHistory, selfRevision],
     );
     await _commonPoolItemsBox.put(updated.id, updated.toJson());
     final idx = commonPoolItems.indexWhere((c) => c.id == updated.id);
@@ -1650,9 +1666,15 @@ class DataService extends ChangeNotifier {
       commonPoolItems.add(updated);
     }
 
-    // 2) 연결된 모든 설비군의 모든 양식에 전파
+    // 2) 연결된 모든 설비군의 모든 양식에 전파(Rev 번호는 각 문서 자체 기준)
     for (final groupId in updated.linkedGroupIds) {
-      await _upsertItemIntoGroup(groupId, updated.item, revision);
+      await _upsertItemIntoGroup(
+        groupId,
+        updated.item,
+        content: revisionContent,
+        date: dateStr,
+        author: author,
+      );
     }
     notifyListeners();
   }
