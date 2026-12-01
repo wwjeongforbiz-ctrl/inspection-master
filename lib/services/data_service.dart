@@ -286,7 +286,9 @@ class DataService extends ChangeNotifier {
     // 등)과 동일하게 등록된 양식이 0개가 되도록 했다. MP 설비군/메뉴, 사이트
     // 매핑, 데모 호기(eq_3)는 그대로 유지한다. seedVersion을 올려
     // _templatesBox를 재시딩한다.
-    const seedVersion = 40;
+    // v41: ATM_MP(SEC) PDF 전체 내용을 반영한 mpTemplateSet()(68개 항목)을
+    // 신규 구현하여 등록. seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 41;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -314,7 +316,11 @@ class DataService extends ChangeNotifier {
     for (final u in SeedData.equipUnits()) {
       await _unitsBox.put(u.id, u.toJson());
     }
-    for (final t in [SeedData.lrTemplateSet(), SeedData.rtpTemplateSet()]) {
+    for (final t in [
+      SeedData.lrTemplateSet(),
+      SeedData.rtpTemplateSet(),
+      SeedData.mpTemplateSet(),
+    ]) {
       await _templatesBox.put(t.id, t.toJson());
     }
     for (final item in SeedData.allCommonItems()) {
