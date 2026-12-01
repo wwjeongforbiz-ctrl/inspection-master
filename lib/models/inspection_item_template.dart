@@ -610,6 +610,25 @@ class InspectionTemplateSet {
     this.revisionHistory = const [],
   });
 
+  /// [요청 반영: ATM/VAC 공통 항목 Pool 자동 전파] 공통 항목을 연결된 양식에
+  /// 반영(upsert)하거나 개정 이력 한 줄을 추가할 때, items/revisionHistory
+  /// 외 나머지 필드는 그대로 유지한 채 간결하게 새 인스턴스를 만들기 위한 헬퍼.
+  InspectionTemplateSet copyWith({
+    String? id,
+    String? groupId,
+    String? customerId,
+    String? name,
+    List<InspectionItemTemplate>? items,
+    List<RevisionEntry>? revisionHistory,
+  }) => InspectionTemplateSet(
+    id: id ?? this.id,
+    groupId: groupId ?? this.groupId,
+    customerId: customerId ?? this.customerId,
+    name: name ?? this.name,
+    items: items ?? this.items,
+    revisionHistory: revisionHistory ?? this.revisionHistory,
+  );
+
   /// [요청 반영] PDF/Word 바닥글의 "Rev. B01 (2022.10)" 고정 문구를, 이
   /// 양식의 개정 이력(revisionHistory) 중 가장 최신 항목(리스트의 마지막
   /// 요소, revision_history_screen.dart와 동일하게 "추가된 순서 = 과거→

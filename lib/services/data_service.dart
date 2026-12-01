@@ -7,8 +7,10 @@ import '../models/site.dart';
 import '../models/equip.dart';
 import '../models/inspection_item_template.dart';
 import '../models/inspection_result.dart';
+import '../models/common_inspection_item.dart';
 import '../data/seed_data.dart';
 import '../utils/customer_order.dart';
+import '../utils/common_pool.dart';
 
 /// Hive 기반 로컬 데이터 서비스 (앱 전체 상태의 단일 소스)
 class DataService extends ChangeNotifier {
@@ -18,6 +20,10 @@ class DataService extends ChangeNotifier {
   static const _boxUnits = 'equip_units';
   static const _boxTemplates = 'template_sets';
   static const _boxCommonItems = 'common_items';
+  // [요청 반영] ATM/VAC 공통 검수 항목 Pool 전용 Hive 박스. 기존
+  // _boxCommonItems('공통 항목(모든 설비군 공통, 예: ESD Label)')와는 완전히
+  // 별개 저장소이며, 혼동 방지를 위해 'common_pool_items'로 명명한다.
+  static const _boxCommonPoolItems = 'common_pool_items';
   static const _boxSessions = 'inspection_sessions';
   static const _boxMeta = 'meta';
 
@@ -27,6 +33,7 @@ class DataService extends ChangeNotifier {
   late Box _unitsBox;
   late Box _templatesBox;
   late Box _commonItemsBox;
+  late Box _commonPoolItemsBox;
   late Box _sessionsBox;
   late Box _metaBox;
 
@@ -38,6 +45,7 @@ class DataService extends ChangeNotifier {
   List<EquipUnit> units = [];
   List<InspectionTemplateSet> templateSets = [];
   List<InspectionItemTemplate> commonItems = [];
+  List<CommonInspectionItem> commonPoolItems = [];
   List<InspectionSession> sessions = [];
 
   Future<void> init() async {
@@ -48,6 +56,7 @@ class DataService extends ChangeNotifier {
     _unitsBox = await Hive.openBox(_boxUnits);
     _templatesBox = await Hive.openBox(_boxTemplates);
     _commonItemsBox = await Hive.openBox(_boxCommonItems);
+    _commonPoolItemsBox = await Hive.openBox(_boxCommonPoolItems);
     _sessionsBox = await Hive.openBox(_boxSessions);
     _metaBox = await Hive.openBox(_boxMeta);
 
@@ -329,6 +338,9 @@ class DataService extends ChangeNotifier {
     }
     for (final item in SeedData.allCommonItems()) {
       await _commonItemsBox.put(item.id, item.toJson());
+      // ATM/VAC 공통 항목 Pool(_commonPoolItemsBox)은 관리자가 화면에서 직접
+      // 등록하는 데이터이므로 시드 데이터에는 포함하지 않는다(빈 상태로 시작,
+      // seedVersion 변경 시에도 clear 대상에 포함하지 않아 보존된다).
     }
   }
 
@@ -355,6 +367,11 @@ class DataService extends ChangeNotifier {
     commonItems = _commonItemsBox.values
         .map(
           (e) => InspectionItemTemplate.fromJson(Map<dynamic, dynamic>.from(e)),
+        )
+        .toList();
+    commonPoolItems = _commonPoolItemsBox.values
+        .map(
+          (e) => CommonInspectionItem.fromJson(Map<dynamic, dynamic>.from(e)),
         )
         .toList();
     sessions = _sessionsBox.values
@@ -1537,6 +1554,135 @@ class DataService extends ChangeNotifier {
       templateSets.add(set);
     }
     notifyListeners();
+  }
+
+  // ---------------- Admin: ATM/VAC 공통 검수 항목 Pool ----------------
+  //
+  // [요청 반영] "공통 검수 항목을 수정하면 연결된 여러 설비군 양식에 자동으로
+  // 동일하게 반영(횡전개)되고 개정 이력도 함께 업데이트되어야 한다"는 요구를
+  // 외부 클라우드 동기화 없이 로컬(Hive)에서 "저장 시점에 즉시 복사-전파"하는
+  // 방식으로 구현한다. 공통 항목(CommonInspectionItem)을 저장하면:
+  //   1) _commonPoolItemsBox에 공통 항목 자체를 저장(= 이후 수정 시 원본이 됨)
+  //   2) linkedGroupIds에 속한 각 설비군의 "모든" InspectionTemplateSet(공통
+  //      양식 + 고객사별 전용 양식 전부)에 동일 id의 InspectionItemTemplate을
+  //      upsert(기존에 있으면 교체, 없으면 추가)
+  //   3) 전파 대상 각 TemplateSet과 공통 항목 자체의 revisionHistory에
+  //      동일한 개정 한 줄을 함께 기록
+  // 기존 InspectionTemplateSet.items/화면(GroupListScreen 등)/세션 생성
+  // (createSession)/PDF·Word 출력 로직은 전혀 변경하지 않는다 — 공통 항목도
+  // 전파되고 나면 평범한 InspectionItemTemplate로서 기존 경로를 그대로 탄다.
+
+  List<CommonInspectionItem> commonPoolItemsForPool(CommonPoolId poolId) =>
+      commonPoolItems.where((c) => c.poolId == poolId).toList()
+        ..sort((a, b) => a.item.order.compareTo(b.item.order));
+
+  CommonInspectionItem? commonPoolItemById(String id) {
+    try {
+      return commonPoolItems.firstWhere((c) => c.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 공통 Pool([poolId])에 소속된 설비군(EquipGroup) 목록
+  /// (kCommonPoolGroupCodes 기준, 현재 등록된 설비군 중 실제 존재하는 것만).
+  List<EquipGroup> groupsForCommonPool(CommonPoolId poolId) {
+    final codes = kCommonPoolGroupCodes[poolId] ?? const [];
+    return groups.where((g) => codes.contains(g.code)).toList();
+  }
+
+  /// 특정 설비군에 속한 모든 양식(공통 양식 + 고객사별 전용 양식) 전체에
+  /// [template]을 id 기준으로 upsert한다(기존 항목이 있으면 교체, 없으면
+  /// order 끝에 추가). 호출자가 각 TemplateSet을 저장하고 revisionHistory도
+  /// 함께 갱신한다.
+  Future<void> _upsertItemIntoGroup(
+    String groupId,
+    InspectionItemTemplate template,
+    RevisionEntry revision,
+  ) async {
+    for (final set in templateSetsForGroup(groupId)) {
+      final items = [...set.items];
+      final idx = items.indexWhere((it) => it.id == template.id);
+      if (idx >= 0) {
+        items[idx] = template;
+      } else {
+        items.add(template);
+      }
+      await saveTemplateSet(
+        set.copyWith(
+          items: items,
+          revisionHistory: [...set.revisionHistory, revision],
+        ),
+      );
+    }
+  }
+
+  /// 공통 항목을 저장(신규 등록 또는 수정)하고, linkedGroupIds에 연결된 모든
+  /// 설비군 양식에 즉시 전파(횡전개)한다. [revisionContent]/[author]로 이번
+  /// 수정 건의 개정 이력 한 줄을 생성해 공통 항목 자신과 전파 대상 양식
+  /// 전체에 동일하게 기록한다.
+  Future<void> saveCommonPoolItem(
+    CommonInspectionItem common, {
+    required String revisionContent,
+    String author = '',
+  }) async {
+    final now = DateTime.now();
+    final dateStr =
+        '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
+    final revNo =
+        'Rev. E${common.revisionHistory.length.toString().padLeft(2, '0')}';
+    final revision = RevisionEntry(
+      revNo: revNo,
+      content: revisionContent,
+      date: dateStr,
+      author: author,
+    );
+
+    // 1) 공통 항목 자체 저장(개정 이력 포함)
+    final updated = common.copyWith(
+      revisionHistory: [...common.revisionHistory, revision],
+    );
+    await _commonPoolItemsBox.put(updated.id, updated.toJson());
+    final idx = commonPoolItems.indexWhere((c) => c.id == updated.id);
+    if (idx >= 0) {
+      commonPoolItems[idx] = updated;
+    } else {
+      commonPoolItems.add(updated);
+    }
+
+    // 2) 연결된 모든 설비군의 모든 양식에 전파
+    for (final groupId in updated.linkedGroupIds) {
+      await _upsertItemIntoGroup(groupId, updated.item, revision);
+    }
+    notifyListeners();
+  }
+
+  /// 공통 항목을 Pool과 연결된 모든 양식에서 제거한다(공통 항목 자체도 삭제).
+  Future<void> deleteCommonPoolItem(String id) async {
+    final common = commonPoolItemById(id);
+    if (common == null) return;
+    for (final groupId in common.linkedGroupIds) {
+      for (final set in templateSetsForGroup(groupId)) {
+        if (!set.items.any((it) => it.id == common.item.id)) continue;
+        final items = set.items.where((it) => it.id != common.item.id).toList();
+        await saveTemplateSet(set.copyWith(items: items));
+      }
+    }
+    await _commonPoolItemsBox.delete(id);
+    commonPoolItems.removeWhere((c) => c.id == id);
+    notifyListeners();
+  }
+
+  /// [common]이 실제로 "사용 중인"(해당 id의 항목이 들어있는) 양식 수를 센다.
+  /// 공통 항목 관리 화면의 "적용 대상 양식 수" 지표에 사용.
+  int commonPoolItemUsageCount(CommonInspectionItem common) {
+    var count = 0;
+    for (final groupId in common.linkedGroupIds) {
+      for (final set in templateSetsForGroup(groupId)) {
+        if (set.items.any((it) => it.id == common.item.id)) count++;
+      }
+    }
+    return count;
   }
 
   Future<void> addEquipGroup(
