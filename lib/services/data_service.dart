@@ -1621,6 +1621,18 @@ class DataService extends ChangeNotifier {
     }
   }
 
+  /// [양식 관리 화면 통합] 설비군 양식 안의 검사 항목(templateItemId)이
+  /// ATM/VAC 공통 Pool에 속한 항목인지 역으로 찾는다. 공통/고유 항목을
+  /// 별도 화면으로 나누지 않고 "양식 관리" 화면 하나에서 함께 관리하되,
+  /// 공통 항목을 수정할 때만 전체 반영 여부를 확인하기 위해 사용한다.
+  CommonInspectionItem? commonPoolItemByTemplateItemId(String templateItemId) {
+    try {
+      return commonPoolItems.firstWhere((c) => c.item.id == templateItemId);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 공통 Pool([poolId])에 소속된 설비군(EquipGroup) 목록
   /// (kCommonPoolGroupCodes 기준, 현재 등록된 설비군 중 실제 존재하는 것만).
   List<EquipGroup> groupsForCommonPool(CommonPoolId poolId) {

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../models/common_inspection_item.dart';
 import '../../models/customer.dart';
 import '../../models/equip.dart';
 import '../../models/inspection_item_template.dart';
 import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/common_pool.dart';
 import '../../utils/customer_order.dart';
 import '../../utils/group_order.dart';
 import '../../utils/item_category.dart';
@@ -21,10 +23,26 @@ import 'item_edit_screen.dart';
 /// 목록으로 모아 "공통" / "설비별(고객사명)" 구분 배지, 대분류, 적용범위를
 /// 보여주고 검색·필터링하면서 항목 단위로 바로 추가/수정/삭제할 수 있는
 /// 통합 관리 화면으로 재구성한다.
+///
+/// [요청 반영: 공통/고유 항목 한 화면 통합] ATM/VAC 공통 검수 항목을 따로
+/// "공통 양식 (ATM/VAC)" 화면에서 관리하면, 설비군별 고유 항목은 여전히 이
+/// 화면에서 고쳐야 해서 "어디서 수정해야 하지?"라는 혼란이 생긴다. 이를
+/// 없애기 위해 공통 항목 Pool(CommonInspectionItem)도 이 화면 하나에서
+/// 함께 관리한다: 항목에 ATM/VAC 공유 배지를 표시하고, 그 항목을 수정할
+/// 때만 "연결된 다른 설비군에도 반영할지" 확인 절차를 한 번 더 거친다.
 /// 고객사 드롭다운/칩 등에 "01 SEC"처럼 표준 순번을 붙여 보여준다.
 String _customerLabel(Customer c) {
   final n = customerOrderLabelForCode(c.code);
   return n.isEmpty ? c.name : '$n ${c.name}';
+}
+
+/// [공통/고유 항목 통합 관리] 공통 Pool에 연결된 설비군 이름을 "MP·MPn·LPO"
+/// 형태로 조합한다(툴팁 등 간단 표시용).
+String groupsForCommonPool(DataService data, CommonPoolId poolId) {
+  return data
+      .groupsForCommonPool(poolId)
+      .map((g) => g.name)
+      .join('·');
 }
 
 class GroupListScreen extends StatefulWidget {
@@ -870,6 +888,12 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         ? null
         : data.customerById(m.set.customerId!)?.name ?? m.set.customerId;
     final category = itemCategoryForTemplateId(m.item.id);
+    // [요청 반영: 공통/고유 항목 통합 관리] 별도 "공통 양식 (ATM/VAC)" 화면
+    // 없이, 이 화면 하나에서 ATM/VAC 여러 설비군에 걸쳐 공유되는 항목인지
+    // 바로 알 수 있도록 추가 배지를 붙인다. 위 "공통/설비별" 배지는 "한
+    // 설비군 안에서 고객사 공통인가"를 뜻하고, 이 배지는 "여러 설비군(ATM
+    // 또는 VAC 계열) 전체에 걸쳐 공유되는 항목인가"를 뜻해 서로 다른 개념이다.
+    final commonPool = data.commonPoolItemByTemplateItemId(m.item.id);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       child: Row(
@@ -897,6 +921,41 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
               ),
             ),
           ),
+          if (commonPool != null) ...[
+            const SizedBox(width: 6),
+            Tooltip(
+              message:
+                  '${commonPoolLabel(commonPool.poolId)} · ${groupsForCommonPool(data, commonPool.poolId)} 설비군 공유',
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.hub, size: 11, color: AppColors.primary),
+                    const SizedBox(width: 3),
+                    Text(
+                      commonPoolShortLabel(commonPool.poolId),
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
