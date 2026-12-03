@@ -487,6 +487,21 @@ class InspectionItemTemplate {
     'gasRowEditable': gasRowEditable,
   };
 
+  /// [요청 반영: 공통/고유 항목 자동 판별] "제목과 내용이 완전히 동일한
+  /// 것만 공통 항목으로 보고, 조금이라도 다르면 고객사/설비군 고유 항목으로
+  /// 본다"는 기준에 맞춰, id/order(문서마다 당연히 다른 식별자)를 제외한
+  /// 실제 검사 내용(제목/설명/표/사진 라벨 등)만으로 두 항목이 같은지
+  /// 비교하기 위한 지문 문자열. 두 InspectionItemTemplate의 contentFingerprint
+  /// 가 같으면 "완전히 동일한 공통 항목", 다르면 "그 설비군/고객사만의
+  /// 고유 항목"으로 취급한다(group_list_screen.dart에서 사용).
+  String get contentFingerprint {
+    final j = toJson();
+    final copy = Map<String, dynamic>.from(j)
+      ..remove('id')
+      ..remove('order');
+    return copy.toString();
+  }
+
   factory InspectionItemTemplate.fromJson(
     Map<dynamic, dynamic> j,
   ) => InspectionItemTemplate(

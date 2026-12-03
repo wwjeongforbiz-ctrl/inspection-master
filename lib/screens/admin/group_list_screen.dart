@@ -608,9 +608,36 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
               (s) => s.customerId == null || s.customerId == widget.customerFilter,
             )
             .toList();
+
+    // [요청 반영: 공통/고유 항목 자동 판별] "제목과 내용이 완전히 동일한
+    // 것만 공통 항목으로 가져가고, 조금이라도 다르면 고객사/설비군 고유
+    // 항목으로 한다" — 고객사 전용 양식(customerId != null)에 들어있는
+    // 항목이 공통(기본) 양식의 어느 항목과 내용(contentFingerprint)까지
+    // 완전히 같으면 "공통 항목을 그대로 복사해 온 사본"으로 보고 중복
+    // 표시하지 않는다(= 목록/개수에서 제외). 하나라도 다르면 그 고객사만의
+    // 고유 항목으로 그대로 보여준다.
+    final commonSet = allSets.firstWhere(
+      (s) => s.customerId == null,
+      orElse: () => InspectionTemplateSet(
+        id: '',
+        groupId: widget.group.id,
+        name: '',
+        items: const [],
+      ),
+    );
+    final commonFingerprints = commonSet.items
+        .map((it) => it.contentFingerprint)
+        .toSet();
+
     final merged = <_MergedItem>[];
     for (final s in sets) {
+      final isCommonSet = s.customerId == null;
       for (final it in s.items) {
+        if (!isCommonSet && commonFingerprints.contains(it.contentFingerprint)) {
+          // 공통 양식 항목과 완전히 동일한 내용 → 고객사 전용 양식 안의
+          // 사본일 뿐이므로 목록에 중복으로 보여주지 않는다.
+          continue;
+        }
         merged.add(_MergedItem(it, s));
       }
     }
