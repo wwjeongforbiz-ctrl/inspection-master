@@ -259,11 +259,25 @@ class _GroupListScreenState extends State<GroupListScreen> {
   }
 
   // ---------------- 좌측 설비군 사이드바 (데스크탑) ----------------
+  //
+  // [요청 반영: 사이드바 트리 구조] "ATM_MP, ATM_MPn, VAC_LR 이렇게 하지
+  // 말고 다른 방식으로" 지적에 따라, 평면 나열 대신 ATM 계열/VAC 계열
+  // 섹션으로 묶고 그 아래 설비군을 들여쓰기해 보여준다(kCommonPoolGroupCodes
+  // 재사용, 중복 정의 없음). 어느 Pool에도 속하지 않는 설비군(RPA2, RTH2 등)
+  // 은 "기타 설비군" 섹션에 모은다.
   Widget _groupSidebar(
     BuildContext context,
     DataService data,
     List<EquipGroup> groups,
   ) {
+    final atmCodes = kCommonPoolGroupCodes[CommonPoolId.atm] ?? const [];
+    final vacCodes = kCommonPoolGroupCodes[CommonPoolId.vac] ?? const [];
+    final atmGroups = groups.where((g) => atmCodes.contains(g.code)).toList();
+    final vacGroups = groups.where((g) => vacCodes.contains(g.code)).toList();
+    final otherGroups = groups
+        .where((g) => !atmCodes.contains(g.code) && !vacCodes.contains(g.code))
+        .toList();
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -295,84 +309,93 @@ class _GroupListScreenState extends State<GroupListScreen> {
             ),
           ),
           const Divider(height: 1),
-          // [요청 반영] "설비군 ⊕" 헤더가 바로 아래 목록과 붙어 보인다는
-          // 지적에 따라, 다른 메뉴(고객사·사이트·설비군 관리의 _column)와
-          // 동일하게 구분선 아래 여백을 넉넉히 둔다.
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              itemCount: groups.length,
-              itemBuilder: (context, i) {
-                final g = groups[i];
-                final selected = g.id == _selectedGroupId;
-                final tplCount = data.templateSetsForGroup(g.id).length;
-                return InkWell(
-                  onTap: () => setState(() => _selectedGroupId = g.id),
-                  child: Container(
-                    color: selected ? AppColors.selectedBg : null,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          groupOrderLabelForCode(g.code),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: selected
-                                ? AppColors.primary
-                                : Colors.grey.shade400,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Icon(
-                          Icons.precision_manufacturing,
-                          size: 16,
-                          color: selected
-                              ? AppColors.primary
-                              : Colors.grey.shade500,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            g.name,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: selected
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                              color: selected
-                                  ? AppColors.primary
-                                  : Colors.black87,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade200,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '$tplCount',
-                            style: const TextStyle(fontSize: 10.5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              children: [
+                if (atmGroups.isNotEmpty)
+                  _sidebarSection(context, data, 'ATM 계열', atmGroups),
+                if (vacGroups.isNotEmpty)
+                  _sidebarSection(context, data, 'VAC 계열', vacGroups),
+                if (otherGroups.isNotEmpty)
+                  _sidebarSection(context, data, '기타 설비군', otherGroups),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// 사이드바의 섹션 하나("ATM 계열" 등) + 그 아래 들여쓰기된 설비군 목록.
+  Widget _sidebarSection(
+    BuildContext context,
+    DataService data,
+    String sectionLabel,
+    List<EquipGroup> sectionGroups,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+          child: Text(
+            sectionLabel,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.3,
+              color: Colors.grey.shade500,
+            ),
+          ),
+        ),
+        for (final g in sectionGroups) _sidebarGroupTile(context, data, g),
+      ],
+    );
+  }
+
+  Widget _sidebarGroupTile(BuildContext context, DataService data, EquipGroup g) {
+    final selected = g.id == _selectedGroupId;
+    final tplCount = data.templateSetsForGroup(g.id).length;
+    return InkWell(
+      onTap: () => setState(() => _selectedGroupId = g.id),
+      child: Container(
+        color: selected ? AppColors.selectedBg : null,
+        padding: const EdgeInsets.fromLTRB(26, 9, 14, 9),
+        child: Row(
+          children: [
+            // 트리 들여쓰기 느낌을 주는 연결선 느낌의 작은 점.
+            Icon(
+              Icons.circle,
+              size: 5,
+              color: selected ? AppColors.primary : Colors.grey.shade400,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                g.name,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? AppColors.primary : Colors.black87,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$tplCount',
+                style: const TextStyle(fontSize: 10.5),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
