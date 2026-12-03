@@ -877,6 +877,13 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     );
   }
 
+  // [요청 반영: 행 레이아웃 재구성] "항목명 앞에는 H/W·외관검사·공정 같은
+  // 구분(대분류) 태그, 항목명 뒤에는 어디까지 적용되는지 보여주는 적용범위
+  // 배지, 행 맨 끝에는 수정 버튼"이라는 지침에 맞춰 순서를 바꾼다. 기존의
+  // "공통/설비별"(고객사 범위) + "ATM/VAC 공통"(설비군 횡단 범위) 배지 두
+  // 개를 "적용범위" 한 자리로 통합해 보여준다: 설비군 Pool에 걸쳐 공유되는
+  // 항목이면 "ATM 전체 적용"/"ATM·VAC 일부" 식으로, 아니면 기존처럼
+  // "전체 공통"(공통 양식) 또는 "OOO 전용"(고객사 전용)으로 표시한다.
   Widget _itemRow(
     BuildContext context,
     DataService data,
@@ -890,73 +897,22 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     final category = itemCategoryForTemplateId(m.item.id);
     // [요청 반영: 공통/고유 항목 통합 관리] 별도 "공통 양식 (ATM/VAC)" 화면
     // 없이, 이 화면 하나에서 ATM/VAC 여러 설비군에 걸쳐 공유되는 항목인지
-    // 바로 알 수 있도록 추가 배지를 붙인다. 위 "공통/설비별" 배지는 "한
-    // 설비군 안에서 고객사 공통인가"를 뜻하고, 이 배지는 "여러 설비군(ATM
-    // 또는 VAC 계열) 전체에 걸쳐 공유되는 항목인가"를 뜻해 서로 다른 개념이다.
+    // 바로 알 수 있도록 적용범위 배지에 반영한다.
     final commonPool = data.commonPoolItemByTemplateItemId(m.item.id);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
-            width: 28,
+            width: 26,
             child: Text(
               '$no',
               style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: (isCommon ? AppColors.ok : AppColors.accentDark)
-                  .withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              isCommon ? '공통' : '설비별',
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                color: isCommon ? AppColors.ok : AppColors.accentDark,
-              ),
-            ),
-          ),
-          if (commonPool != null) ...[
-            const SizedBox(width: 6),
-            Tooltip(
-              message:
-                  '${commonPoolLabel(commonPool.poolId)} · ${groupsForCommonPool(data, commonPool.poolId)} 설비군 공유',
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.hub, size: 11, color: AppColors.primary),
-                    const SizedBox(width: 3),
-                    Text(
-                      commonPoolShortLabel(commonPool.poolId),
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(width: 8),
+          // 1) 맨 앞: 구분(대분류) 태그 — H/W · 외관검사 · S/W · Process
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
@@ -973,6 +929,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
             ),
           ),
           const SizedBox(width: 10),
+          // 2) 항목명
           Expanded(
             child: Text(
               m.item.title,
@@ -980,17 +937,17 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          SizedBox(
-            width: 90,
-            child: Text(
-              isCommon ? '전체 공통' : (customerName ?? '-'),
-              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          const SizedBox(width: 10),
+          // 3) 항목명 뒤: 적용범위 배지 — 몇 개 설비군/어느 고객사까지
+          // 적용되는지 한눈에. ATM/VAC Pool 공유 항목이면 hub 아이콘 +
+          // "ATM 전체 적용" 식으로, 아니면 기존처럼 "전체 공통"/고객사명.
+          _scopeBadge(data, m, isCommon, customerName, commonPool),
+          const SizedBox(width: 4),
+          // 4) 맨 끝: 수정(대표) 버튼 + 미리보기/삭제는 보조 아이콘으로.
           IconButton(
             tooltip: '미리보기',
             icon: const Icon(Icons.visibility_outlined, size: 18),
+            color: Colors.grey.shade500,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) =>
@@ -999,16 +956,87 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
             ),
           ),
           IconButton(
-            tooltip: '수정',
-            icon: const Icon(Icons.edit, size: 18),
-            onPressed: () => _editItem(context, data, m),
-          ),
-          IconButton(
             tooltip: '삭제',
             icon: const Icon(Icons.delete_outline, size: 18, color: Colors.grey),
             onPressed: () => _deleteItem(context, data, m),
           ),
+          OutlinedButton.icon(
+            onPressed: () => _editItem(context, data, m),
+            icon: const Icon(Icons.edit_outlined, size: 15),
+            label: const Text('수정'),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: const Size(0, 32),
+              textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              side: BorderSide(color: Colors.grey.shade300),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  /// 적용범위 배지 — ATM/VAC 공통 Pool 공유 항목이면 "ATM 전체 적용" 식으로
+  /// hub 아이콘과 함께, 아니면 기존처럼 "전체 공통"(공통 양식 항목) 또는
+  /// "OOO 전용"(고객사 전용 항목)으로 보여준다.
+  Widget _scopeBadge(
+    DataService data,
+    _MergedItem m,
+    bool isCommon,
+    String? customerName,
+    CommonInspectionItem? commonPool,
+  ) {
+    if (commonPool != null) {
+      final linkedGroups = data.groupsForCommonPool(commonPool.poolId);
+      final allLinked = linkedGroups.length <= 1 ||
+          linkedGroups.every((g) => commonPool.linkedGroupIds.contains(g.id));
+      final label = allLinked
+          ? '${commonPoolShortLabel(commonPool.poolId)} 전체 적용'
+          : '${commonPoolShortLabel(commonPool.poolId)} 일부 적용';
+      return Tooltip(
+        message:
+            '${commonPoolLabel(commonPool.poolId)} · ${groupsForCommonPool(data, commonPool.poolId)} 설비군 공유',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.hub, size: 11, color: AppColors.primary),
+              const SizedBox(width: 3),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final label = isCommon ? '전체 공통' : '${customerName ?? '-'} 전용';
+    final color = isCommon ? AppColors.ok : AppColors.accentDark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
@@ -1110,6 +1138,11 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     );
   }
 
+  /// [요청 반영: 공통/고유 항목 통합 관리] 항목을 수정한 뒤, 그 항목이
+  /// ATM/VAC 공통 Pool에 속해 있으면(=다른 설비군들과 공유 중) "전체에
+  /// 반영할지" 먼저 확인한다. 승인하면 saveCommonPoolItem으로 연결된 모든
+  /// 설비군 양식에 횡전개하고, 거부(이 설비군만 저장)하거나애초에 공통
+  /// 항목이 아니면 지금까지처럼 이 양식(set)에만 저장한다.
   Future<void> _editItem(
     BuildContext context,
     DataService data,
@@ -1120,20 +1153,58 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         builder: (_) => ItemEditScreen(item: m.item, isNew: false),
       ),
     );
-    if (result != null) {
-      final items = [...m.set.items];
-      final idx = items.indexWhere((e) => e.id == m.item.id);
-      if (idx >= 0) items[idx] = result;
-      await data.saveTemplateSet(
-        InspectionTemplateSet(
-          id: m.set.id,
-          groupId: m.set.groupId,
-          customerId: m.set.customerId,
-          name: m.set.name,
-          items: items,
+    if (result == null) return;
+
+    final commonPool = data.commonPoolItemByTemplateItemId(m.item.id);
+    if (commonPool != null && context.mounted) {
+      final linkedGroupNames = groupsForCommonPool(data, commonPool.poolId);
+      final linkedCount = commonPool.linkedGroupIds.isEmpty
+          ? data.groupsForCommonPool(commonPool.poolId).length
+          : commonPool.linkedGroupIds.length;
+      final choice = await showDialog<_CommonEditChoice>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('공통 항목 수정'),
+          content: Text(
+            '이 항목은 ${commonPoolLabel(commonPool.poolId)} 계열 $linkedCount개 '
+            '설비군($linkedGroupNames)이 공유 중입니다.\n전체 설비군에 반영하시겠습니까?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(ctx, _CommonEditChoice.thisOnly),
+              child: const Text('이 설비군만 저장'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, _CommonEditChoice.all),
+              child: const Text('전체 반영'),
+            ),
+          ],
         ),
       );
+      if (choice == null) return;
+      if (choice == _CommonEditChoice.all) {
+        await data.saveCommonPoolItem(
+          commonPool.copyWith(item: result),
+          revisionContent: '${result.title} 항목 내용 수정',
+        );
+        return;
+      }
+      // "이 설비군만 저장" → 아래 일반 저장 경로로 계속 진행.
     }
+
+    final items = [...m.set.items];
+    final idx = items.indexWhere((e) => e.id == m.item.id);
+    if (idx >= 0) items[idx] = result;
+    await data.saveTemplateSet(
+      InspectionTemplateSet(
+        id: m.set.id,
+        groupId: m.set.groupId,
+        customerId: m.set.customerId,
+        name: m.set.name,
+        items: items,
+      ),
+    );
   }
 
   Future<void> _deleteItem(
@@ -1178,3 +1249,6 @@ class _MergedItem {
   final InspectionTemplateSet set;
   _MergedItem(this.item, this.set);
 }
+
+/// 공통 Pool 항목 수정 시 "이 설비군만 저장" vs "전체 반영" 선택지.
+enum _CommonEditChoice { thisOnly, all }
