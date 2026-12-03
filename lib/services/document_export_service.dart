@@ -114,6 +114,12 @@ class DocumentExportService {
   }
 
   static String _fileBaseName(InspectionSession s) {
+    // [양식 다운로드 기능] 빈 양식 세션(buildBlankSession)은 id를 'blank_'로
+    // 시작하도록 만들어두었다. 이 경우 호기 번호/시각 대신 설비군명을 쓴
+    // 깔끔한 파일명(예: "검수양식_LPRR")을 사용한다.
+    if (s.id.startsWith('blank_')) {
+      return '검수양식_${s.groupName}';
+    }
     final date = DateFormat(
       'yyyyMMdd_HHmm',
     ).format(s.completedAt ?? s.startedAt);
@@ -2114,6 +2120,28 @@ class DocumentExportService {
     );
   }
 
+  /// [양식(빈 체크시트) 다운로드] buildPdfBytes를 그대로 재사용해, 입력값이
+  /// 비어있는 "빈 양식" PDF를 내려받는다. 렌더링 로직은 완전히 동일하고
+  /// (중복 코드 없음), 세션의 입력값만 비어있을 뿐이다.
+  static Future<void> exportAndShareBlankTemplatePdf(
+    InspectionSession blankSession, {
+    String? equipModel,
+    String? revisionLabel,
+  }) async {
+    final bytes = await buildPdfBytes(
+      blankSession,
+      equipModel: equipModel,
+      revisionLabel: revisionLabel,
+    );
+    final fileName = '${_fileBaseName(blankSession)}.pdf';
+    await _saveOrShare(
+      bytes,
+      fileName,
+      'application/pdf',
+      allowedExtensions: const ['pdf'],
+    );
+  }
+
   // ============================= WORD (DOCX) =============================
   static Future<Uint8List> buildDocxBytes(
     InspectionSession session, {
@@ -2153,6 +2181,29 @@ class DocumentExportService {
       revisionLabel: revisionLabel,
     );
     final fileName = '${_fileBaseName(session)}.docx';
+    const mimeType =
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    await _saveOrShare(
+      bytes,
+      fileName,
+      mimeType,
+      allowedExtensions: const ['docx'],
+    );
+  }
+
+  /// [양식(빈 체크시트) 다운로드] buildDocxBytes를 그대로 재사용한 빈 양식
+  /// Word 다운로드(중복 코드 없음, PDF와 동일한 패턴).
+  static Future<void> exportAndShareBlankTemplateWord(
+    InspectionSession blankSession, {
+    String? equipModel,
+    String? revisionLabel,
+  }) async {
+    final bytes = await buildDocxBytes(
+      blankSession,
+      equipModel: equipModel,
+      revisionLabel: revisionLabel,
+    );
+    final fileName = '${_fileBaseName(blankSession)}.docx';
     const mimeType =
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     await _saveOrShare(

@@ -1371,7 +1371,37 @@ class DataService extends ChangeNotifier {
     required InspectionTemplateSet templateSet,
     required String inspectorName,
   }) {
-    final items = templateSet.items
+    final items = _buildItemResults(templateSet.items);
+
+    final session = InspectionSession(
+      id: newId(),
+      customerId: customer.id,
+      customerName: customer.name,
+      siteId: site?.id ?? '',
+      siteName: site?.name ?? '',
+      groupId: group.id,
+      groupName: group.name,
+      equipUnitId: unit.id,
+      equipSerial: unit.serialNo,
+      templateSetId: templateSet.id,
+      inspectorName: inspectorName,
+      startedAt: DateTime.now(),
+      items: items,
+      partLabel: '검사 항목 (PART 1)',
+    );
+    sessions.insert(0, session);
+    _saveSession(session);
+    notifyListeners();
+    return session;
+  }
+
+  /// [템플릿 → 빈 결과 항목] 변환 로직. createSession()과
+  /// buildBlankSession()이 완전히 동일한 규칙으로 "입력값이 비어있는"
+  /// InspectionItemResult 목록을 만들 수 있도록 공통 추출했다(중복 제거).
+  List<InspectionItemResult> _buildItemResults(
+    List<InspectionItemTemplate> templateItems,
+  ) {
+    return templateItems
         .map(
           (t) => InspectionItemResult(
             templateId: t.id,
@@ -1457,27 +1487,34 @@ class DataService extends ChangeNotifier {
           ),
         )
         .toList();
+  }
 
-    final session = InspectionSession(
-      id: newId(),
-      customerId: customer.id,
-      customerName: customer.name,
-      siteId: site?.id ?? '',
-      siteName: site?.name ?? '',
-      groupId: group.id,
-      groupName: group.name,
-      equipUnitId: unit.id,
-      equipSerial: unit.serialNo,
+  /// [양식(빈 체크시트) 다운로드 기능] 실제 검사 없이, 템플릿 항목만으로
+  /// "입력값이 모두 비어있는" 가상 InspectionSession을 만든다. 기존
+  /// PDF/Word 출력 로직(DocumentExportService)이 InspectionSession을
+  /// 받도록 되어 있으므로, 이 세션을 그대로 넘기면 별도의 렌더링 코드를
+  /// 새로 작성하지 않고도 "빈 양식" PDF/Word를 그대로 재사용해 만들 수
+  /// 있다. Hive에 저장하지 않고(이력에 남기지 않음) 메모리에서만 사용한다.
+  InspectionSession buildBlankSession({
+    required InspectionTemplateSet templateSet,
+    required String groupName,
+    String customerName = '',
+    String equipLabel = '',
+  }) {
+    return InspectionSession(
+      id: 'blank_${templateSet.id}',
+      customerId: templateSet.customerId ?? '',
+      customerName: customerName,
+      groupId: templateSet.groupId,
+      groupName: groupName,
+      equipUnitId: '',
+      equipSerial: equipLabel,
       templateSetId: templateSet.id,
-      inspectorName: inspectorName,
+      inspectorName: '',
       startedAt: DateTime.now(),
-      items: items,
+      items: _buildItemResults(templateSet.items),
       partLabel: '검사 항목 (PART 1)',
     );
-    sessions.insert(0, session);
-    _saveSession(session);
-    notifyListeners();
-    return session;
   }
 
   Future<void> _saveSession(InspectionSession session) async {
