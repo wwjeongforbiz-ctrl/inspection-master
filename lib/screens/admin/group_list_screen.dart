@@ -15,6 +15,7 @@ import '../../utils/item_category.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/responsive_layout.dart';
 import 'item_edit_screen.dart';
+import 'revision_history_screen.dart';
 
 /// 검수 양식 관리 화면.
 ///
@@ -43,6 +44,74 @@ String groupsForCommonPool(DataService data, CommonPoolId poolId) {
       .groupsForCommonPool(poolId)
       .map((g) => g.name)
       .join('·');
+}
+
+/// 설비군 하나의 "공통(기본) + 고객사별 전용" 양식에 속한 검사 항목을 모두
+/// 모아 "공통/고유 중복 제거"까지 적용한 최종 목록을 만든다.
+///
+/// [요청 반영: 공통/고유 항목 자동 판별] 제목+내용(contentFingerprint)이
+/// 공통(기본) 양식의 항목과 완전히 같으면 고객사 전용 양식 쪽의 사본은
+/// 중복으로 보여주지 않는다. _GroupItemsPanelState.build()와 좌측 사이드바
+/// 항목 수 배지가 이 함수 하나를 공유해 "항목을 두 번 세는" 버그가 다시
+/// 생기지 않도록 한다(중복 로직 없음).
+List<_MergedItem> mergedItemsForGroup(
+  DataService data,
+  String groupId, {
+  String? customerFilter,
+}) {
+  final allSets = data.templateSetsForGroup(groupId);
+  final sets = customerFilter == null
+      ? allSets
+      : allSets
+          .where((s) => s.customerId == null || s.customerId == customerFilter)
+          .toList();
+
+  final commonSet = allSets.firstWhere(
+    (s) => s.customerId == null,
+    orElse: () =>
+        InspectionTemplateSet(id: '', groupId: groupId, name: '', items: const []),
+  );
+  final commonFingerprints =
+      commonSet.items.map((it) => it.contentFingerprint).toSet();
+
+  final merged = <_MergedItem>[];
+  for (final s in sets) {
+    final isCommonSet = s.customerId == null;
+    for (final it in s.items) {
+      if (!isCommonSet && commonFingerprints.contains(it.contentFingerprint)) {
+        continue; // 공통 항목과 내용이 완전히 동일한 사본 → 중복 표시 안 함
+      }
+      merged.add(_MergedItem(it, s));
+    }
+  }
+  merged.sort((a, b) {
+    final ac = a.set.customerId == null ? 0 : 1;
+    final bc = b.set.customerId == null ? 0 : 1;
+    if (ac != bc) return ac.compareTo(bc);
+    return a.item.order.compareTo(b.item.order);
+  });
+  return merged;
+}
+
+/// [요청 반영] "적용 양식 수는 말 그대로 양식 수지 항목 수가 아니다" —
+/// 항목 하나가 실제로 몇 개의 "양식(문서)"에 적용되는지를 정확히 센다.
+/// 절대 "전체 항목 개수"를 재사용하지 않는다(과거 제안 이미지의 실수 재발 방지).
+///  - 설비군을 가로지르는 ATM/VAC 공통 Pool 항목이면 기존
+///    DataService.commonPoolItemUsageCount(실제 그 id가 들어있는 양식 수)를 그대로 쓴다.
+///  - 이 설비군 안의 공통(기본) 항목이면, 이 설비군을 쓰는 고객사 수만큼의
+///    양식(문서)에 적용된다(고객사마다 자기 문서 1개, 전용 사본이 있든 공통을
+///    그대로 쓰든 결국 "그 고객사의 양식 1개"로 센다).
+///  - 특정 고객사 전용(고유) 항목이면 그 고객사 양식 1개에만 적용된다.
+int appliedFormCount(DataService data, _MergedItem m) {
+  final commonPool = data.commonPoolItemByTemplateItemId(m.item.id);
+  if (commonPool != null) {
+    return data.commonPoolItemUsageCount(commonPool);
+  }
+  if (m.set.customerId == null) {
+    final customerCount = data.customersForGroup(m.set.groupId).length;
+    return customerCount == 0 ? 1 : customerCount;
+  }
+  return 1;
 }
 
 class GroupListScreen extends StatefulWidget {
@@ -161,6 +230,13 @@ class _GroupListScreenState extends State<GroupListScreen> {
                           ],
                         ),
                 ),
+                if (selectedGroup != null) ...[
+                  const SizedBox(width: 16),
+                  SizedBox(
+                    width: 260,
+                    child: _statsPanel(context, data, selectedGroup),
+                  ),
+                ],
               ],
             ),
           );
@@ -355,9 +431,12 @@ class _GroupListScreenState extends State<GroupListScreen> {
     );
   }
 
+  // [요청 반영] 사이드바 배지 숫자는 "양식(문서) 개수"가 아니라 "그 설비군에
+  // 실제로 등록된 검사 항목 개수"(공통/고유 중복 제거 적용 후)를 보여준다.
+  // mergedItemsForGroup()을 그대로 재사용해 항목 패널의 숫자와 항상 일치한다.
   Widget _sidebarGroupTile(BuildContext context, DataService data, EquipGroup g) {
     final selected = g.id == _selectedGroupId;
-    final tplCount = data.templateSetsForGroup(g.id).length;
+    final itemCount = mergedItemsForGroup(data, g.id).length;
     return InkWell(
       onTap: () => setState(() => _selectedGroupId = g.id),
       child: Container(
@@ -390,12 +469,236 @@ class _GroupListScreenState extends State<GroupListScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                '$tplCount',
+                '$itemCount',
                 style: const TextStyle(fontSize: 10.5),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // ---------------- 우측 통계 패널 (제안 디자인 반영) ----------------
+  //
+  // [요청 반영] 제안 이미지의 "연결된 양식(적용 범위)" 우측 패널 배치를
+  // 가져오되, 숫자는 전부 mergedItemsForGroup()/실제 데이터 기준으로 다시
+  // 계산한다. "적용 양식 수 142개"처럼 항목 수를 양식 수인 척 보여주던
+  // 이미지 속 실수를 반복하지 않도록, 여기 숫자는:
+  //   - 적용 고객사 수 = 이 설비군을 실제로 쓰는 고객사 수
+  //   - 적용 양식(전체) = 이 설비군에 실제로 존재하는 InspectionTemplateSet
+  //     개수(공통 양식 1개 + 고객사별 전용 양식 개수) — 항목 개수가 아님.
+  Widget _statsPanel(
+    BuildContext context,
+    DataService data,
+    EquipGroup group,
+  ) {
+    final sets = data.templateSetsForGroup(group.id);
+    final customers = data.customersForGroup(group.id);
+    final merged = mergedItemsForGroup(data, group.id);
+    final commonCount = merged.where((m) => m.set.customerId == null).length;
+    final specificCount = merged.length - commonCount;
+    final recentRevisions = <_RevisionWithSet>[
+      for (final s in sets)
+        for (final r in s.revisionHistory) _RevisionWithSet(s, r),
+    ]..sort((a, b) => b.entry.date.compareTo(a.entry.date));
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _statsCard(
+            title: '연결된 양식 (적용 범위)',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _statRow('적용 양식(전체)', '${sets.length}개'),
+                _statRow('적용 고객사', '${customers.length}개'),
+                _statRow('공통 항목', '$commonCount개'),
+                _statRow('설비별 고유 항목', '$specificCount개'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _statsCard(
+            title: '고객사별 적용 현황',
+            child: customers.isEmpty
+                ? Text(
+                    '등록된 고객사 전용 양식이 없습니다.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  )
+                : Column(
+                    children: [
+                      for (final c in customers)
+                        _customerStatRow(data, group, c),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 12),
+          _statsCard(
+            title: '제·개정 이력 (최근)',
+            trailing: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const RevisionHistoryScreen(),
+                ),
+              ),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 0),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('전체 보기', style: TextStyle(fontSize: 11.5)),
+            ),
+            child: recentRevisions.isEmpty
+                ? Text(
+                    '등록된 개정 이력이 없습니다.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  )
+                : Column(
+                    children: [
+                      for (final rv in recentRevisions.take(3))
+                        _revisionRow(rv),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statsCard({
+    required String title,
+    required Widget child,
+    Widget? trailing,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+              ),
+              if (trailing != null) trailing,
+            ],
+          ),
+          const SizedBox(height: 10),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _statRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 고객사 한 명의 적용 현황 한 줄 — 그 고객사가 실제로 보는 항목 수
+  // (공통 항목 + 그 고객사만의 고유 항목)를 함께 보여준다.
+  Widget _customerStatRow(
+    DataService data,
+    EquipGroup group,
+    Customer c,
+  ) {
+    final merged = mergedItemsForGroup(data, group.id, customerFilter: c.id);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              _customerLabel(c),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.ok.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              '${merged.length}개',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ok,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _revisionRow(_RevisionWithSet rv) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              rv.entry.revNo,
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  rv.entry.content,
+                  style: const TextStyle(fontSize: 12),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${rv.set.customerId == null ? '공통' : rv.set.name} · ${rv.entry.date}',
+                  style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -595,6 +898,9 @@ class _GroupItemsPanel extends StatefulWidget {
 
 class _GroupItemsPanelState extends State<_GroupItemsPanel> {
   String _tab = 'all'; // all / common / specific
+  // [디자인 반영] 제안 이미지의 "H/W · 외관검사 · 공정" 대분류 필터 탭.
+  // null이면 전체 카테고리.
+  ItemCategory? _categoryFilter;
   String _search = '';
 
   @override
@@ -609,44 +915,14 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
             )
             .toList();
 
-    // [요청 반영: 공통/고유 항목 자동 판별] "제목과 내용이 완전히 동일한
-    // 것만 공통 항목으로 가져가고, 조금이라도 다르면 고객사/설비군 고유
-    // 항목으로 한다" — 고객사 전용 양식(customerId != null)에 들어있는
-    // 항목이 공통(기본) 양식의 어느 항목과 내용(contentFingerprint)까지
-    // 완전히 같으면 "공통 항목을 그대로 복사해 온 사본"으로 보고 중복
-    // 표시하지 않는다(= 목록/개수에서 제외). 하나라도 다르면 그 고객사만의
-    // 고유 항목으로 그대로 보여준다.
-    final commonSet = allSets.firstWhere(
-      (s) => s.customerId == null,
-      orElse: () => InspectionTemplateSet(
-        id: '',
-        groupId: widget.group.id,
-        name: '',
-        items: const [],
-      ),
+    // [요청 반영: 공통/고유 항목 자동 판별 — 중복 로직 없음] 병합(공통/고유
+    // 중복 제거) 로직은 top-level mergedItemsForGroup() 하나로 모아, 좌측
+    // 사이드바 항목 수 배지와 반드시 동일한 숫자를 쓰도록 한다.
+    final merged = mergedItemsForGroup(
+      data,
+      widget.group.id,
+      customerFilter: widget.customerFilter,
     );
-    final commonFingerprints = commonSet.items
-        .map((it) => it.contentFingerprint)
-        .toSet();
-
-    final merged = <_MergedItem>[];
-    for (final s in sets) {
-      final isCommonSet = s.customerId == null;
-      for (final it in s.items) {
-        if (!isCommonSet && commonFingerprints.contains(it.contentFingerprint)) {
-          // 공통 양식 항목과 완전히 동일한 내용 → 고객사 전용 양식 안의
-          // 사본일 뿐이므로 목록에 중복으로 보여주지 않는다.
-          continue;
-        }
-        merged.add(_MergedItem(it, s));
-      }
-    }
-    merged.sort((a, b) {
-      final ac = a.set.customerId == null ? 0 : 1;
-      final bc = b.set.customerId == null ? 0 : 1;
-      if (ac != bc) return ac.compareTo(bc);
-      return a.item.order.compareTo(b.item.order);
-    });
 
     final commonCount = merged.where((m) => m.set.customerId == null).length;
     final specificCount = merged.length - commonCount;
@@ -656,6 +932,11 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       filtered = filtered.where((m) => m.set.customerId == null).toList();
     } else if (_tab == 'specific') {
       filtered = filtered.where((m) => m.set.customerId != null).toList();
+    }
+    if (_categoryFilter != null) {
+      filtered = filtered
+          .where((m) => itemCategoryForTemplateId(m.item.id) == _categoryFilter)
+          .toList();
     }
     if (_search.trim().isNotEmpty) {
       final q = _search.trim().toLowerCase();
@@ -685,13 +966,22 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.cardBorder),
                   ),
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(4),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, __) =>
-                        Divider(height: 1, color: Colors.grey.shade200),
-                    itemBuilder: (context, i) =>
-                        _itemRow(context, data, filtered[i], i + 1),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _tableHeaderRow(),
+                      const Divider(height: 1),
+                      Expanded(
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, __) =>
+                              Divider(height: 1, color: Colors.grey.shade200),
+                          itemBuilder: (context, i) =>
+                              _itemRow(context, data, filtered[i], i + 1),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
         ),
@@ -894,36 +1184,116 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       );
     }
 
-    return Row(
-      children: [
-        tab('전체', 'all', total),
-        tab('공통', 'common', common),
-        tab('설비별', 'specific', specific),
-        const Spacer(),
-        SizedBox(
-          width: 220,
-          height: 38,
-          child: TextField(
-            onChanged: (v) => setState(() => _search = v),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: '항목명 검색',
-              prefixIcon: const Icon(Icons.search, size: 18),
-              contentPadding: const EdgeInsets.symmetric(vertical: 4),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey.shade300),
+    // [디자인 반영] 제안 이미지의 "H/W · 외관검사 · 공정" 대분류 필터 칩.
+    // ItemCategory 4종(appearance/hw/sw/process)을 그대로 재사용한다.
+    Widget categoryChip(String label, ItemCategory? value) {
+      final selected = _categoryFilter == value;
+      return Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: InkWell(
+          onTap: () => setState(() => _categoryFilter = value),
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppColors.primary.withValues(alpha: 0.1)
+                  : Colors.transparent,
+              border: Border.all(
+                color: selected ? AppColors.primary : Colors.grey.shade300,
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: selected ? AppColors.primary : Colors.grey.shade600,
               ),
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        ElevatedButton.icon(
-          onPressed: () => _addItem(context, data, sets),
-          icon: const Icon(Icons.add, size: 16),
-          label: const Text('항목 추가'),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            tab('전체', 'all', total),
+            tab('공통', 'common', common),
+            tab('설비별', 'specific', specific),
+            const Spacer(),
+            SizedBox(
+              width: 220,
+              height: 38,
+              child: TextField(
+                onChanged: (v) => setState(() => _search = v),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: '항목명 검색',
+                  prefixIcon: const Icon(Icons.search, size: 18),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            ElevatedButton.icon(
+              onPressed: () => _addItem(context, data, sets),
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('항목 추가'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            categoryChip('전체 카테고리', null),
+            categoryChip(itemCategoryLabel(ItemCategory.appearance), ItemCategory.appearance),
+            categoryChip(itemCategoryLabel(ItemCategory.hw), ItemCategory.hw),
+            categoryChip(itemCategoryLabel(ItemCategory.sw), ItemCategory.sw),
+            categoryChip(itemCategoryLabel(ItemCategory.process), ItemCategory.process),
+          ],
         ),
       ],
+    );
+  }
+
+  // [디자인 반영: 제안 이미지의 테이블 헤더] "No. / 카테고리 / 검수
+  // 항목명 / 적용 양식 수 / 상태(적용범위)" 컬럼 제목을 목록 맨 위에 고정
+  // 표시한다. _itemRow와 동일한 좌우 폭 배분을 맞춰야 컬럼이 깔끔히
+  // 정렬되므로, 두 위젯이 같은 레이아웃 상수를 공유한다(_itemRow 참고).
+  Widget _tableHeaderRow() {
+    Widget cell(String text, {TextAlign align = TextAlign.left}) => Text(
+      text,
+      textAlign: align,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+        color: Colors.grey.shade500,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          const SizedBox(width: 26, child: Text('No.')),
+          const SizedBox(width: 72, child: Text('구분')),
+          const SizedBox(width: 10),
+          Expanded(child: cell('검수 항목명')),
+          const SizedBox(width: 10),
+          SizedBox(width: 72, child: cell('적용 양식 수', align: TextAlign.center)),
+          const SizedBox(width: 10),
+          SizedBox(width: 110, child: cell('적용범위', align: TextAlign.center)),
+          const SizedBox(width: 118), // 미리보기/삭제/수정 버튼 영역만큼 비움
+        ],
+      ),
     );
   }
 
@@ -934,6 +1304,11 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
   // 개를 "적용범위" 한 자리로 통합해 보여준다: 설비군 Pool에 걸쳐 공유되는
   // 항목이면 "ATM 전체 적용"/"ATM·VAC 일부" 식으로, 아니면 기존처럼
   // "전체 공통"(공통 양식) 또는 "OOO 전용"(고객사 전용)으로 표시한다.
+  //
+  // [디자인 반영] 제안 이미지의 "항목명 아래 설명 한 줄"을 살려, item.description
+  // 이 있으면 제목 바로 아래 작은 회색 글씨로 보여준다. 또한 "적용 양식 수"
+  // 컬럼을 추가하되, 값은 반드시 appliedFormCount()(실제 양식 개수)로 계산해
+  // "항목 개수를 양식 개수인 것처럼 보여주던" 제안 이미지의 실수를 피한다.
   Widget _itemRow(
     BuildContext context,
     DataService data,
@@ -949,9 +1324,10 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     // 없이, 이 화면 하나에서 ATM/VAC 여러 설비군에 걸쳐 공유되는 항목인지
     // 바로 알 수 있도록 적용범위 배지에 반영한다.
     final commonPool = data.commonPoolItemByTemplateItemId(m.item.id);
+    final formCount = appliedFormCount(data, m);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -963,37 +1339,75 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
             ),
           ),
           // 1) 맨 앞: 구분(대분류) 태그 — H/W · 외관검사 · S/W · Process
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(
-              color: itemCategoryColor(category).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              itemCategoryLabel(category),
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                color: itemCategoryColor(category),
+          SizedBox(
+            width: 72,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: itemCategoryColor(category).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  itemCategoryLabel(category),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: itemCategoryColor(category),
+                  ),
+                ),
               ),
             ),
           ),
           const SizedBox(width: 10),
-          // 2) 항목명
+          // 2) 항목명 + (있으면) 설명 한 줄
           Expanded(
-            child: Text(
-              m.item.title,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-              overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  m.item.title,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (m.item.description.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      m.item.description,
+                      style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(width: 10),
-          // 3) 항목명 뒤: 적용범위 배지 — 몇 개 설비군/어느 고객사까지
-          // 적용되는지 한눈에. ATM/VAC Pool 공유 항목이면 hub 아이콘 +
-          // "ATM 전체 적용" 식으로, 아니면 기존처럼 "전체 공통"/고객사명.
-          _scopeBadge(data, m, isCommon, customerName, commonPool),
+          // 3) 적용 양식 수 — 항목 개수가 아니라 "진짜 양식(문서) 개수".
+          SizedBox(
+            width: 72,
+            child: Text(
+              '$formCount개',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            ),
+          ),
+          const SizedBox(width: 10),
+          // 4) 적용범위 배지 — 몇 개 설비군/어느 고객사까지 적용되는지
+          // 한눈에. ATM/VAC Pool 공유 항목이면 hub 아이콘 + "ATM 전체 적용"
+          // 식으로, 아니면 기존처럼 "전체 공통"/고객사명.
+          SizedBox(
+            width: 110,
+            child: Align(
+              alignment: Alignment.center,
+              child: _scopeBadge(data, m, isCommon, customerName, commonPool),
+            ),
+          ),
           const SizedBox(width: 4),
-          // 4) 맨 끝: 수정(대표) 버튼 + 미리보기/삭제는 보조 아이콘으로.
+          // 5) 맨 끝: 수정(대표) 버튼 + 미리보기/삭제는 보조 아이콘으로.
           IconButton(
             tooltip: '미리보기',
             icon: const Icon(Icons.visibility_outlined, size: 18),
@@ -1298,6 +1712,14 @@ class _MergedItem {
   final InspectionItemTemplate item;
   final InspectionTemplateSet set;
   _MergedItem(this.item, this.set);
+}
+
+/// 우측 통계 패널의 "제·개정 이력 (최근)" 카드에서, 개정 이력 한 줄이 어느
+/// 양식(공통/고객사별)에서 온 것인지 함께 표시하기 위한 묶음.
+class _RevisionWithSet {
+  final InspectionTemplateSet set;
+  final RevisionEntry entry;
+  _RevisionWithSet(this.set, this.entry);
 }
 
 /// 공통 Pool 항목 수정 시 "이 설비군만 저장" vs "전체 반영" 선택지.
