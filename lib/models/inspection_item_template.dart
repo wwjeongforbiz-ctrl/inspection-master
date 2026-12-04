@@ -494,13 +494,25 @@ class InspectionItemTemplate {
   /// 비교하기 위한 지문 문자열. 두 InspectionItemTemplate의 contentFingerprint
   /// 가 같으면 "완전히 동일한 공통 항목", 다르면 "그 설비군/고객사만의
   /// 고유 항목"으로 취급한다(group_list_screen.dart에서 사용).
+  ///
+  /// [버그 수정] 같은 항목이라도 다른 고객사용 양식에서는 앞뒤 항목 추가/삭제
+  /// 때문에 번호(예: "2.8" vs "2.9", "2.19" vs "2.18")만 밀리는 경우가 많다.
+  /// 제목 전체를 그대로 비교하면 이런 항목까지 "고유 항목"으로 잘못 분류되어
+  /// 버튼/통계상 항목 수가 실제보다 크게 부풀려진다(예: MP 76개가 127개로 표시).
+  /// 따라서 제목 앞의 번호 접두사("1.2 ", "2.19 "처럼 숫자.숫자... 형태)는
+  /// 지문 비교에서 제외하고, 번호를 뺀 제목 본문 + 나머지 실제 검사 내용
+  /// (설명/표/Spec/사진 라벨 등)으로만 동일 여부를 판단한다.
   String get contentFingerprint {
     final j = toJson();
     final copy = Map<String, dynamic>.from(j)
       ..remove('id')
-      ..remove('order');
+      ..remove('order')
+      ..['title'] = _stripLeadingItemNumber(title);
     return copy.toString();
   }
+
+  static String _stripLeadingItemNumber(String title) =>
+      title.replaceFirst(RegExp(r'^[0-9]+(\.[0-9]+)*\s*'), '').trim();
 
   factory InspectionItemTemplate.fromJson(
     Map<dynamic, dynamic> j,
