@@ -7444,6 +7444,8 @@ class SeedData {
           _okRow('8. 프로그램 Back up'),
           _okRow('9. HDD 이미지 Back up'),
           _okRow('10. Opti-Temp/NTM program version 저장 여부 확인'),
+          _okRow('11. Anti-Virus Inspection'),
+          _okRow('12. Software Set-Up Program Check'),
         ],
       ),
       _tableItem(
