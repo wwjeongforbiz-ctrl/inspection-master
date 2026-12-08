@@ -8038,4 +8038,823 @@ class SeedData {
       items: items,
     );
   }
+
+  /// RPNA 국내(KORONA RTP-12RPNA, Eugene Site) 설비군 전용 검사 템플릿 세트
+  ///
+  /// 원본 문서: KORONA RTP-12RPNA INSPECTION CHECK SHEET (Eugene Site,
+  /// Rev.E11/2026.06, 59페이지). LR과 달리 EFEM·TM BackBone이 없는 구조로
+  /// EFEM/TM 관련 17개 항목이 전부 빠지고, PM 모듈도 2개(PM1/PM2)만 존재한다
+  /// (단, Particle Test만 PM3까지 측정). LR 코드와 100% 동일한 항목은
+  /// copyWith로 재사용하고, RPNA 고유 구조(PM1/PM2 2열, 신규 4항목 등)가
+  /// 있는 항목만 새로 작성한다.
+  static InspectionTemplateSet rpnaKrTemplateSet() {
+    final lr = {for (final t in SeedData.lrTemplateSet().items) t.id: t};
+    const pmCols2 = ['PM1', 'PM2'];
+    final items = <InspectionItemTemplate>[
+      // ===== PART I 외관 검사 (EFEM/TM 없음 → PM/Gas Box/MPD만) =====
+      _tableItem(
+        id: 'rpna_kr_1_1_sticker',
+        order: 1,
+        title: '1.1 Sticker 부착 확인 (OK / NG)',
+        shortTitle: 'Sticker 확인',
+        description: '각 모듈 명판/Sticker의 정위치 부착 여부를 확인하세요.',
+        columns: pmCols2,
+        rows: [
+          _okRow('PM', '정 위치'),
+          _okRow('Gas Box', '정 위치'),
+          _okRow('MPD', '정 위치'),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_1_2_imark',
+        order: 2,
+        title: '1.2 I-Mark 확인 (OK / NG)',
+        shortTitle: 'I-Mark 확인',
+        description:
+            '미 체결, 체결 풀림, 볼트 방치가 없어야 함\n'
+            '구동 부, 기초 Bolt, Leveling Bolt, 지진방지 Bracket, 각종 Fitting류 등',
+        columns: pmCols2,
+        rows: [
+          _okRow('Chamber Module', '설명 참조'),
+          _okRow('Heater Module', '설명 참조'),
+          _okRow('Gas Line', '설명 참조'),
+          _okRow('Electric', '정 위치'),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_1_3_cover',
+        order: 3,
+        title: '1.3 Cover류 부착 확인 (OK / NG)',
+        shortTitle: 'Cover 부착',
+        description:
+            'Frame에 고정하는 각 Cover의 고정볼트의 체결상태 확인.\n'
+            '1. 고정Tap마모에 의한 체결불량은 없는가?\n'
+            '2. 볼트 미 체결로 비어있는 홀은 없는가?',
+        columns: pmCols2,
+        rows: [_okRow('PM', '설명 참조')],
+      ),
+      _tableItem(
+        id: 'rpna_kr_1_4_paint',
+        order: 4,
+        title: '1.4 외관 도색 확인 (OK / NG)',
+        shortTitle: '외관 도색',
+        description:
+            'Frame, Door, Cover Painting상태 확인.\n'
+            '1. 오염, 도색 벗겨짐은 없는가?\n'
+            '2. Door, Cover open/close시 과도유격 및 낌은 없는가?\n'
+            '3. Door, Cover 고정 볼트 누락된 곳은 없는가?\n'
+            '4. Door, Cover 고정용 Tap이 위치에서 벗어나 고정 불가한 곳은 없는가?\n'
+            '5. Door, Cover 고정 볼트 Tap이 파손된 곳은 없는가?',
+        columns: pmCols2,
+        rows: [_okRow('PM', '설명 참조'), _okRow('MPD', '설명 참조')],
+      ),
+      _tableItem(
+        id: 'rpna_kr_1_5_label',
+        order: 5,
+        title: '1.5 표시 Label 부착 확인 (OK / NG)',
+        shortTitle: 'Label 부착',
+        description: '적절한 내용의 Label 부착 확인.',
+        columns: pmCols2,
+        rows: [
+          _okRow('CP 공압 Line', '표시 Label 부착'),
+          _okRow('Signal Cable', '표시 Label 부착'),
+          _okRow('Gas Line', 'Gas명 / Flow 방향'),
+          _okRow('압력게이지 눈 관리', '표시 Sticker 부착'),
+          _okRow('Fan 동작 눈 관리', '표시 Sticker 부착'),
+          _okRow('Gas 원소기호 표기', '대소문자 구분'),
+          _okRow('SPEC 라벨 부착', '글자크기, 위치통일'),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_1_6_cable',
+        order: 6,
+        title: '1.6 Cable 고정상태 확인 (OK / NG)',
+        shortTitle: 'Cable 고정',
+        description:
+            '설명)\n'
+            '1. 케이블 지름의 6배원 이상으로 설치(광케이블의 경우 20배 이상)\n'
+            '2. 케이블 묶는 강도의 적정여부 - 난 연성재질(파란색): 고온이나 내압이 요구되는 Cable류\n'
+            '3. 강/약전 Cable 분리 정리(약전: AC 48V이하); AC, DC, Signal 별도 분리\n'
+            '4. 설비 내 말아놓지 않고 Cable 최적화 적용되어야 함',
+        columns: pmCols2,
+        rows: [
+          _okRow('Cable 고정도', '설명 참조'),
+          _okRow('Cable 곡률반경', '설명 참조'),
+          _okRow('Cable 분리 정리', '설명 참조'),
+          _okRow('Cable 길이 최적화 시공', '설명 참조'),
+        ],
+      ),
+      lr['lr_1_7_processkit']!.copyWith(
+        id: 'rpna_kr_1_7_processkit',
+        order: 7,
+        title: '1.7 Process Kit 육안 확인 (OK / NG)',
+      ),
+      _tableItem(
+        id: 'rpna_kr_1_8_heaterblock',
+        order: 8,
+        title: '1.8 Heater Block 가공 측정 확인 (OK / NG)',
+        shortTitle: 'Heater Block',
+        description: 'H/B 가공 B 부위 Spec : 15.8-0.05mm',
+        columns: pmCols2,
+        rows: [_okRow('H/B 가공 B 부위', '15.8-0.05 mm')],
+      ),
+      _tableItem(
+        id: 'rpna_kr_1_9_clampring',
+        order: 9,
+        title: '1.9 Clamp Ring 가공 측정 확인 (OK / NG)',
+        shortTitle: 'Clamp Ring 측정',
+        description: 'Clamp Ring 가공 Spec : 14.9(+0.05,0.10mm)',
+        columns: pmCols2,
+        rows: [_okRow('Clamp Ring 가공', '14.9(+0.05,0.10 mm)')],
+      ),
+      _tableItem(
+        id: 'rpna_kr_1_10_photo5d',
+        order: 10,
+        title: '1.10 5D 사진 확인',
+        shortTitle: '5D 사진',
+        description: 'PM/MPD 각 모듈의 정면·후면·측면·상단·대각선 5방향 사진을 촬영하세요.',
+        columns: const ['정면', '후면', '측면', '상단', '대각선'],
+        rows: [_okRow('PM', '사진 참조'), _okRow('MPD', '사진 참조')],
+        photos: const [
+          'PM 정면',
+          'PM 후면',
+          'PM 측면',
+          'PM 상단',
+          'PM 대각선',
+          'MPD 정면',
+          'MPD 후면',
+          'MPD 측면',
+          'MPD 상단',
+          'MPD 대각선',
+        ],
+      ),
+
+      // ===== PART II H/W =====
+      _tableItem(
+        id: 'rpna_kr_2_1_pressure',
+        order: 11,
+        title: '2.1 Pressure Control Test (Vacuum Mode), Unit: Torr',
+        shortTitle: 'Pressure Control',
+        columns: pmCols2,
+        rows: [
+          _numRow(
+            'Foreline Pressure',
+            spec: '<9.00e-3 Torr',
+            max: 9.00e-3,
+            unit: 'Torr',
+          ),
+          _numRow(
+            '5 Torr',
+            spec: '<±0.1 Torr',
+            min: 4.9,
+            max: 5.1,
+            unit: 'Torr',
+          ),
+          _numRow(
+            '10 Torr',
+            spec: '<±0.1 Torr',
+            min: 9.9,
+            max: 10.1,
+            unit: 'Torr',
+          ),
+          _numRow(
+            '760 Torr',
+            spec: '<±0.1 Torr',
+            min: 759.9,
+            max: 760.1,
+            unit: 'Torr',
+          ),
+          _numRow('CH Base Pressure', spec: '<15mTorr', max: 15, unit: 'mTorr'),
+          _numRow(
+            'Heater Base Pressure',
+            spec: '<1.5e-1Torr',
+            max: 1.5e-1,
+            unit: 'Torr',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_2_heleak',
+        order: 12,
+        title: '2.2 He Leak Check',
+        shortTitle: 'He Leak',
+        description:
+            '각 Check Point를 OK/NG/N-A로 판정하고, 아래 표에 PM1/PM2의 '
+            'Pre(작업 전)·Post(작업 후) 사진을 각각 첨부하세요.',
+        columns: pmCols2,
+        rows: [
+          _okRow('Heater Block', '≥ 1x10E-8 Pa·m3/s'),
+          _okRow('Chamber', '≥ 1x10E-8 Pa·m3/s'),
+          _okRow('Gas Line', '≥ 1x10E-8 Pa·m3/s'),
+          _okRow('Gas Box', '≥ 1x10E-8 Pa·m3/s'),
+          _okRow('Foreline', '≥ 1x10E-8 Pa·m3/s'),
+        ],
+        photos: const ['PM1 Pre', 'PM1 Post', 'PM2 Pre', 'PM2 Post'],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_3_pmgasboxleak',
+        order: 13,
+        title: '2.3 PM & Gas Box Leak Check, Unit: mTorr',
+        shortTitle: 'PM/GasBox Leak',
+        columns: pmCols2,
+        rows: [
+          _numRow(
+            'Heater (Vac)',
+            spec: '≤100mTorr/min',
+            max: 100,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'Chamber (Vac)',
+            spec: '≤2mTorr/min',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'Chamber (ATM)',
+            spec: '≥50mTorr/min',
+            min: 50,
+            unit: 'mTorr/min',
+          ),
+          _numRow('Gas Box', spec: '≤CH Leak Rate', max: 2, unit: 'mTorr/min'),
+          _numRow(
+            'PN2_N/O (50SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'PN2_1 (50SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'O2 (50SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'O2 (3SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'PN2_3 (50SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'PN2_4 (30SLM)',
+            spec: '≤CH Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+          _numRow(
+            'PN2_2 (25SLM)',
+            spec: '≤Heater Leak Rate',
+            max: 2,
+            unit: 'mTorr/min',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_4_regulator_leak',
+        order: 14,
+        title: '2.4 Regulator Leak Check',
+        shortTitle: 'Regulator Leak',
+        description:
+            'SPEC: MFC 0SLM Setting 및 Regulator 압력을 50 psig 설정 후 Manual Valve를 잠그고 '
+            'Gui 상 나타난 압력 변화 값(Δ)',
+        columns: pmCols2,
+        rows: [
+          _numRow('PN2_N/O (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('PN2_1 (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('PN2_2 (25SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('O2 (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('O2 (3SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('PN2_3 (50SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+          _numRow('PN2_4 (30.1SLM)', spec: '≤0.3 psig', max: 0.3, unit: 'psig'),
+        ],
+        gasRowEditable: true,
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_5_gasflow',
+        order: 15,
+        title: '2.5 Gas Flow Test, Unit: slm',
+        shortTitle: 'Gas Flow',
+        description: 'PM1/PM2 각각 0% / 50% / 100% 유량 값을 입력하세요. (Set값 대비 ±1%)',
+        columns: const [
+          'PM1 0%',
+          'PM1 50%',
+          'PM1 100%',
+          'PM2 0%',
+          'PM2 50%',
+          'PM2 100%',
+        ],
+        rows: [
+          _rpnaGasFlowRow('PN2_N/O (50SLM)', 50),
+          _rpnaGasFlowRow('PN2_1 (50SLM)', 50),
+          _rpnaGasFlowRow('PN2_2 (25SLM)', 25),
+          _rpnaGasFlowRow('O2 (50SLM)', 50),
+          _rpnaGasFlowRow('O2 (3SLM)', 3),
+          _rpnaGasFlowRow('PN2_3 (50SLM)', 50),
+          _rpnaGasFlowRow('PN2_4 (30.1SLM)', 30.1),
+        ],
+        gasRowEditable: true,
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_6_mfc_sn',
+        order: 16,
+        title: '2.6 MFC Serial Number Check',
+        shortTitle: 'MFC S/N',
+        checkPointColumnHeader: 'MFC',
+        hideSpecColumn: true,
+        columns: const ['Maker', 'P/N', 'S/N'],
+        rows: [
+          ..._rpnaMfcSnChannelRows('CH#A', 0),
+          ..._rpnaMfcSnChannelRows('CH#B', 1),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_7_pcw_gn2',
+        order: 17,
+        title: '2.7 PCW / GN2 Turn-On & Flowrate Check',
+        shortTitle: 'PCW/GN2',
+        columns: pmCols2,
+        rows: [
+          _numRow('Heat', spec: '30~50LPM', min: 30, max: 50, unit: 'LPM'),
+          _numRow(
+            'Chamber Wall',
+            spec: '10~30LPM',
+            min: 10,
+            max: 30,
+            unit: 'LPM',
+          ),
+          _numRow(
+            'Base Plate',
+            spec: '10~20LPM',
+            min: 10,
+            max: 20,
+            unit: 'LPM',
+          ),
+          _numRow('GN2', spec: '≥4bar', min: 4, unit: 'bar'),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_8_lifter',
+        order: 18,
+        title: '2.8 Wafer Lifter Up/Down Test',
+        shortTitle: 'Wafer Lifter',
+        columns: pmCols2,
+        rows: [
+          _okRow('Pin Up position', 'Base plate 기준 22.5±1mm'),
+          _numRow('Pin Up', spec: '≤5sec', max: 5, unit: 'sec'),
+          _numRow('Pin Down', spec: '≤3sec', max: 3, unit: 'sec'),
+          _okRow('Vibration', '없 음'),
+          _okRow('Wafer Slip', '없 음'),
+          _okRow('Up/Down Test', '10회'),
+          TableRowTemplate(
+            label: 'Lift Pin Type',
+            specText: 'S05802P-0018C',
+            merged: true,
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_9_orifice',
+        order: 19,
+        title: '2.9 Orifice 적용 유무 확인',
+        shortTitle: 'Orifice',
+        columns: pmCols2,
+        rows: [
+          _okRow('Maglev Purge', 'Φ0.3/3ea'),
+          _okRow('Gas Injector', 'Φ0.6/1ea'),
+          _okRow('Heater Exhaust', 'Φ2/2ea'),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_10_apc_sn',
+        order: 20,
+        title: '2.10 APC Serial Number Check',
+        shortTitle: 'APC S/N',
+        hideSpecColumn: true,
+        columns: pmCols2,
+        rows: [
+          TableRowTemplate(
+            label: 'APC VALVE',
+            cellKind: CellKind.text,
+            makerLabel: 'MKS',
+            modelLabel: 'T3BIB-34610',
+          ),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_11_maglev',
+        order: 21,
+        title: '2.11 K-Maglev Check (1) - 기본 항목',
+        shortTitle: 'K-Maglev 기본',
+        description: 'Maglev Controller/Stator/SCB 기본 신호 및 S/N 확인.',
+        labelColumnScale: 1.9,
+        columns: pmCols2,
+        rows: [
+          _okRow('Stator Alignment 상태', '측면 밀착 유/무'),
+          _numRow(
+            'SCB Signal Check (Analogue)',
+            spec: 'DC 4.8V~6.9V',
+            min: 4.8,
+            max: 6.9,
+            unit: 'V',
+          ),
+          _numRow(
+            'SCB Signal Check (HA Duty)',
+            spec: '50%±2%',
+            min: 48,
+            max: 52,
+            unit: '%',
+          ),
+          _numRow(
+            'SCB Signal Check (HB Duty)',
+            spec: '50%±2%',
+            min: 48,
+            max: 52,
+            unit: '%',
+          ),
+          _numRow(
+            'SCB Signal Check (HC Duty)',
+            spec: '50%±2%',
+            min: 48,
+            max: 52,
+            unit: '%',
+          ),
+          _textRow('Controller Serial Number'),
+          _textRow('Stator Serial Number'),
+          _textRow('SCB Serial Number'),
+          _textRow('Firmware Version'),
+        ],
+      ),
+      lr['lr_2_11a_maglev_gain_check']!.copyWith(
+        id: 'rpna_kr_2_11a_maglev_gain_check',
+        order: 22,
+        tableColumns: pmCols2,
+      ),
+      lr['lr_2_11b_maglev_motor_gain']!.copyWith(
+        id: 'rpna_kr_2_11b_maglev_motor_gain',
+        order: 23,
+        tableColumns: pmCols2,
+      ),
+      lr['lr_2_11c_maglev_hall_optimize']!.copyWith(
+        id: 'rpna_kr_2_11c_maglev_hall_optimize',
+        order: 24,
+        tableColumns: pmCols2,
+      ),
+      lr['lr_2_11d_maglev_xyz_sensor']!.copyWith(
+        id: 'rpna_kr_2_11d_maglev_xyz_sensor',
+        order: 25,
+        tableColumns: pmCols2,
+      ),
+      lr['lr_2_11e_maglev_param_setting']!.copyWith(
+        id: 'rpna_kr_2_11e_maglev_param_setting',
+        order: 26,
+        tableColumns: pmCols2,
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_12_baseplate',
+        order: 27,
+        title: '2.12 Base Plate ~ Wafer 높이 확인',
+        shortTitle: 'BasePlate~Wafer',
+        columns: pmCols2,
+        rows: [
+          _numRow(
+            'Base Plate ~ Wafer 높이',
+            spec: '5.0±0.2mm',
+            min: 4.8,
+            max: 5.2,
+            unit: 'mm',
+          ),
+        ],
+      ),
+      lr['lr_2_13_pyro_setting']!.copyWith(
+        id: 'rpna_kr_2_13_pyro_setting',
+        order: 28,
+        tableColumns: pmCols2,
+      ),
+      // 2.14 Pyrometer Serial Number & IP Check: RPNA 전용 신규 항목
+      // (LR에는 S/N Check만 있고 IP Check가 없음, PM1/PM2만 존재)
+      _tableItem(
+        id: 'rpna_kr_2_14_pyro_sn_ip',
+        order: 29,
+        title: '2.14 Pyrometer Serial Number & IP Check',
+        shortTitle: 'Pyrometer S/N&IP',
+        footnote:
+            'Host & Firmware Ver : 1.18.0.2 / 1.18.1.14 (전체 PM 공통) / '
+            'Gateway IP : 192.168.5.2',
+        specColumnHeader: 'Pyro. No',
+        columns: const ['Serial', 'Host&Firmware Ver.', 'IP & Current Address'],
+        labelColumnScale: 0.55,
+        specColumnScale: 0.6,
+        dataColumnScale: 1.5,
+        rows: [
+          _textRow2('PM1', '1', 0),
+          _textRow2('PM1', '2&3', 0),
+          _textRow2('PM1', '4&5', 0),
+          _textRow2('PM2', '1', 1),
+          _textRow2('PM2', '2&3', 1),
+          _textRow2('PM2', '4&5', 1),
+        ],
+      ),
+      lr['lr_2_15_blackbody']!.copyWith(
+        id: 'rpna_kr_2_15_blackbody',
+        order: 30,
+        tableColumns: pmCols2,
+      ),
+      lr['lr_2_16_response_cal']!.copyWith(
+        id: 'rpna_kr_2_16_response_cal',
+        order: 31,
+        description:
+            'PM1/PM2 × Pyro No.1,2,3,5,7 최초/최종 Emissivity 측정값. '
+            'Spec : 0.681±0.02\n'
+            '※ 최초 측정 시점은 Response Cal. 후, 최종 측정 시점은 Particle Test 시 '
+            '마지막 Bare Wafer 기준으로 측정한다.',
+        tableRows: [
+          for (final pm in [0, 1])
+            for (final pyro in ['1', '2', '3', '5', '7'])
+              _numRow(
+                'PM${pm + 1} Pyro No.$pyro',
+                spec: '0.681±0.02',
+                min: 0.661,
+                max: 0.701,
+                pmIndex: pm,
+              ),
+        ],
+      ),
+      lr['lr_2_17_reflection']!.copyWith(
+        id: 'rpna_kr_2_17_reflection',
+        order: 32,
+        tableRows: [
+          for (final rows in lr['lr_2_17_reflection']!.tableRows.sublist(0, 10))
+            rows,
+        ],
+      ),
+      lr['lr_2_18_lamp_pyro_zone']!.copyWith(
+        id: 'rpna_kr_2_18_lamp_pyro_zone',
+        order: 33,
+        tableColumns: pmCols2,
+      ),
+      lr['lr_2_18_lamp_watt']!.copyWith(
+        id: 'rpna_kr_2_18_lamp_watt',
+        order: 34,
+        tableColumns: pmCols2,
+      ),
+      lr['lr_2_19_mux_power']!.copyWith(
+        id: 'rpna_kr_2_19_mux_power',
+        order: 35,
+        description: 'Lamp Power 10% 인가',
+        tableColumns: pmCols2,
+      ),
+      lr['lr_2_20_h2_detector']!.copyWith(
+        id: 'rpna_kr_2_20_smoke_detector',
+        order: 36,
+        title: '2.20 Smoke Detector Check',
+        shortTitle: 'Smoke Detector',
+        tableColumns: pmCols2,
+        tableRows: [_okRow('Alarm Test', 'Alarm 유/무')],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_21_processed_sn',
+        order: 37,
+        title: '2.21 가공품 Serial Number Check',
+        shortTitle: '가공품 S/N',
+        hideSpecColumn: true,
+        columns: pmCols2,
+        rows: [
+          _textRow('Heater block'),
+          _textRow('Chamber'),
+          _textRow('Base Plate'),
+          _textRow('Process Gas Injector'),
+          _textRow('Clamp Ring'),
+          _textRow('Edge Ring'),
+          _textRow('Support Ring'),
+        ],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_22_maglev_cover',
+        order: 38,
+        title: '2.22 Maglev Controller 아크릴 Cover 적용',
+        shortTitle: 'Maglev Cover',
+        columns: const ['PM1', 'PM2', 'PM3'],
+        rows: [_okRow('Maglev Controller 아크릴 Cover적용', '적용 유/무')],
+      ),
+      _tableItem(
+        id: 'rpna_kr_2_23_dsp_firmware',
+        order: 39,
+        title: '2.23 DSP Firmware Version Check',
+        shortTitle: 'DSP Firmware',
+        specColumnHeader: 'Firmware Version',
+        columns: pmCols2,
+        footnote: 'DSP Firmware Ver. Spec (SKH 기준) : M14/M16/Wuxi 공통 220204.4',
+        rows: [_okRow('PM', '하단 참조')],
+      ),
+      // 2.24 Baratron Gauge Check: RPNA 전용 신규 항목
+      _tableItem(
+        id: 'rpna_kr_2_24_baratron_gauge',
+        order: 40,
+        title: '2.24 Baratron Gauge Check',
+        shortTitle: 'Baratron Gauge',
+        columns: pmCols2,
+        rows: [_okRow('10 torr 적용', 'OK')],
+      ),
+      // 2.25 Wafer Slip 여부 Check: RPNA 전용 신규 항목
+      _tableItem(
+        id: 'rpna_kr_2_25_wafer_slip',
+        order: 41,
+        title: '2.25 Wafer Slip 여부 Check',
+        shortTitle: 'Wafer Slip',
+        description: '설명) BlackBody Calibration 이후 Wafer Rotation 시 Slip 여부 확인',
+        columns: const ['PM1', 'PM2', 'PM3'],
+        rows: [_okRow('Wafer Slip 여부', 'Edge Ring 정중앙부')],
+      ),
+      // 2.26 양산 Config 적용 Check: RPNA 전용 신규 항목
+      _tableItem(
+        id: 'rpna_kr_2_26_production_config',
+        order: 42,
+        title: '2.26 양산 Config 적용 Check',
+        shortTitle: '양산 Config',
+        description: '설명) 공정평가 및 TTTM 진행 전 양산 Config 적용 여부 확인',
+        columns: const ['PM1', 'PM2', 'PM3'],
+        rows: [_okRow('양산 Config 적용 여부 확인', '하기 참조')],
+        referenceImageLabels: const [
+          'General Configuration',
+          'Gas Configuration',
+        ],
+      ),
+
+      // ===== PART III S/W (단일 테이블, CTC 섹션 없음, PM3는 전부 N/A) =====
+      _tableItem(
+        id: 'rpna_kr_3_1_sw',
+        order: 43,
+        title: 'PART III S/W',
+        shortTitle: 'S/W',
+        hideSpecColumn: true,
+        columns: const ['PM1', 'PM2', 'PM3'],
+        rows: [
+          _okRow('1. Process 시간 검증'),
+          _okRow('2. 컴퓨터 이름 설정'),
+          _okRow('3. 방화벽 해제'),
+          _okRow('4. Device Net 통신 테스트'),
+          _okRow('5. Easycluster Runtime License'),
+          _okRow('6. Pin up sensor 설정'),
+          _okRow('7. K-Maglev 프로그램 설치'),
+          _okRow('8. 프로그램 Back up'),
+          _okRow('9. HDD 이미지 Back up'),
+          _okRow('10. Opti-Temp, NTM program version 저장 여부 확인'),
+          _okRow('11. Software Set-Up Program Check'),
+          _okRow('12. Anti-Malware Inspection'),
+        ],
+      ),
+
+      // ===== PART IIII PROCESS TEST =====
+      // 4.1 Hot Cycle Test: PM1/PM2만 존재, Recipe 800℃15S (LR은 600℃30S)
+      _tableItem(
+        id: 'rpna_kr_4_1_hot_cycle',
+        order: 44,
+        title: '4.1 Hot Cycle Test (>100 wafers / Chamber)',
+        shortTitle: 'Hot Cycle Test',
+        columns: pmCols2,
+        rows: [
+          _textRow('PM1 Recipe', '800℃ 15S'),
+          _okRow('PM1 200 Wafers 유/무', '유/무'),
+          _numRow('PM1 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
+          _okRow('PM1 Error 발생 유/무', '무'),
+          _textRow('PM2 Recipe', '800℃ 15S'),
+          _okRow('PM2 200 Wafers 유/무', '유/무'),
+          _numRow('PM2 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
+          _okRow('PM2 Error 발생 유/무', '무'),
+        ],
+      ),
+      // 4.2 RTO Profile: 라벨만 존재(PM1,PM2,PM3), 체크 항목 없음
+      _tableItem(
+        id: 'rpna_kr_4_2_rto_profile',
+        order: 45,
+        title: '4.2 RTO Profile (Zero Offset)',
+        shortTitle: 'RTO Profile',
+        description: 'PM1, PM2, PM3 RTO Profile (그래프 참조)',
+        columns: const ['결과'],
+        rows: [
+          TableRowTemplate(
+            label: 'RTO Profile 확인',
+            specText: '그래프 참조',
+            graphInput: true,
+          ),
+        ],
+      ),
+      // 4.3 Edge Ring RTO Seasoning: CH#A/B 2채널만 (CH#C 없음)
+      _tableItem(
+        id: 'rpna_kr_4_3_edge_ring_seasoning',
+        order: 46,
+        title: '4.3 Edge Ring RTO Seasoning',
+        shortTitle: 'Edge Ring Seasoning',
+        columns: const ['결과'],
+        rows: [
+          _numRow('CH#A', spec: '>20매', min: 20, unit: '매'),
+          _numRow('CH#B', spec: '>20매', min: 20, unit: '매'),
+          _choiceRow('CH#A', const ['K', 'W'], 'Type (K or W)'),
+          _choiceRow('CH#B', const ['K', 'W'], 'Type (K or W)'),
+        ],
+      ),
+      // 4.4 Particle Management Action: LR과 100% 동일(copyWith 재사용)
+      lr['lr_4_4_particle_management']!.copyWith(
+        id: 'rpna_kr_4_4_particle_management',
+        order: 47,
+      ),
+      // 4.5 Particle Test: PM1/PM2/PM3 전부 존재
+      lr['lr_4_5_particle_test']!.copyWith(
+        id: 'rpna_kr_4_5_particle_test',
+        order: 48,
+      ),
+
+      // ===== PART IIIII WIRE CONNECTION CHECK (LR과 100% 동일 구성 그룹,
+      // -EFEM PC/-EFEM상부 2개 그룹만 제외, 나머지 115개 그룹 동일) =====
+      _tableItem(
+        id: 'rpna_kr_5_wire_connection_check_1',
+        order: 49,
+        title: 'WIRE CONNECTION CHECK (1)',
+        shortTitle: 'Wire Connection Check (1)',
+        rows: _rpnaWireConnectionCheckRows(part: 1),
+      ),
+      _tableItem(
+        id: 'rpna_kr_5_wire_connection_check_2',
+        order: 50,
+        title: 'WIRE CONNECTION CHECK (2)',
+        shortTitle: 'Wire Connection Check (2)',
+        rows: _rpnaWireConnectionCheckRows(part: 2),
+      ),
+      // ===== PART IIIIII ELEC SETTING / JUMPER CONNECTOR CHECK (LR과 동일) =====
+      lr['lr_6_elec_setting_jumper']!.copyWith(
+        id: 'rpna_kr_6_elec_setting_jumper',
+        order: 51,
+      ),
+    ];
+    items.sort((a, b) => a.order.compareTo(b.order));
+    return InspectionTemplateSet(
+      id: 'tpl_rpna_kr',
+      groupId: 'grp_rpna_kr',
+      name: 'RPNA 국내 (KORONA RTP-12RPNA) 검수 양식',
+      items: items,
+    );
+  }
+
+  // RPNA 전용 Gas Flow 행: PM1/PM2 x 0%/50%/100% = 6개 컬럼
+  static TableRowTemplate _rpnaGasFlowRow(String label, double setValue) {
+    final zeroMin = -0.5, zeroMax = 0.5;
+    final halfMin = setValue * 0.5 * 0.99, halfMax = setValue * 0.5 * 1.01;
+    final fullMin = setValue * 0.99, fullMax = setValue * 1.01;
+    return TableRowTemplate(
+      label: label,
+      specText: '<Set±1%',
+      cellKind: CellKind.number,
+      unit: 'slm',
+      cellSpecMin: [zeroMin, halfMin, fullMin, zeroMin, halfMin, fullMin],
+      cellSpecMax: [zeroMax, halfMax, fullMax, zeroMax, halfMax, fullMax],
+    );
+  }
+
+  // RPNA 전용 MFC S/N Check 채널 행 생성기. LR과 동일 패턴이나 CH#A/B
+  // 2채널만 존재하고, 가스 종류도 7종(N2_N/O, N2_1, N2_2, O2_50, O2_3,
+  // N2_3, N2_4)으로 LR(6종)과 다르다.
+  static List<TableRowTemplate> _rpnaMfcSnChannelRows(
+    String channelLabel,
+    int pmIndex,
+  ) {
+    const gases = <List<String>>[
+      ['PN2_N/O (50SLM)', 'rpna_grp_n2_50_no'],
+      ['PN2_1 (50SLM)', 'rpna_grp_n2_50a'],
+      ['PN2_2 (25SLM)', 'rpna_grp_n2_25'],
+      ['O2 (50SLM)', 'rpna_grp_o2_50'],
+      ['O2 (3SLM)', 'rpna_grp_o2_3'],
+      ['PN2_3 (50SLM)', 'rpna_grp_n2_50b'],
+      ['PN2_4 (30.1SLM)', 'rpna_grp_n2_30'],
+    ];
+    return [
+      for (final g in gases)
+        _mfcSnRow('$channelLabel ${g[0]}', groupKey: g[1], pmIndex: pmIndex),
+    ];
+  }
+
+  // RPNA Wire Connection Check: LR과 동일 그룹 세트에서 EFEM 관련 2개
+  // 그룹(-EFEM PC, -EFEM상부)만 제외(EFEM BackBone 부재).
+  static List<TableRowTemplate> _rpnaWireConnectionCheckRows({int part = 0}) {
+    final rows = _wireConnectionCheckRowsAll()
+        .where(
+          (r) =>
+              !r.label.startsWith('-EFEM PC') && !r.label.startsWith('-EFEM상부'),
+        )
+        .toList();
+    if (part == 0) return rows;
+    final splitAt = (rows.length / 2).ceil();
+    return part == 1 ? rows.sublist(0, splitAt) : rows.sublist(splitAt);
+  }
 }

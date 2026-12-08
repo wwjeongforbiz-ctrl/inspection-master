@@ -307,8 +307,11 @@ class DataService extends ChangeNotifier {
     // 발견된 기존 버그(1.11 5D 사진 확인 누락, Cold Cycle Test 오류 항목,
     // Process Profile Check/Particle Management Action/Particle Test 3항목
     // 누락, PART III S/W Check(2) 11/12번 누락)를 모두 원본 대조 후 수정했다.
+    // v44: RPNA 국내(rpnaKrTemplateSet) 신규 구현 - LR을 베이스로 EFEM/TM
+    // 관련 항목 제거, PM1/PM2(2모듈) 구조 축소, RPNA 전용 4항목(Pyrometer
+    // S/N&IP, Baratron Gauge, Wafer Slip, 양산 Config) 추가.
     // seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 43;
+    const seedVersion = 44;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -339,6 +342,7 @@ class DataService extends ChangeNotifier {
     for (final t in [
       SeedData.lrTemplateSet(),
       SeedData.lprrTemplateSet(),
+      SeedData.rpnaKrTemplateSet(),
       SeedData.rtpTemplateSet(),
       SeedData.mpTemplateSet(),
       SeedData.mpSkhTemplateSet(),
