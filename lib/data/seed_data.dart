@@ -8814,10 +8814,52 @@ class SeedData {
       ),
     ];
     items.sort((a, b) => a.order.compareTo(b.order));
+    // [중요] groupId는 반드시 실제 EquipGroup.id(= _groupId('RPNA') =
+    // 'grp_rpna')와 일치해야 화면(설비군 목록/검수 세션)에 노출된다.
+    // customerId: null 이므로 SEC 등 RPNA를 쓰는 모든 고객사의 공통/기본
+    // 양식이며, SKH 등 해외향은 rpnaOsTemplateSet()이 동일 groupId +
+    // customerId: 'cust_skh' 오버라이드로 등록된다(mpTemplateSet() /
+    // mpSkhTemplateSet() 패턴과 동일).
     return InspectionTemplateSet(
       id: 'tpl_rpna_kr',
-      groupId: 'grp_rpna_kr',
+      groupId: 'grp_rpna',
       name: 'RPNA 국내 (KORONA RTP-12RPNA) 검수 양식',
+      items: items,
+    );
+  }
+
+  /// RPNA 해외(KORONA RTP-12RPNA, SKH 등 해외향) 검수 양식.
+  /// 원본 문서(VAC_RPNA_overseas.txt)를 국내판(VAC_RPNA_domestic.txt)과
+  /// 전수 대조한 결과, 섹션 번호/제목/Spec/측정값/Wire Connection 그룹
+  /// (109개 동일)/ELEC Setting 등 모든 내용이 100% 동일하며(PDF 추출 시
+  /// 줄바꿈 위치/공백/장비번호/담당자 이름 등 비본질적 차이만 존재), PM3
+  /// 부재(Summary 집계표 N/A) 문제도 국내판과 완전히 동일한 패턴으로
+  /// 확인됨. 따라서 rpnaKrTemplateSet()을 그대로 재사용하고 id만
+  /// rpna_kr_ -> rpna_os_ 로 치환한다. 단, 제목 표기가 미세하게 다른
+  /// 2곳(2.7 Flowrate->Flow Rate, 2.22 Cover 적용->Cover적용)은 해외판
+  /// 원본 표기에 맞춰 보정한다.
+  /// groupId는 rpnaKrTemplateSet()과 동일한 'grp_rpna'를 쓰고
+  /// customerId: 'cust_skh'로 등록해, SKH 설비호기 조회 시 이 양식이
+  /// 국내(customerId: null) 양식을 오버라이드하도록 한다.
+  static InspectionTemplateSet rpnaOsTemplateSet() {
+    final krItems = rpnaKrTemplateSet().items;
+    final items = krItems.map((t) {
+      var title = t.title;
+      if (t.id == 'rpna_kr_2_7_pcw_gn2') {
+        title = '2.7 PCW / GN2 Turn-On & Flow Rate Check';
+      } else if (t.id == 'rpna_kr_2_22_maglev_cover') {
+        title = '2.22 Maglev Controller 아크릴 Cover적용';
+      }
+      return t.copyWith(
+        id: t.id.replaceFirst('rpna_kr_', 'rpna_os_'),
+        title: title,
+      );
+    }).toList();
+    return InspectionTemplateSet(
+      id: 'tpl_rpna_os',
+      groupId: 'grp_rpna',
+      customerId: 'cust_skh',
+      name: 'RPNA 해외 (KORONA RTP-12RPNA) SKH 검수 양식',
       items: items,
     );
   }

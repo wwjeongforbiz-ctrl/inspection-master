@@ -318,7 +318,16 @@ class DataService extends ChangeNotifier {
     // Summary 집계표에서 해당 항목들의 PM3가 전부 N/A로 명시되어 있음을
     // 근거로, 상세 섹션에 남아있던 PM3 'OK' 값은 LR 템플릿의 미정리
     // 잔존물로 판단). seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 45;
+    // v46: [버그 수정] rpnaKrTemplateSet()의 groupId가 'grp_rpna_kr'로
+    // 되어 있어 실제 EquipGroup.id('grp_rpna', _siteGroupMap의 'RPNA'
+    // 코드로부터 생성)와 전혀 매치되지 않아 화면 어디에도 노출되지 않던
+    // 고아 데이터 버그를 수정(groupId: 'grp_rpna', customerId: null로
+    // SEC 등 공통/기본 양식으로 등록). 또한 해외(SKH 등)향 rpnaOsTemplateSet()
+    // 을 신규 구현하여 동일 groupId + customerId: 'cust_skh' 오버라이드로
+    // 등록(mpTemplateSet()/mpSkhTemplateSet() 패턴과 동일). 원본 대조 결과
+    // 국내/해외 내용은 100% 동일(PM3 N/A 포함)하며 제목 표기 2곳만 보정.
+    // seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 46;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -350,6 +359,7 @@ class DataService extends ChangeNotifier {
       SeedData.lrTemplateSet(),
       SeedData.lprrTemplateSet(),
       SeedData.rpnaKrTemplateSet(),
+      SeedData.rpnaOsTemplateSet(),
       SeedData.rtpTemplateSet(),
       SeedData.mpTemplateSet(),
       SeedData.mpSkhTemplateSet(),

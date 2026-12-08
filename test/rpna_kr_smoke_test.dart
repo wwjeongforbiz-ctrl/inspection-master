@@ -5,7 +5,9 @@ void main() {
   test('rpnaKrTemplateSet basic checks', () {
     final set = SeedData.rpnaKrTemplateSet();
     expect(set.id, 'tpl_rpna_kr');
-    expect(set.groupId, 'grp_rpna_kr');
+    // groupId는 실제 EquipGroup.id('grp_rpna')와 일치해야 화면에
+    // 노출된다(v46 버그 수정: 과거 'grp_rpna_kr'는 고아 데이터였음).
+    expect(set.groupId, 'grp_rpna');
     expect(set.customerId, null);
     expect(set.items.length, 51);
     final orders = set.items.map((e) => e.order).toList()..sort();
