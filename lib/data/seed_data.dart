@@ -3668,7 +3668,8 @@ class SeedData {
     ),
     RevisionEntry(
       revNo: 'Rev. E10',
-      content: '4.6 Particle Management Actions 11번 항목: Particle 방지 목적 Cleaning 상세 작업 추가',
+      content:
+          '4.6 Particle Management Actions 11번 항목: Particle 방지 목적 Cleaning 상세 작업 추가',
       date: '2025.09.08',
       author: '정원우',
     ),
@@ -3860,12 +3861,54 @@ class SeedData {
         shortTitle: 'Gas Box Leak',
         columns: pmCols,
         rows: [
-          _numRow('N2 Purge', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
-          _numRow('N2 50slm', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
-          _numRow('N2 20slm', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
-          _numRow('O2 20slm', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
-          _numRow('O2 100sccm', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
-          _numRow('N2 200slm', spec: 'Set psig±0.5', min: -0.5, max: 0.5, unit: 'psig', noColor: true),
+          _numRow(
+            'N2 Purge',
+            spec: 'Set psig±0.5',
+            min: -0.5,
+            max: 0.5,
+            unit: 'psig',
+            noColor: true,
+          ),
+          _numRow(
+            'N2 50slm',
+            spec: 'Set psig±0.5',
+            min: -0.5,
+            max: 0.5,
+            unit: 'psig',
+            noColor: true,
+          ),
+          _numRow(
+            'N2 20slm',
+            spec: 'Set psig±0.5',
+            min: -0.5,
+            max: 0.5,
+            unit: 'psig',
+            noColor: true,
+          ),
+          _numRow(
+            'O2 20slm',
+            spec: 'Set psig±0.5',
+            min: -0.5,
+            max: 0.5,
+            unit: 'psig',
+            noColor: true,
+          ),
+          _numRow(
+            'O2 100sccm',
+            spec: 'Set psig±0.5',
+            min: -0.5,
+            max: 0.5,
+            unit: 'psig',
+            noColor: true,
+          ),
+          _numRow(
+            'N2 200slm',
+            spec: 'Set psig±0.5',
+            min: -0.5,
+            max: 0.5,
+            unit: 'psig',
+            noColor: true,
+          ),
         ],
         gasRowEditable: true,
       ),
@@ -4015,7 +4058,12 @@ class SeedData {
             unit: 'ppm',
           ),
           _okRow('Firmware Ver. Check', '230622 Ver.5'),
-          _numRow('O2 CHK Step Peak값 확인', spec: '<1500ppm', max: 1500, unit: 'ppm'),
+          _numRow(
+            'O2 CHK Step Peak값 확인',
+            spec: '<1500ppm',
+            max: 1500,
+            unit: 'ppm',
+          ),
           _okRow('O2 Peak Purge Time', '0ppm, 30sec'),
         ],
         referenceImageUrls: const ['assets/reference/o2_analyzer_display.jpg'],
@@ -4101,14 +4149,56 @@ class SeedData {
         columns: pmCols,
         rows: [
           _okRow('Rotor Direction', 'CCW'),
-          _numRow('Rotor Parking(X)', spec: '±0.500 이하', min: -0.5, max: 0.5, unit: 'mm'),
-          _numRow('Rotor Parking(Y)', spec: '±0.500 이하', min: -0.5, max: 0.5, unit: 'mm'),
-          _numRow('Rotor Parking(Z)', spec: '±0.500 이하', min: -0.5, max: 0.5, unit: 'mm'),
-          _numRow('Rotor HOME(X)', spec: '±0.030 이하', min: -0.03, max: 0.03, unit: 'mm'),
-          _numRow('Rotor HOME(Y)', spec: '±0.030 이하', min: -0.03, max: 0.03, unit: 'mm'),
-          _numRow('Rotor HOME(Z)', spec: '±0.030 이하', min: -0.03, max: 0.03, unit: 'mm'),
+          _numRow(
+            'Rotor Parking(X)',
+            spec: '±0.500 이하',
+            min: -0.5,
+            max: 0.5,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor Parking(Y)',
+            spec: '±0.500 이하',
+            min: -0.5,
+            max: 0.5,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor Parking(Z)',
+            spec: '±0.500 이하',
+            min: -0.5,
+            max: 0.5,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor HOME(X)',
+            spec: '±0.030 이하',
+            min: -0.03,
+            max: 0.03,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor HOME(Y)',
+            spec: '±0.030 이하',
+            min: -0.03,
+            max: 0.03,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor HOME(Z)',
+            spec: '±0.030 이하',
+            min: -0.03,
+            max: 0.03,
+            unit: 'mm',
+          ),
           _numRow('Rotor 정 정지', spec: '6500sec 이하', max: 6500, unit: 'sec'),
-          _numRow('Rotor RPM', spec: '240±1 RPM', min: 239, max: 241, unit: 'RPM'),
+          _numRow(
+            'Rotor RPM',
+            spec: '240±1 RPM',
+            min: 239,
+            max: 241,
+            unit: 'RPM',
+          ),
         ],
       ),
       // 2.18(6): 가감속 SW 확인 행 신규 추가
@@ -4219,7 +4309,12 @@ class SeedData {
           _okRow('AMP Type FX-501 확인'),
           _numRow('Idle 상태 감도', spec: '70~120', min: 70, max: 120),
           _numRow('Wafer 유/무 감지 Set Value', spec: '1500', min: 1500, max: 1500),
-          _numRow('Wafer 안착 시 감도 Reading 상태', spec: '4000', min: 4000, max: 4000),
+          _numRow(
+            'Wafer 안착 시 감도 Reading 상태',
+            spec: '4000',
+            min: 4000,
+            max: 4000,
+          ),
         ],
       ),
       sec['mp_2_32_robot_sn']!.copyWith(
@@ -7525,7 +7620,7 @@ class SeedData {
         title: '4.4 Process Profile Check',
         shortTitle: 'Process Profile',
         description: 'Profile 명칭 및 수량은 고객사 사양에 맞게 수정할 것. (PM1, PM2, PM3)',
-        columns: const['결과'],
+        columns: const ['결과'],
         rows: [
           TableRowTemplate(
             label: '100Å Profile',
@@ -7662,6 +7757,284 @@ class SeedData {
       groupId: 'grp_lprr',
       customerId: 'cust_cxmt',
       name: 'LPRR (KORONA RTP-12LPRR) CXMT 검수 양식',
+      items: items,
+    );
+  }
+
+  static InspectionTemplateSet lprrTemplateSet() {
+    // rtpTemplateSet()(LPRR_CXMT 전용양식)을 베이스로, CXMT 전용 3항목(Gas Rear
+    // Time Flow Test/MFC 유량 매칭 여부 확인/TM T3BI Parameter Check)을 제외하고
+    // 번호를 재부여한 LPRR 공통양식(신규). 각 항목 내용(rows 등)은 CXMT와 100%
+    // 동일하므로 copyWith로 id/order/title만 교체하여 재사용한다.
+    final rtp = {for (final t in rtpTemplateSet().items) t.id: t};
+    final items = <InspectionItemTemplate>[
+      rtp['rtp_1_1_sticker']!.copyWith(id: 'lprr_1_1_sticker', order: 1),
+      rtp['rtp_1_2_imark']!.copyWith(id: 'lprr_1_2_imark', order: 2),
+      rtp['rtp_1_3_cover']!.copyWith(id: 'lprr_1_3_cover', order: 3),
+      rtp['rtp_1_4_paint']!.copyWith(id: 'lprr_1_4_paint', order: 4),
+      rtp['rtp_1_5_label']!.copyWith(id: 'lprr_1_5_label', order: 5),
+      rtp['rtp_1_6_cable']!.copyWith(id: 'lprr_1_6_cable', order: 6),
+      rtp['rtp_1_7_processkit']!.copyWith(id: 'lprr_1_7_processkit', order: 7),
+      rtp['rtp_1_8_heaterblock']!.copyWith(
+        id: 'lprr_1_8_heaterblock',
+        order: 8,
+      ),
+      rtp['rtp_1_9_clampring']!.copyWith(id: 'lprr_1_9_clampring', order: 9),
+      rtp['rtp_1_10_lamp']!.copyWith(id: 'lprr_1_10_lamp', order: 10),
+      rtp['rtp_1_11_photo5d']!.copyWith(id: 'lprr_1_11_photo5d', order: 11),
+      rtp['rtp_2_1_pressure']!.copyWith(id: 'lprr_2_1_pressure', order: 12),
+      rtp['rtp_2_2_heleak']!.copyWith(id: 'lprr_2_2_heleak', order: 13),
+      rtp['rtp_2_3_pmgasboxleak']!.copyWith(
+        id: 'lprr_2_3_pmgasboxleak',
+        order: 14,
+      ),
+      rtp['rtp_2_4_regulator_leak']!.copyWith(
+        id: 'lprr_2_4_regulator_leak',
+        order: 15,
+      ),
+      rtp['rtp_2_4_tmll']!.copyWith(id: 'lprr_2_4_tmll', order: 16),
+      rtp['rtp_2_5_gasflow']!.copyWith(id: 'lprr_2_5_gasflow', order: 17),
+      rtp['rtp_2_6_mfc_sn']!.copyWith(
+        id: 'lprr_2_6_mfc_sn',
+        order: 18,
+        title: '2.7 MFC Serial Number Check',
+      ),
+      rtp['rtp_2_7_pcw_gn2']!.copyWith(
+        id: 'lprr_2_7_pcw_gn2',
+        order: 19,
+        title: '2.8 PCW / GN2 Turn-On & Flowrate Check',
+      ),
+      rtp['rtp_2_8_lifter']!.copyWith(
+        id: 'lprr_2_8_lifter',
+        order: 20,
+        title: '2.9 Wafer Lifter Up/Down Test',
+      ),
+      rtp['rtp_2_9_orifice']!.copyWith(
+        id: 'lprr_2_9_orifice',
+        order: 21,
+        title: '2.10 Orifice 적용 유무 확인',
+      ),
+      rtp['rtp_2_10_apc_sn']!.copyWith(
+        id: 'lprr_2_10_apc_sn',
+        order: 22,
+        title: '2.11 APC Serial Number Check',
+      ),
+      rtp['rtp_2_11_maglev']!.copyWith(
+        id: 'lprr_2_11_maglev',
+        order: 23,
+        title: '2.12 K-Maglev Check (1) - 기본 항목',
+      ),
+      rtp['rtp_2_11a_maglev_gain_check']!.copyWith(
+        id: 'lprr_2_11a_maglev_gain_check',
+        order: 24,
+        title: '2.12 K-Maglev Check (2) - Maglev 부상 Gain Check',
+      ),
+      rtp['rtp_2_11b_maglev_motor_gain']!.copyWith(
+        id: 'lprr_2_11b_maglev_motor_gain',
+        order: 25,
+        title: '2.12 K-Maglev Check (3) - Maglev Motor Gain Check',
+      ),
+      rtp['rtp_2_11c_maglev_hall_optimize']!.copyWith(
+        id: 'lprr_2_11c_maglev_hall_optimize',
+        order: 26,
+        title: '2.12 K-Maglev Check (4) - Maglev Hall Optimize Option Check',
+      ),
+      rtp['rtp_2_11d_maglev_xyz_sensor']!.copyWith(
+        id: 'lprr_2_11d_maglev_xyz_sensor',
+        order: 27,
+        title: '2.12 K-Maglev Check (5) - Maglev X,Y,Z Sensor Check',
+      ),
+      rtp['rtp_2_11e_maglev_param_setting']!.copyWith(
+        id: 'lprr_2_11e_maglev_param_setting',
+        order: 28,
+        title: '2.12 K-Maglev Check (6) - Parameter Setting Check',
+      ),
+      rtp['rtp_2_12_baseplate']!.copyWith(
+        id: 'lprr_2_12_baseplate',
+        order: 29,
+        title: '2.13 Base Plate ~ Wafer 높이 확인',
+      ),
+      rtp['rtp_2_13_pyro_setting']!.copyWith(
+        id: 'lprr_2_13_pyro_setting',
+        order: 30,
+        title: '2.14 Pyrometer Setting Check (OK / NG)',
+      ),
+      rtp['rtp_2_14_pyro_sn']!.copyWith(
+        id: 'lprr_2_14_pyro_sn',
+        order: 31,
+        title: '2.15 Pyrometer Serial Number Check',
+      ),
+      rtp['rtp_2_15_blackbody']!.copyWith(
+        id: 'lprr_2_15_blackbody',
+        order: 32,
+        title: '2.16 Black Body Calibration Check',
+      ),
+      rtp['rtp_2_16_response_cal']!.copyWith(
+        id: 'lprr_2_16_response_cal',
+        order: 33,
+        title: '2.17 Response Calibration Check',
+      ),
+      rtp['rtp_2_17_reflection']!.copyWith(
+        id: 'lprr_2_17_reflection',
+        order: 34,
+        title: '2.18 Reflection Check',
+      ),
+      rtp['rtp_2_18_lamp_pyro_zone']!.copyWith(
+        id: 'lprr_2_18_lamp_pyro_zone',
+        order: 35,
+        title: '2.19 Lamp Check',
+      ),
+      rtp['rtp_2_18_lamp_watt']!.copyWith(
+        id: 'lprr_2_18_lamp_watt',
+        order: 36,
+        title: '2.19 Lamp Check - Watt/수량/Lot',
+      ),
+      rtp['rtp_2_19_mux_power']!.copyWith(
+        id: 'lprr_2_19_mux_power',
+        order: 37,
+        title: '2.20 Mux Board Power Set Check',
+      ),
+      rtp['rtp_2_20_h2_detector']!.copyWith(
+        id: 'lprr_2_20_h2_detector',
+        order: 38,
+        title: '2.21 H2 Detector Check',
+      ),
+      rtp['rtp_2_21_efem_fluorescent']!.copyWith(
+        id: 'lprr_2_21_efem_fluorescent',
+        order: 39,
+        title: '2.22 EFEM 형광등 Type 확인',
+      ),
+      rtp['rtp_2_22_tm_robot_sn']!.copyWith(
+        id: 'lprr_2_22_tm_robot_sn',
+        order: 40,
+        title: '2.23 TM & Robot Serial Number',
+      ),
+      rtp['rtp_2_23_loadport']!.copyWith(
+        id: 'lprr_2_23_loadport',
+        order: 41,
+        title: '2.24 Load Port 동작 Check',
+      ),
+      rtp['rtp_2_24_teaching_atm']!.copyWith(
+        id: 'lprr_2_24_teaching_atm',
+        order: 42,
+        title: '2.25 Teaching Data - Brooks Robot (ATM)',
+      ),
+      rtp['rtp_2_24_teaching_tm']!.copyWith(
+        id: 'lprr_2_24_teaching_tm',
+        order: 43,
+        title: '2.25 Teaching Data - Brooks Robot (TM)',
+      ),
+      rtp['rtp_2_25_signal_tower']!.copyWith(
+        id: 'lprr_2_25_signal_tower',
+        order: 44,
+        title: '2.26 Signal Tower Check (OK / NG)',
+      ),
+      rtp['rtp_2_26_slow_rough_valve']!.copyWith(
+        id: 'lprr_2_26_slow_rough_valve',
+        order: 45,
+        title: '2.27 Slow Rough Valve Check',
+      ),
+      rtp['rtp_2_27_gasbox_dp']!.copyWith(
+        id: 'lprr_2_27_gasbox_dp',
+        order: 46,
+        title: '2.28 Gas Box DP Check',
+      ),
+      rtp['rtp_2_28_processed_sn']!.copyWith(
+        id: 'lprr_2_28_processed_sn',
+        order: 47,
+        title: '2.29 가공품 Serial Number Check',
+      ),
+      rtp['rtp_2_29_dsp_firmware']!.copyWith(
+        id: 'lprr_2_29_dsp_firmware',
+        order: 48,
+        title: '2.30 DSP Firmware Version Check',
+      ),
+      rtp['rtp_2_30_tm_pcw']!.copyWith(
+        id: 'lprr_2_30_tm_pcw',
+        order: 49,
+        title: '2.31 TM PCW Flow Check',
+      ),
+      rtp['rtp_2_31_tm_blade']!.copyWith(
+        id: 'lprr_2_31_tm_blade',
+        order: 50,
+        title: '2.32 TM Robot Blade Type',
+      ),
+      rtp['rtp_2_32_loadlock_shelf']!.copyWith(
+        id: 'lprr_2_32_loadlock_shelf',
+        order: 51,
+        title: '2.33 Load Lock Shelf Type',
+      ),
+      rtp['rtp_2_33_loadlock_vent']!.copyWith(
+        id: 'lprr_2_33_loadlock_vent',
+        order: 52,
+        title: '2.34 Load Lock Vent Valve Orifice 장착 여부 (Only ISSG)',
+      ),
+      rtp['rtp_2_34_maglev_cover']!.copyWith(
+        id: 'lprr_2_34_maglev_cover',
+        order: 53,
+        title: '2.35 Maglev Controller 아크릴 Cover 적용',
+      ),
+      rtp['rtp_2_35_tm_wafer_sensor']!.copyWith(
+        id: 'lprr_2_35_tm_wafer_sensor',
+        order: 54,
+        title: '2.36 TM Wafer Sensor Position Check (Only ISSG)',
+      ),
+      rtp['rtp_2_35a_tm_robot_param']!.copyWith(
+        id: 'lprr_2_35a_tm_robot_param',
+        order: 55,
+        title: '2.37 TM Robot Parameter Check',
+      ),
+      rtp['rtp_2_36_efem_light_curtain']!.copyWith(
+        id: 'lprr_2_36_efem_light_curtain',
+        order: 56,
+        title: '2.38 EFEM Light Curtain Check (Only 중국向)',
+      ),
+      rtp['rtp_2_36a_o2_analyzer_vv']!.copyWith(
+        id: 'lprr_2_36a_o2_analyzer_vv',
+        order: 57,
+        title: '2.39 O2 Analyzer V/V Check',
+      ),
+      rtp['rtp_3_1_sw_ctc']!.copyWith(id: 'lprr_3_1_sw_ctc', order: 58),
+      rtp['rtp_3_2_sw_process']!.copyWith(id: 'lprr_3_2_sw_process', order: 59),
+      rtp['rtp_4_1_hot_cycle']!.copyWith(id: 'lprr_4_1_hot_cycle', order: 60),
+      rtp['rtp_4_2_rto_profile']!.copyWith(
+        id: 'lprr_4_2_rto_profile',
+        order: 61,
+      ),
+      rtp['rtp_4_3_edge_ring_seasoning']!.copyWith(
+        id: 'lprr_4_3_edge_ring_seasoning',
+        order: 62,
+      ),
+      rtp['rtp_4_4_process_profile']!.copyWith(
+        id: 'lprr_4_4_process_profile',
+        order: 63,
+      ),
+      rtp['rtp_4_5_particle_management']!.copyWith(
+        id: 'lprr_4_5_particle_management',
+        order: 64,
+      ),
+      rtp['rtp_4_6_particle_test']!.copyWith(
+        id: 'lprr_4_6_particle_test',
+        order: 65,
+      ),
+      rtp['rtp_5_wire_connection_check_1']!.copyWith(
+        id: 'lprr_5_wire_connection_check_1',
+        order: 66,
+      ),
+      rtp['rtp_5_wire_connection_check_2']!.copyWith(
+        id: 'lprr_5_wire_connection_check_2',
+        order: 67,
+      ),
+      rtp['rtp_6_elec_setting_jumper']!.copyWith(
+        id: 'lprr_6_elec_setting_jumper',
+        order: 68,
+      ),
+    ];
+    items.sort((a, b) => a.order.compareTo(b.order));
+    return InspectionTemplateSet(
+      id: 'tpl_lprr',
+      groupId: 'grp_lprr',
+      name: 'LPRR (KORONA RTP-12LPRR) 검수 양식',
       items: items,
     );
   }

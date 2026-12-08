@@ -300,7 +300,15 @@ class DataService extends ChangeNotifier {
     // v42: ATM_MP_SKH(SKH 오버라이드) PDF 내용을 반영한 mpSkhTemplateSet()을
     // 신규 구현하여 등록(SEC 대비 차이나는 항목만 새로 작성, 나머지는
     // copyWith로 재사용). seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 42;
+    // v43: LPRR(신규, 공통양식) lprrTemplateSet()을 신규 구현하여 등록.
+    // rtpTemplateSet()(LPRR_CXMT)을 베이스로 CXMT 전용 3항목(Gas Rear Time
+    // Flow Test/MFC 유량 매칭 여부 확인/TM T3BI Parameter Check)을 제외하고
+    // 번호를 재부여했다(copyWith로 재사용). 또한 rtpTemplateSet() 자체에서
+    // 발견된 기존 버그(1.11 5D 사진 확인 누락, Cold Cycle Test 오류 항목,
+    // Process Profile Check/Particle Management Action/Particle Test 3항목
+    // 누락, PART III S/W Check(2) 11/12번 누락)를 모두 원본 대조 후 수정했다.
+    // seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 43;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -330,6 +338,7 @@ class DataService extends ChangeNotifier {
     }
     for (final t in [
       SeedData.lrTemplateSet(),
+      SeedData.lprrTemplateSet(),
       SeedData.rtpTemplateSet(),
       SeedData.mpTemplateSet(),
       SeedData.mpSkhTemplateSet(),
