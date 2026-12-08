@@ -1657,7 +1657,11 @@ class DataService extends ChangeNotifier {
   /// 공통 항목을 수정할 때만 전체 반영 여부를 확인하기 위해 사용한다.
   CommonInspectionItem? commonPoolItemByTemplateItemId(String templateItemId) {
     try {
-      return commonPoolItems.firstWhere((c) => c.item.id == templateItemId);
+      return commonPoolItems.firstWhere(
+        (c) =>
+            c.setItemIds.values.contains(templateItemId) ||
+            c.item.id == templateItemId,
+      );
     } catch (_) {
       return null;
     }
@@ -1670,53 +1674,132 @@ class DataService extends ChangeNotifier {
     return groups.where((g) => codes.contains(g.code)).toList();
   }
 
-  /// 특정 설비군에 속한 모든 양식(공통 양식 + 고객사별 전용 양식) 전체에
-  /// [template]을 id 기준으로 upsert한다(기존 항목이 있으면 교체, 없으면
-  /// order 끝에 추가).
+  /// 제목 맨 앞의 번호(예: "4.4", "2.19")를 [double]로 변환해 비교 가능하게
+  /// 만든다. "4.4"는 4.4, "2.19"는 2.19가 아니라 2.019처럼 뒷자리 비교가
+  /// 틀어지지 않도록 각 조각을 자리수 고정 폭으로 합쳐 비교용 정수로 만든다
+  /// (자연 정렬). 번호가 없는 제목(예: "WIRE CONNECTION CHECK (2)")은 null.
+  static List<int>? _parseLeadingNumber(String title) {
+    final m = RegExp(r'^([0-9]+(?:\.[0-9]+)*)').firstMatch(title.trim());
+    if (m == null) return null;
+    return m.group(1)!.split('.').map(int.parse).toList();
+  }
+
+  /// 두 번호 리스트([_parseLeadingNumber] 결과)를 자릿수별로 비교.
+  static int _compareNumberParts(List<int> a, List<int> b) {
+    for (var i = 0; i < a.length && i < b.length; i++) {
+      final c = a[i].compareTo(b[i]);
+      if (c != 0) return c;
+    }
+    return a.length.compareTo(b.length);
+  }
+
+  /// [순서(order) 뒤섞임 방지] 새 항목(공통 Pool에서 아직 이 양식에 반영된
+  /// 적 없는 항목)을 [set]의 items 안에서 "제목 번호 기준으로 올바른 위치"에
+  /// 삽입하고, 그 지점 이후 항목들의 order만 1씩 밀어 올린다. 기존 항목들의
+  /// 상대적 순서(앞뒤 관계)는 전혀 바뀌지 않는다 — order 값 자체가 일부
+  /// 밀리는 것은 "새 항목이 끼어들었으니 당연한" 변화이며, 화면에 보이는
+  /// "1.7"/"4.4" 같은 번호 표기는 title 문자열에 고정되어 있어 이 재배치와
+  /// 무관하게 그대로 유지된다.
   ///
-  /// [요청 반영] "각 문서로 해야지, 공유해준 양식 기준으로 개별적으로 Rev
-  /// 숫자가 올라가야 한다" — Rev 번호를 공통 항목 쪽에서 만들어 모든 문서에
-  /// 그대로 복사하면(예: 전부 "Rev. E03") MP는 이미 E13까지 와 있는데 오히려
-  /// 번호가 내려가는 등 각 문서 고유의 개정 체계가 깨진다. 따라서 Rev 번호는
-  /// 여기서 "그 문서 자신의" revisionHistory.length를 기준으로 새로 매기고,
-  /// 개정 내용/일자/담당자([content]/[date]/[author])만 모든 문서에 동일하게
-  /// 적용해, 문서마다 번호는 다르지만(MP E13→E14, LPO E05→E06 등) "같은
-  /// 시점·같은 사유로 함께 한 단계씩 올라갔다"는 사실을 추적할 수 있게 한다.
-  Future<void> _upsertItemIntoGroup(
-    String groupId,
-    InspectionItemTemplate template, {
+  /// [newItem]의 제목에 번호가 없으면(예: "WIRE CONNECTION CHECK (2)") 같은
+  /// 섹션의 번호 없는 항목들 중 마지막 뒤, 또는 전체 끝에 추가한다.
+  static List<InspectionItemTemplate> _insertByTitleNumber(
+    List<InspectionItemTemplate> existing,
+    InspectionItemTemplate newItem,
+  ) {
+    final sorted = [...existing]..sort((a, b) => a.order.compareTo(b.order));
+    final newNum = _parseLeadingNumber(newItem.title);
+    int insertAt = sorted.length;
+    if (newNum != null) {
+      insertAt = sorted.indexWhere((it) {
+        final n = _parseLeadingNumber(it.title);
+        return n != null && _compareNumberParts(n, newNum) > 0;
+      });
+      if (insertAt == -1) insertAt = sorted.length;
+    }
+    final result = <InspectionItemTemplate>[];
+    for (var i = 0; i < sorted.length; i++) {
+      if (i == insertAt) {
+        result.add(newItem.copyWith(order: sorted[i].order));
+      }
+      // 삽입 지점 이후 항목은 order를 1 밀어서 새 항목에 자리를 내준다.
+      result.add(sorted[i].copyWith(order: i < insertAt ? sorted[i].order : sorted[i].order + 1));
+    }
+    if (insertAt == sorted.length) {
+      final lastOrder = sorted.isEmpty ? 0 : sorted.last.order;
+      result.add(newItem.copyWith(order: lastOrder + 1));
+    }
+    return result;
+  }
+
+  /// 공통 Pool 항목 하나를 특정 양식(set) 하나에 전파한다.
+  ///
+  /// [요청 반영: 순서(order) 뒤섞임 버그 수정] 기존에는 공통 항목의 id/order를
+  /// 그대로 덮어써서, 설비군마다 전체 항목 수가 다르면(예: LR 67개 vs RPNA
+  /// 51개) 같은 내용의 항목도 order가 서로 달라 전파 시 엉뚱한 위치로 튀거나
+  /// (order 충돌/뒤섞임), id까지 다르면(예: 'lr_..' vs 'rpna_kr_..') 기존
+  /// 항목을 "못 알아보고" 중복으로 추가해버리는 문제가 있었다. 이제는
+  /// [common.setItemIds]에 "그 양식(set.id)에서 이 공통 항목을 나타내는 실제
+  /// id"가 기록되어 있으면 그 id의 기존 항목만 찾아 **order는 그대로 둔 채**
+  /// 내용(제목/표/설명 등)만 교체한다. 아직 그 양식에 반영된 적 없는
+  /// (setItemIds에 없는) 경우에만 제목 번호 기준으로 새 위치를 찾아 삽입하고,
+  /// 이때 생성된 실제 id를 반환해 호출 측이 setItemIds에 기록하도록 한다.
+  ///
+  /// 반환값: 이 양식에서 실제로 쓰인(교체되었거나 새로 생성된) item id.
+  Future<String> _propagateCommonItemToSet(
+    InspectionTemplateSet set,
+    CommonInspectionItem common, {
     required String content,
     required String date,
     required String author,
   }) async {
-    for (final set in templateSetsForGroup(groupId)) {
-      final items = [...set.items];
-      final idx = items.indexWhere((it) => it.id == template.id);
-      if (idx >= 0) {
-        items[idx] = template;
-      } else {
-        items.add(template);
-      }
-      final revision = RevisionEntry(
-        revNo: 'Rev. E${set.revisionHistory.length.toString().padLeft(2, '0')}',
-        content: content,
-        date: date,
-        author: author,
-      );
-      await saveTemplateSet(
-        set.copyWith(
-          items: items,
-          revisionHistory: [...set.revisionHistory, revision],
-        ),
-      );
+    final existingId = common.setItemIds[set.id];
+    final items = [...set.items];
+    String resultId;
+    if (existingId != null && items.any((it) => it.id == existingId)) {
+      // 이미 이 양식에 반영된 적 있는 항목 → order는 유지한 채 내용만 교체.
+      final idx = items.indexWhere((it) => it.id == existingId);
+      final keepOrder = items[idx].order;
+      items[idx] = common.item.copyWith(id: existingId, order: keepOrder);
+      resultId = existingId;
+    } else {
+      // 이 양식에 처음 들어가는 항목 → 제목 번호로 올바른 위치를 찾아 삽입.
+      // id는 공통 항목 id에 이 양식의 id를 붙여 양식별로 고유하게 만든다
+      // (한 공통 항목이 여러 양식에 동시에 처음 들어갈 때 id 충돌 방지).
+      final newId = '${common.id}__${set.id}';
+      final newItem = common.item.copyWith(id: newId);
+      final merged = _insertByTitleNumber(items, newItem);
+      items
+        ..clear()
+        ..addAll(merged);
+      resultId = newId;
     }
+    final revision = RevisionEntry(
+      revNo: 'Rev. E${set.revisionHistory.length.toString().padLeft(2, '0')}',
+      content: content,
+      date: date,
+      author: author,
+    );
+    await saveTemplateSet(
+      set.copyWith(
+        items: items,
+        revisionHistory: [...set.revisionHistory, revision],
+      ),
+    );
+    return resultId;
   }
 
   /// 공통 항목을 저장(신규 등록 또는 수정)하고, linkedGroupIds에 연결된 모든
-  /// 설비군 양식에 즉시 전파(횡전개)한다. [revisionContent]/[author]로 이번
-  /// 수정 건의 개정 사유/일자/담당자를 전파 대상 양식 전체와 공통 항목
+  /// 설비군의 모든 양식에 즉시 전파(횡전개)한다. [revisionContent]/[author]로
+  /// 이번 수정 건의 개정 사유/일자/담당자를 전파 대상 양식 전체와 공통 항목
   /// 자신에게 전달하되, Rev 번호(예: "Rev. E07")는 각자 자기 고유의 개정
   /// 이력 개수를 기준으로 독립적으로 매겨진다(요청 반영: 문서별 개별 증가).
+  ///
+  /// [요청 반영: 순서 뒤섞임 방지] 전파 후 각 양식에서 실제로 쓰인 item id를
+  /// [common.setItemIds]에 기록해 저장한다. 다음에 이 공통 항목을 다시
+  /// 수정할 때는 이 매핑으로 "그 양식에서 원래 쓰던 항목"을 정확히 찾아
+  /// order를 보존한 채 교체하므로, 몇 번을 반복 수정해도 설비군별 항목
+  /// 순서가 흐트러지지 않는다.
   Future<void> saveCommonPoolItem(
     CommonInspectionItem common, {
     required String revisionContent,
@@ -1726,7 +1809,24 @@ class DataService extends ChangeNotifier {
     final dateStr =
         '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
 
-    // 1) 공통 항목 자체 저장(자신의 revisionHistory.length 기준 Rev 번호로 기록)
+    // 1) 연결된 모든 설비군의 모든 양식에 전파하며, 각 양식에서 실제로 쓰인
+    //    item id를 수집한다(순서 유지를 위한 매핑 갱신).
+    final newSetItemIds = <String, String>{...common.setItemIds};
+    for (final groupId in common.linkedGroupIds) {
+      for (final set in templateSetsForGroup(groupId)) {
+        final usedId = await _propagateCommonItemToSet(
+          set,
+          common,
+          content: revisionContent,
+          date: dateStr,
+          author: author,
+        );
+        newSetItemIds[set.id] = usedId;
+      }
+    }
+
+    // 2) 공통 항목 자체 저장(자신의 revisionHistory.length 기준 Rev 번호로
+    //    기록하고, 위에서 갱신된 setItemIds도 함께 저장).
     final selfRevision = RevisionEntry(
       revNo:
           'Rev. E${common.revisionHistory.length.toString().padLeft(2, '0')}',
@@ -1736,6 +1836,7 @@ class DataService extends ChangeNotifier {
     );
     final updated = common.copyWith(
       revisionHistory: [...common.revisionHistory, selfRevision],
+      setItemIds: newSetItemIds,
     );
     await _commonPoolItemsBox.put(updated.id, updated.toJson());
     final idx = commonPoolItems.indexWhere((c) => c.id == updated.id);
@@ -1744,28 +1845,21 @@ class DataService extends ChangeNotifier {
     } else {
       commonPoolItems.add(updated);
     }
-
-    // 2) 연결된 모든 설비군의 모든 양식에 전파(Rev 번호는 각 문서 자체 기준)
-    for (final groupId in updated.linkedGroupIds) {
-      await _upsertItemIntoGroup(
-        groupId,
-        updated.item,
-        content: revisionContent,
-        date: dateStr,
-        author: author,
-      );
-    }
     notifyListeners();
   }
 
   /// 공통 항목을 Pool과 연결된 모든 양식에서 제거한다(공통 항목 자체도 삭제).
+  /// 설비군(양식)마다 실제로 저장된 항목 id가 다를 수 있으므로
+  /// [CommonInspectionItem.setItemIds]에 기록된 해당 양식 전용 id를 우선 사용하고,
+  /// 아직 매핑이 없는 경우(한 번도 전파되지 않은 레거시 데이터)에만 common.item.id로 폴백한다.
   Future<void> deleteCommonPoolItem(String id) async {
     final common = commonPoolItemById(id);
     if (common == null) return;
     for (final groupId in common.linkedGroupIds) {
       for (final set in templateSetsForGroup(groupId)) {
-        if (!set.items.any((it) => it.id == common.item.id)) continue;
-        final items = set.items.where((it) => it.id != common.item.id).toList();
+        final targetId = common.setItemIds[set.id] ?? common.item.id;
+        if (!set.items.any((it) => it.id == targetId)) continue;
+        final items = set.items.where((it) => it.id != targetId).toList();
         await saveTemplateSet(set.copyWith(items: items));
       }
     }
@@ -1776,11 +1870,13 @@ class DataService extends ChangeNotifier {
 
   /// [common]이 실제로 "사용 중인"(해당 id의 항목이 들어있는) 양식 수를 센다.
   /// 공통 항목 관리 화면의 "적용 대상 양식 수" 지표에 사용.
+  /// (setItemIds 기반 — 설비군별 실제 저장 id 매핑을 사용, 없으면 common.item.id로 폴백)
   int commonPoolItemUsageCount(CommonInspectionItem common) {
     var count = 0;
     for (final groupId in common.linkedGroupIds) {
       for (final set in templateSetsForGroup(groupId)) {
-        if (set.items.any((it) => it.id == common.item.id)) count++;
+        final targetId = common.setItemIds[set.id] ?? common.item.id;
+        if (set.items.any((it) => it.id == targetId)) count++;
       }
     }
     return count;
