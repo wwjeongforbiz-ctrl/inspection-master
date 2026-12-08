@@ -32,12 +32,28 @@ class CommonInspectionItem {
   // 공통 항목 자체의 개정 이력 (Rev No./내용/일자/담당자).
   final List<RevisionEntry> revisionHistory;
 
+  /// [버그 수정: 순서(order) 뒤섞임 방지] InspectionTemplateSet.id →
+  /// "그 양식 안에서 이 공통 항목을 나타내는 실제 InspectionItemTemplate.id"
+  /// 매핑. 같은 내용의 항목이라도 양식마다 id가 다르고(예: LR은
+  /// 'lr_1_7_processkit', RPNA는 'rpna_kr_1_7_processkit') order 값도
+  /// 설비군 전체 항목 수에 따라 전혀 다르다(예: LR 63, RPNA 47). 이 매핑이
+  /// 없으면 전파 시 한쪽 양식의 id/order를 다른 양식에 그대로 덮어써서
+  /// "이미 있던 항목인데 못 알아보고 중복 생성"되거나 "엉뚱한 순서로
+  /// 튀는" 문제가 생긴다. 전파 로직(DataService._propagateCommonItem)은
+  /// 이 맵으로 "그 양식에서 원래 쓰던 id"를 찾아 **그 항목의 기존 order를
+  /// 그대로 유지한 채** 내용(제목/표/설명 등)만 교체한다. 매핑에 없는
+  /// (아직 그 양식에 존재하지 않는) 양식에는 제목의 번호(예: "4.4")를
+  /// 해석해 올바른 위치에 새로 삽입하고, 그 결과 생성된 id를 이 맵에
+  /// 추가해 다음부터는 같은 방식으로 인식되도록 한다.
+  final Map<String, String> setItemIds;
+
   CommonInspectionItem({
     required this.id,
     required this.poolId,
     required this.item,
     this.linkedGroupIds = const [],
     this.revisionHistory = const [],
+    this.setItemIds = const {},
   });
 
   CommonInspectionItem copyWith({
@@ -46,12 +62,14 @@ class CommonInspectionItem {
     InspectionItemTemplate? item,
     List<String>? linkedGroupIds,
     List<RevisionEntry>? revisionHistory,
+    Map<String, String>? setItemIds,
   }) => CommonInspectionItem(
     id: id ?? this.id,
     poolId: poolId ?? this.poolId,
     item: item ?? this.item,
     linkedGroupIds: linkedGroupIds ?? this.linkedGroupIds,
     revisionHistory: revisionHistory ?? this.revisionHistory,
+    setItemIds: setItemIds ?? this.setItemIds,
   );
 
   Map<String, dynamic> toJson() => {
@@ -60,6 +78,7 @@ class CommonInspectionItem {
     'item': item.toJson(),
     'linkedGroupIds': linkedGroupIds,
     'revisionHistory': revisionHistory.map((e) => e.toJson()).toList(),
+    'setItemIds': setItemIds,
   };
 
   factory CommonInspectionItem.fromJson(Map<dynamic, dynamic> j) =>
@@ -79,5 +98,9 @@ class CommonInspectionItem {
                 )
                 .toList() ??
             const [],
+        setItemIds: (j['setItemIds'] as Map?)?.map(
+              (k, v) => MapEntry(k.toString(), v.toString()),
+            ) ??
+            const {},
       );
 }
