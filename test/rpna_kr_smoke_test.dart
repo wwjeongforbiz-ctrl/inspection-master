@@ -30,9 +30,29 @@ void main() {
     );
     expect(hotCycle.tableColumns, ['PM1', 'PM2']);
 
+    // RPNA는 PM1/PM2(2모듈)로만 출하되므로 Particle Test에 PM3 행이
+    // 없어야 한다(PM1×3 + PM2×3 = 6행).
     final particleTest = set.items.firstWhere(
       (e) => e.id == 'rpna_kr_4_5_particle_test',
     );
-    expect(particleTest.tableRows.length, 9);
+    expect(particleTest.tableRows.length, 6);
+    expect(particleTest.tableRows.any((r) => r.label.contains('PM3')), false);
+
+    // 2.22 Maglev Cover / 2.25 Wafer Slip / 2.26 양산 Config도 PM3가
+    // 존재하지 않아야 한다(원본 Summary 집계표 기준 PM3=N/A).
+    final maglevCover = set.items.firstWhere(
+      (e) => e.id == 'rpna_kr_2_22_maglev_cover',
+    );
+    expect(maglevCover.tableColumns, ['PM1', 'PM2']);
+
+    final waferSlip = set.items.firstWhere(
+      (e) => e.id == 'rpna_kr_2_25_wafer_slip',
+    );
+    expect(waferSlip.tableColumns, ['PM1', 'PM2']);
+
+    final productionConfig = set.items.firstWhere(
+      (e) => e.id == 'rpna_kr_2_26_production_config',
+    );
+    expect(productionConfig.tableColumns, ['PM1', 'PM2']);
   });
 }

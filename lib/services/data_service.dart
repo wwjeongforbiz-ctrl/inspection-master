@@ -311,7 +311,14 @@ class DataService extends ChangeNotifier {
     // 관련 항목 제거, PM1/PM2(2모듈) 구조 축소, RPNA 전용 4항목(Pyrometer
     // S/N&IP, Baratron Gauge, Wafer Slip, 양산 Config) 추가.
     // seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 44;
+    // v45: RPNA는 실제로 PM1/PM2(2모듈)로만 출하되어 PM3가 존재하지 않음을
+    // 현장 확인. v44에서 LR(3모듈) 템플릿을 그대로 복사해 Particle Test에
+    // PM3 행 3개가 잘못 포함되고, 2.22 Maglev Cover/2.25 Wafer Slip/2.26
+    // 양산 Config의 컬럼도 PM3를 포함하고 있던 버그를 수정(원본 문서의
+    // Summary 집계표에서 해당 항목들의 PM3가 전부 N/A로 명시되어 있음을
+    // 근거로, 상세 섹션에 남아있던 PM3 'OK' 값은 LR 템플릿의 미정리
+    // 잔존물로 판단). seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 45;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

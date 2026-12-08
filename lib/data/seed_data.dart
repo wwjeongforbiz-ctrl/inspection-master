@@ -8645,7 +8645,7 @@ class SeedData {
         order: 38,
         title: '2.22 Maglev Controller 아크릴 Cover 적용',
         shortTitle: 'Maglev Cover',
-        columns: const ['PM1', 'PM2', 'PM3'],
+        columns: pmCols2,
         rows: [_okRow('Maglev Controller 아크릴 Cover적용', '적용 유/무')],
       ),
       _tableItem(
@@ -8674,7 +8674,7 @@ class SeedData {
         title: '2.25 Wafer Slip 여부 Check',
         shortTitle: 'Wafer Slip',
         description: '설명) BlackBody Calibration 이후 Wafer Rotation 시 Slip 여부 확인',
-        columns: const ['PM1', 'PM2', 'PM3'],
+        columns: pmCols2,
         rows: [_okRow('Wafer Slip 여부', 'Edge Ring 정중앙부')],
       ),
       // 2.26 양산 Config 적용 Check: RPNA 전용 신규 항목
@@ -8684,7 +8684,7 @@ class SeedData {
         title: '2.26 양산 Config 적용 Check',
         shortTitle: '양산 Config',
         description: '설명) 공정평가 및 TTTM 진행 전 양산 Config 적용 여부 확인',
-        columns: const ['PM1', 'PM2', 'PM3'],
+        columns: pmCols2,
         rows: [_okRow('양산 Config 적용 여부 확인', '하기 참조')],
         referenceImageLabels: const [
           'General Configuration',
@@ -8770,10 +8770,25 @@ class SeedData {
         id: 'rpna_kr_4_4_particle_management',
         order: 47,
       ),
-      // 4.5 Particle Test: PM1/PM2/PM3 전부 존재
-      lr['lr_4_5_particle_test']!.copyWith(
+      // 4.5 Particle Test: RPNA는 PM1/PM2 2모듈만 출하되므로 PM3 없음
+      // (원본 문서 상세 섹션에 남은 PM3 'OK' 값은 Inspector 이름 누락 등
+      // LR 3모듈 템플릿의 미정리 잔존물이며, Summary 집계표에서는 PM3가
+      // 일관되게 N/A로 명시되어 있어 실제 존재하지 않음을 확인함)
+      _tableItem(
         id: 'rpna_kr_4_5_particle_test',
         order: 48,
+        title: '4.5 Particle Test (Clean Booth 적용, FFU 미가동)',
+        shortTitle: 'Particle Test',
+        description: '각 Particle Size에서 <100EA, 각 PM Particle total < 200EA',
+        columns: const ['결과'],
+        rows: [
+          _numRow('PM1 0.060~0.090㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM1 0.090~0.200㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM1 0.200이상㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM2 0.060~0.090㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM2 0.090~0.200㎛', spec: '<100EA', max: 100, unit: 'EA'),
+          _numRow('PM2 0.200이상㎛', spec: '<100EA', max: 100, unit: 'EA'),
+        ],
       ),
 
       // ===== PART IIIII WIRE CONNECTION CHECK (LR과 100% 동일 구성 그룹,
