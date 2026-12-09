@@ -38,16 +38,15 @@ String _customerLabel(Customer c) {
   return n.isEmpty ? c.name : '$n ${c.name}';
 }
 
-/// [요청 반영: 양식명 기반 탭] "전체"(병합 보기) 탭을 가리키는 내부 전용 id.
-/// 실제 InspectionTemplateSet.id와 절대 겹치지 않는 값을 쓴다.
-const String _kAllDocTabId = '__all__';
-
 /// [공통/고유 항목 통합 관리] 공통 Pool에 연결된 설비군 이름을 "MP·MPn·LPO"
 /// 형태로 조합한다(툴팁 등 간단 표시용).
 String groupsForCommonPool(DataService data, CommonPoolId poolId) {
   return data.groupsForCommonPool(poolId).map((g) => g.name).join('·');
 }
 
+/// [요청 반영: "전체" 탭 제거] 탭은 항상 실존하는 양식 중 하나를 가리키므로
+/// "전체(병합 보기)"를 나타낼 특수 id가 더 이상 필요 없다.
+///
 /// [요청 반영: 양식 탭 라벨] 원본 PDF 파일명에 이미 "국내"/"해외" 같은
 /// 구분어가 들어있는 양식(RPNA 등)은 그 단어를 그대로 탭 괄호 안에
 /// 보여준다(예: "RPNA(국내)", "RPNA(해외)"). 그런 구분어가 없는 양식
@@ -916,7 +915,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           selectedSet,
         ),
         const SizedBox(height: 12),
-        _toolbar(context, data, sets, orderedSets, merged.length),
+        _toolbar(context, data, sets, orderedSets),
         const SizedBox(height: 10),
         Expanded(
           child: filtered.isEmpty
@@ -1077,9 +1076,12 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     final titleText = selectedSet == null
         ? '${widget.group.name} 공통 양식 (기본 템플릿)'
         : selectedSet.name;
+    // [정확성] 고객사 전용 문서는 "공통 항목 + 그 고객사 전용 항목"이
+    // 병합되어 화면에 보이므로, 그 실제 병합 개수(_itemsForSet)를 써야
+    // selectedSet.items.length(오버라이드 전용분만)보다 정확하다.
     final subtitleText = selectedSet == null
         ? '공통 항목 $commonCount개 · 고객사 전용 $specificCount개 · 총 ${commonCount + specificCount}개'
-        : '총 ${selectedSet.items.length}개 항목 · ${selectedSet.customerId == null ? '공통(기본) 문서' : '고객사 전용 문서'}';
+        : '총 ${_itemsForSet(data, selectedSet).length}개 항목 · ${selectedSet.customerId == null ? '공통(기본) 문서' : '고객사 전용 문서'}';
     final downloading = selectedSet != null && _downloadingSetId == selectedSet.id;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1336,7 +1338,6 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              tab('전체', _kAllDocTabId, total),
               for (final s in orderedSets)
                 tab(
                   _tabLabelForSet(data, s),
