@@ -132,13 +132,19 @@ class AppSidebar extends StatelessWidget {
           ),
           const Spacer(),
           const Divider(color: AppColors.darkBorder, height: 1),
+          // [요청 반영] "좌측 메뉴를 제일 끝 좌측 메뉴와 사이 공백을 좀
+          // 두게 해줘" — Spacer로 위쪽 항목들과는 이미 떨어져 있지만, 맨
+          // 아래 "관리자 설정"이 화면 하단 가장자리에 바짝 붙어 보이던
+          // 것을 완화하기 위해 Divider와 항목 사이, 그리고 화면 최하단
+          // 여백을 늘린다.
+          const SizedBox(height: 12),
           _navItem(
             context,
             Icons.settings,
             '관리자 설정',
             section: AppSection.admin,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
         ],
       ),
     );
