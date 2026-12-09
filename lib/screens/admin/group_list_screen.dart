@@ -65,19 +65,23 @@ String? _tabQualifierFromSetName(InspectionTemplateSet s) {
 /// 중복으로 보여주지 않는다. _GroupItemsPanelState.build()와 좌측 사이드바
 /// 항목 수 배지가 이 함수 하나를 공유해 "항목을 두 번 세는" 버그가 다시
 /// 생기지 않도록 한다(중복 로직 없음).
+///
+/// [버그 수정: 고객사 전용 문서 순서 뒤섞임] 특정 고객사(customerFilter)의
+/// 전용 문서를 볼 때, 과거에는 "공통 항목을 전부 몰아서 먼저 보여주고,
+/// 그 고객사만의 전용/변형 항목을 뒤에 따로 붙이는" 2단계 정렬을 썼다.
+/// 그 결과 원본 문서에서는 6번째(예: "1.6 Cable")인 항목이 화면에서는
+/// "공통 68개 항목 다음"인 69번째로 밀려 보이는 등, 실제 검수 문서의
+/// 항목 순서와 전혀 다른 뒤죽박죽 순서가 되어 버렸다. 이제 고객사 전용
+/// 문서가 실제로 존재하면, 그 문서 자신의 원래 순서(order)를 그대로
+/// 따른다 — 공통 항목과 전용/변형 항목이 원본 문서에 있는 그대로 자연스럽게
+/// 섞여서 표시된다("전체 병합 보기"처럼 customerFilter가 없을 때는 여러
+/// 고객사 문서를 한 화면에 합쳐야 하므로 기존의 공통→전용 순서를 유지).
 List<_MergedItem> mergedItemsForGroup(
   DataService data,
   String groupId, {
   String? customerFilter,
 }) {
   final allSets = data.templateSetsForGroup(groupId);
-  final sets = customerFilter == null
-      ? allSets
-      : allSets
-            .where(
-              (s) => s.customerId == null || s.customerId == customerFilter,
-            )
-            .toList();
 
   final commonSet = allSets.firstWhere(
     (s) => s.customerId == null,
@@ -88,12 +92,53 @@ List<_MergedItem> mergedItemsForGroup(
       items: const [],
     ),
   );
-  final commonFingerprints = commonSet.items
-      .map((it) => it.contentFingerprint)
-      .toSet();
+  final commonByFingerprint = {
+    for (final it in commonSet.items) it.contentFingerprint: it,
+  };
 
+  if (customerFilter != null) {
+    final targetSet = allSets.firstWhere(
+      (s) => s.customerId == customerFilter,
+      orElse: () => InspectionTemplateSet(
+        id: '',
+        groupId: groupId,
+        name: '',
+        items: const [],
+      ),
+    );
+    final merged = <_MergedItem>[];
+    if (targetSet.id.isEmpty) {
+      // 이 고객사는 전용 문서 없이 공통 문서만 그대로 쓴다 → 공통 순서 그대로.
+      final items = [...commonSet.items]
+        ..sort((a, b) => a.order.compareTo(b.order));
+      for (final it in items) {
+        merged.add(_MergedItem(it, commonSet));
+      }
+      return merged;
+    }
+    // 전용 문서가 실제로 존재 → 그 문서 자신의 순서를 그대로 따른다.
+    final targetItems = [...targetSet.items]
+      ..sort((a, b) => a.order.compareTo(b.order));
+    for (final it in targetItems) {
+      final commonMatch = commonByFingerprint[it.contentFingerprint];
+      if (commonMatch != null) {
+        // 공통 항목과 내용이 완전히 동일 → 공통 원본으로 표시(수정 시
+        // 공통 항목이 함께 갱신되는 기존 흐름 유지), 위치는 이 문서에서의
+        // 순서를 그대로 따른다.
+        merged.add(_MergedItem(commonMatch, commonSet));
+      } else {
+        merged.add(_MergedItem(it, targetSet));
+      }
+    }
+    return merged;
+  }
+
+  // customerFilter가 없는 "전체 병합 보기"(여러 고객사 문서를 한 화면에
+  // 모두 합쳐야 하는 경우) — 순서 기준이 하나로 정해질 수 없으므로 기존처럼
+  // 공통 항목을 먼저, 그 다음 각 전용 세트를 이어붙인다.
+  final commonFingerprints = commonByFingerprint.keys.toSet();
   final merged = <_MergedItem>[];
-  for (final s in sets) {
+  for (final s in allSets) {
     final isCommonSet = s.customerId == null;
     for (final it in s.items) {
       if (!isCommonSet && commonFingerprints.contains(it.contentFingerprint)) {
