@@ -187,6 +187,68 @@ class TableRowTemplate {
     inlineTextEdit: inlineTextEdit ?? this.inlineTextEdit,
   );
 
+  /// [요청 반영: VAC 설비군 간 "PM 챔버 개수 차이"만 예외 처리] LR은
+  /// PM1/PM2/PM3(3개 챔버), RPNA는 PM1/PM2(2개 챔버)처럼 설비군마다 PM
+  /// 개수 자체가 달라, cellSpecMin/cellSpecMax 배열 길이가 PM 개수만큼
+  /// 다른 경우가 있다. 이 함수는 그 "뒤쪽 PM 컬럼 유무" 차이만 무시하고
+  /// (짧은 쪽 길이만큼만 prefix 비교), label/specText/cellKind 등 그 외
+  /// 모든 필드는 단 하나라도 다르면 false를 반환해 "내용이 다른 행"으로
+  /// 정확히 구분한다(요청: "행 수가 다르거나 내용이 다르면 다르다고 판단").
+  bool equalsIgnoringTrailingPmColumns(TableRowTemplate other) {
+    if (label != other.label) return false;
+    if (specText != other.specText) return false;
+    if (cellKind != other.cellKind) return false;
+    if (specMin != other.specMin) return false;
+    if (specMax != other.specMax) return false;
+    if (unit != other.unit) return false;
+    if (merged != other.merged) return false;
+    if (makerPnSn != other.makerPnSn) return false;
+    if (prefillText != other.prefillText) return false;
+    if (makerLabel != other.makerLabel) return false;
+    if (modelLabel != other.modelLabel) return false;
+    if (groupKey != other.groupKey) return false;
+    if (pmIndex != other.pmIndex) return false;
+    if (photoSlotLabels.toString() != other.photoSlotLabels.toString()) {
+      return false;
+    }
+    if (referenceImageUrls.toString() != other.referenceImageUrls.toString()) {
+      return false;
+    }
+    if (referenceImageLabels.toString() !=
+        other.referenceImageLabels.toString()) {
+      return false;
+    }
+    if (choiceOptions.toString() != other.choiceOptions.toString()) {
+      return false;
+    }
+    if (imageNote != other.imageNote) return false;
+    if (graphInput != other.graphInput) return false;
+    if (fullWidthImage != other.fullWidthImage) return false;
+    if (displayOnly != other.displayOnly) return false;
+    if (extraSpecText != other.extraSpecText) return false;
+    if (noOutOfSpecColoring != other.noOutOfSpecColoring) return false;
+    if (bulkFillRow != other.bulkFillRow) return false;
+    if (inlineTextEdit != other.inlineTextEdit) return false;
+
+    // cellSpecMin/cellSpecMax만 PM 개수 차이로 길이가 다를 수 있으므로
+    // 짧은 쪽 길이만큼(prefix)만 비교한다. 그 구간 안에서 값이 다르면
+    // PM 개수와 무관한 진짜 내용 차이이므로 false.
+    if (!_pmPrefixEqualsNumList(cellSpecMin, other.cellSpecMin)) return false;
+    if (!_pmPrefixEqualsNumList(cellSpecMax, other.cellSpecMax)) return false;
+
+    return true;
+  }
+
+  static bool _pmPrefixEqualsNumList(List<double?>? a, List<double?>? b) {
+    if (a == null && b == null) return true;
+    if (a == null || b == null) return false;
+    final n = a.length < b.length ? a.length : b.length;
+    for (var i = 0; i < n; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
   Map<String, dynamic> toJson() => {
     'label': label,
     'specText': specText,
@@ -513,6 +575,73 @@ class InspectionItemTemplate {
 
   static String _stripLeadingItemNumber(String title) =>
       title.replaceFirst(RegExp(r'^[0-9]+(\.[0-9]+)*\s*'), '').trim();
+
+  /// [요청 반영: VAC 설비군 간 공통 항목 후보 판별 — "PM 개수 차이만"은
+  /// 예외] LR(PM1/PM2/PM3 3챔버)과 RPNA(PM1/PM2 2챔버)처럼 설비군마다
+  /// 보유한 PM(공정 챔버) 개수 자체가 다른 경우, Check Point/Spec/설명/
+  /// 사진 등 실제 검사 내용은 완전히 같은데도 표의 PM 열 개수(tableColumns)
+  /// 와 그에 대응하는 cellSpecMin/Max 배열 길이만 달라 [contentFingerprint]
+  /// 로는 "다른 항목"으로 잘못 분류되는 사례가 다수 있었다(예: K-Maglev
+  /// Check, APC Serial Number Check, Lamp Check 등).
+  ///
+  /// 이 함수는 "뒤쪽 PM 컬럼 유무" 차이 하나만 눈감아주고, 그 밖의 모든
+  /// 요소는 요청대로 엄격하게 비교한다:
+  /// - 표 행(tableRows) **개수**가 다르면 무조건 다른 항목으로 판단한다
+  ///   (PM 개수 차이는 "컬럼" 수의 차이이지 "행" 수의 차이가 아니므로,
+  ///   행 개수 차이는 전부 실질적인 설비 구조 차이로 간주).
+  /// - 남아있는 각 행도 [TableRowTemplate.equalsIgnoringTrailingPmColumns]
+  ///   로 비교해 label/specText/cellKind 등은 완전히 같아야 하고,
+  ///   cellSpecMin/Max는 "짧은 쪽 길이만큼"만 같으면 된다(그 구간에서조차
+  ///   다르면 역시 다른 항목으로 판단).
+  /// - description/ngReasons/checklistRows/measurementTabs/
+  ///   referenceImageUrls/footnote 등 PM 개수와 무관한 모든 필드는 완전히
+  ///   동일해야 한다. tableColumns만 예외로 비교하지 않는다(PM1/PM2 vs
+  ///   PM1/PM2/PM3 차이 자체가 이 함수의 유일한 허용 예외이기 때문).
+  bool contentEqualsIgnoringPmCount(InspectionItemTemplate other) {
+    if (_stripLeadingItemNumber(title) != _stripLeadingItemNumber(other.title)) {
+      return false;
+    }
+    if (type != other.type) return false;
+    if (description != other.description) return false;
+    if (ngReasons.toString() != other.ngReasons.toString()) return false;
+    if (checklistRows.map((e) => e.toJson()).toString() !=
+        other.checklistRows.map((e) => e.toJson()).toString()) {
+      return false;
+    }
+    if (measurementTabs.map((e) => e.toJson()).toString() !=
+        other.measurementTabs.map((e) => e.toJson()).toString()) {
+      return false;
+    }
+    if (photoSlotLabels.toString() != other.photoSlotLabels.toString()) {
+      return false;
+    }
+    if (referenceImageUrls.toString() != other.referenceImageUrls.toString()) {
+      return false;
+    }
+    if (itemReferenceImageLabels.toString() !=
+        other.itemReferenceImageLabels.toString()) {
+      return false;
+    }
+    if (specColumnHeader != other.specColumnHeader) return false;
+    if (hideSpecColumn != other.hideSpecColumn) return false;
+    if (checkPointColumnHeader != other.checkPointColumnHeader) return false;
+    if (footnote != other.footnote) return false;
+    if (labelColumnScale != other.labelColumnScale) return false;
+    if (specColumnScale != other.specColumnScale) return false;
+    if (dataColumnScale != other.dataColumnScale) return false;
+    if (referenceImageScale != other.referenceImageScale) return false;
+    if (gasRowEditable != other.gasRowEditable) return false;
+
+    // 요청: "표 안에서 행 수가 더 많거나 적은 것 등등 내용 차이가 날 경우는
+    // 다르다고 판단" — 행 개수 자체가 다르면 더 볼 것도 없이 다른 항목.
+    if (tableRows.length != other.tableRows.length) return false;
+    for (var i = 0; i < tableRows.length; i++) {
+      if (!tableRows[i].equalsIgnoringTrailingPmColumns(other.tableRows[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   factory InspectionItemTemplate.fromJson(
     Map<dynamic, dynamic> j,
