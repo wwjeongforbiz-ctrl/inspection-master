@@ -7,6 +7,7 @@ import '../../models/customer.dart';
 import '../../models/equip.dart';
 import '../../models/inspection_item_template.dart';
 import '../../services/data_service.dart';
+import '../../services/document_export_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_pool.dart';
 import '../../utils/customer_order.dart';
@@ -36,6 +37,10 @@ String _customerLabel(Customer c) {
   final n = customerOrderLabelForCode(c.code);
   return n.isEmpty ? c.name : '$n ${c.name}';
 }
+
+/// [요청 반영: 양식명 기반 탭] "전체"(병합 보기) 탭을 가리키는 내부 전용 id.
+/// 실제 InspectionTemplateSet.id와 절대 겹치지 않는 값을 쓴다.
+const String _kAllDocTabId = '__all__';
 
 /// [공통/고유 항목 통합 관리] 공통 Pool에 연결된 설비군 이름을 "MP·MPn·LPO"
 /// 형태로 조합한다(툴팁 등 간단 표시용).
@@ -133,9 +138,6 @@ class GroupListScreen extends StatefulWidget {
 
 class _GroupListScreenState extends State<GroupListScreen> {
   String? _selectedGroupId;
-  // 선택된 설비군 내에서 보고 싶은 고객사(null = 전체). 설비군을 바꾸면
-  // 초기화된다(요청 반영: "설비군을 선택하는 것에 따라 고객사를 선택").
-  String? _customerFilter;
 
   @override
   Widget build(BuildContext context) {
@@ -149,16 +151,11 @@ class _GroupListScreenState extends State<GroupListScreen> {
       if (_selectedGroupId == null ||
           !visibleGroups.any((g) => g.id == _selectedGroupId)) {
         _selectedGroupId = visibleGroups.first.id;
-        _customerFilter = null;
       }
     }
     final selectedGroup = _selectedGroupId == null
         ? null
         : data.groupById(_selectedGroupId!);
-    // 선택된 설비군을 실제로 사용하는 고객사 목록 (상단 탭에 표시).
-    final groupCustomers = selectedGroup == null
-        ? const <Customer>[]
-        : data.customersForGroup(selectedGroup.id);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -215,23 +212,9 @@ class _GroupListScreenState extends State<GroupListScreen> {
                 Expanded(
                   child: selectedGroup == null
                       ? const Center(child: Text('설비군을 선택하세요.'))
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _customerTabsForGroup(groupCustomers),
-                            ),
-                            Expanded(
-                              child: _GroupItemsPanel(
-                                key: ValueKey(
-                                  '${selectedGroup.id}|${_customerFilter ?? 'all'}',
-                                ),
-                                group: selectedGroup,
-                                customerFilter: _customerFilter,
-                              ),
-                            ),
-                          ],
+                      : _GroupItemsPanel(
+                          key: ValueKey(selectedGroup.id),
+                          group: selectedGroup,
                         ),
                 ),
                 if (selectedGroup != null) ...[
@@ -271,7 +254,6 @@ class _GroupListScreenState extends State<GroupListScreen> {
                 onTap: () {
                   setState(() {
                     _selectedGroupId = visibleGroups[i].id;
-                    _customerFilter = null;
                   });
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -285,56 +267,6 @@ class _GroupListScreenState extends State<GroupListScreen> {
           ),
         );
       },
-    );
-  }
-
-  // ---------------- 상단 고객사 탭 (선택된 설비군 기준) ----------------
-  // [요청 반영] "고객사 선택에 따라 설비군 선택" → "설비군 선택에 따라
-  // 고객사 선택"으로 흐름을 뒤집는다: 좌측에서 설비군을 먼저 고르면, 이
-  // 설비군을 실제로 쓰는 고객사들만 상단 탭에 나타난다.
-  Widget _customerTabsForGroup(List<Customer> groupCustomers) {
-    Widget tab(String label, bool selected, VoidCallback onTap) {
-      return InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          margin: const EdgeInsets.only(right: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primary
-                : AppColors.primary.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : AppColors.primary,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          tab(
-            '전체',
-            _customerFilter == null,
-            () => setState(() => _customerFilter = null),
-          ),
-          for (final c in groupCustomers)
-            tab(
-              c.name,
-              _customerFilter == c.id,
-              () => setState(() => _customerFilter = c.id),
-            ),
-        ],
-      ),
     );
   }
 
@@ -809,80 +741,15 @@ class _GroupItemsMobileScreen extends StatefulWidget {
 }
 
 class _GroupItemsMobileScreenState extends State<_GroupItemsMobileScreen> {
-  String? _customerFilter;
-
   @override
   Widget build(BuildContext context) {
-    final data = context.watch<DataService>();
-    final groupCustomers = data.customersForGroup(widget.group.id);
     return Scaffold(
       appBar: AppBar(title: Text('${widget.group.name} 검수 항목')),
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-              child: _tabsRow(groupCustomers),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: _GroupItemsPanel(
-                  key: ValueKey(_customerFilter ?? 'all'),
-                  group: widget.group,
-                  customerFilter: _customerFilter,
-                ),
-              ),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: _GroupItemsPanel(group: widget.group),
         ),
-      ),
-    );
-  }
-
-  Widget _tabsRow(List<Customer> groupCustomers) {
-    Widget tab(String label, bool selected, VoidCallback onTap) {
-      return InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          margin: const EdgeInsets.only(right: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primary
-                : AppColors.primary.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : AppColors.primary,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          tab(
-            '전체',
-            _customerFilter == null,
-            () => setState(() => _customerFilter = null),
-          ),
-          for (final c in groupCustomers)
-            tab(
-              c.name,
-              _customerFilter == c.id,
-              () => setState(() => _customerFilter = c.id),
-            ),
-        ],
       ),
     );
   }
@@ -890,57 +757,117 @@ class _GroupItemsMobileScreenState extends State<_GroupItemsMobileScreen> {
 
 /// 설비군 하나의 "공통(기본) + 고객사별 전용" 양식에 속한 검사 항목을 모두
 /// 모아 하나의 목록으로 보여주고, 항목 단위로 추가/수정/삭제할 수 있는 패널.
-/// [customerFilter]가 null이면 전체(공통+모든 고객사), 특정 고객사 id면
-/// "공통 + 그 고객사 전용" 항목만 보여준다(요청 반영: 설비군 선택 → 고객사
-/// 선택 흐름이므로, 상위에서 이미 설비군 기준으로 필터링된 고객사만 넘어온다).
+///
+/// [요청 반영: 탭 구조 재설계] 과거에는 상단에 "고객사별"(전체/CXMT/...) 탭,
+/// 하단에 "전체/공통/설비별"이라는 추상적인 탭 두 줄로 나뉘어 있었다.
+/// "설비별"이라는 표현이 "설비군별로 다르다"는 뜻으로 오해되기 쉽고, 두
+/// 단계 탭이 중복돼 지저분하다는 지적에 따라, 상단 고객사 탭은 없애고
+/// 하단 탭 하나만 남기되 그 탭을 "이 설비군에 실제로 등록된 검수 양식
+/// 이름"(예: LPRR, LPRR_CXMT) 기준으로 구성한다. 각 탭은 실존하는
+/// InspectionTemplateSet 한 건(또는 전체 병합 보기)에 대응한다.
 class _GroupItemsPanel extends StatefulWidget {
   final EquipGroup group;
-  final String? customerFilter;
-  const _GroupItemsPanel({super.key, required this.group, this.customerFilter});
+  const _GroupItemsPanel({super.key, required this.group});
 
   @override
   State<_GroupItemsPanel> createState() => _GroupItemsPanelState();
 }
 
 class _GroupItemsPanelState extends State<_GroupItemsPanel> {
-  String _tab = 'all'; // all / common / specific
+  // [요청 반영: 탭 구조 재설계] _kAllDocTabId("전체")이거나, 이 설비군에
+  // 실제로 존재하는 InspectionTemplateSet.id(예: 'tpl_lprr_cxmt') 중 하나.
+  String _tab = _kAllDocTabId;
   // [디자인 반영] 제안 이미지의 "H/W · 외관검사 · 공정" 대분류 필터 탭.
   // null이면 전체 카테고리.
   ItemCategory? _categoryFilter;
   String _search = '';
+  // [요청 반영: 양식 다운로드 버튼] 다운로드 진행 중인 양식 id(중복 클릭 방지/로딩 표시).
+  String? _downloadingSetId;
+
+  /// 설비군 코드 + (있으면) 고객사 코드로 "LPRR", "LPRR_CXMT" 같은 짧은
+  /// 탭 라벨을 만든다. 사용자가 예시로 든 라벨 형식과 정확히 일치하도록,
+  /// 양식명(name) 문자열을 가공하는 대신 그룹/고객사 코드를 그대로 조합한다.
+  String _tabLabelForSet(DataService data, InspectionTemplateSet s) {
+    final groupCode = widget.group.code.trim().isNotEmpty
+        ? widget.group.code.trim()
+        : widget.group.name;
+    if (s.customerId == null) return groupCode;
+    final customer = data.customerById(s.customerId!);
+    final custCode = customer?.code.trim();
+    final suffix = (custCode == null || custCode.isEmpty)
+        ? (customer?.name ?? s.customerId!)
+        : custCode;
+    return '${groupCode}_$suffix';
+  }
+
+  /// 특정 양식(문서) 탭 하나를 선택했을 때 보여줄 항목 목록.
+  ///  - 공통(기본) 문서(customerId == null): 그 문서 자신의 항목만.
+  ///  - 고객사 전용 문서: 공통 항목(중복 제거) + 그 고객사 전용 항목
+  ///    (mergedItemsForGroup의 customerFilter 경로를 그대로 재사용 —
+  ///    이게 바로 그 고객사가 실제로 받는 문서 내용과 동일하다).
+  List<_MergedItem> _itemsForSet(DataService data, InspectionTemplateSet s) {
+    if (s.customerId == null) {
+      final items = [...s.items]..sort((a, b) => a.order.compareTo(b.order));
+      return items.map((it) => _MergedItem(it, s)).toList();
+    }
+    return mergedItemsForGroup(
+      data,
+      widget.group.id,
+      customerFilter: s.customerId,
+    );
+  }
+
+  /// 공통(기본) 문서를 먼저, 그 다음 고객사 전용 문서를 표준 고객사
+  /// 순서(kCanonicalCustomerCodeOrder)대로 정렬한다.
+  List<InspectionTemplateSet> _orderedSets(
+    DataService data,
+    List<InspectionTemplateSet> sets,
+  ) {
+    final ordered = [...sets];
+    ordered.sort((a, b) {
+      final ac = a.customerId == null ? 0 : 1;
+      final bc = b.customerId == null ? 0 : 1;
+      if (ac != bc) return ac.compareTo(bc);
+      final ca = a.customerId == null
+          ? ''
+          : (data.customerById(a.customerId!)?.code ?? '');
+      final cb = b.customerId == null
+          ? ''
+          : (data.customerById(b.customerId!)?.code ?? '');
+      final ra = kCanonicalCustomerCodeOrder.indexOf(ca);
+      final rb = kCanonicalCustomerCodeOrder.indexOf(cb);
+      return (ra == -1 ? 1000 : ra).compareTo(rb == -1 ? 1000 : rb);
+    });
+    return ordered;
+  }
 
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
-    final allSets = data.templateSetsForGroup(widget.group.id);
-    final sets = widget.customerFilter == null
-        ? allSets
-        : allSets
-              .where(
-                (s) =>
-                    s.customerId == null ||
-                    s.customerId == widget.customerFilter,
-              )
-              .toList();
+    final sets = data.templateSetsForGroup(widget.group.id);
+    final orderedSets = _orderedSets(data, sets);
 
-    // [요청 반영: 공통/고유 항목 자동 판별 — 중복 로직 없음] 병합(공통/고유
-    // 중복 제거) 로직은 top-level mergedItemsForGroup() 하나로 모아, 좌측
-    // 사이드바 항목 수 배지와 반드시 동일한 숫자를 쓰도록 한다.
-    final merged = mergedItemsForGroup(
-      data,
-      widget.group.id,
-      customerFilter: widget.customerFilter,
-    );
+    // 설비군을 바꿨는데 이전에 선택했던 탭(id)이 이 설비군에 없으면 전체로 복귀.
+    if (_tab != _kAllDocTabId && !sets.any((s) => s.id == _tab)) {
+      _tab = _kAllDocTabId;
+    }
 
+    // [요청 반영: 공통/고유 항목 자동 판별 — 중복 로직 없음] 그룹 전체
+    // 통계(헤더 카드)는 항상 top-level mergedItemsForGroup() 하나로 계산해,
+    // 좌측 사이드바 항목 수 배지와 반드시 동일한 숫자를 쓰도록 한다.
+    final merged = mergedItemsForGroup(data, widget.group.id);
     final commonCount = merged.where((m) => m.set.customerId == null).length;
     final specificCount = merged.length - commonCount;
 
-    var filtered = merged;
-    if (_tab == 'common') {
-      filtered = filtered.where((m) => m.set.customerId == null).toList();
-    } else if (_tab == 'specific') {
-      filtered = filtered.where((m) => m.set.customerId != null).toList();
+    InspectionTemplateSet? selectedSet;
+    if (_tab != _kAllDocTabId) {
+      final matches = sets.where((s) => s.id == _tab);
+      selectedSet = matches.isEmpty ? null : matches.first;
     }
+
+    var filtered = selectedSet == null
+        ? merged
+        : _itemsForSet(data, selectedSet);
     if (_categoryFilter != null) {
       filtered = filtered
           .where((m) => itemCategoryForTemplateId(m.item.id) == _categoryFilter)
@@ -956,16 +883,16 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _headerCard(context, data, sets, commonCount, specificCount),
-        const SizedBox(height: 12),
-        _toolbar(
+        _headerCard(
           context,
           data,
           sets,
-          merged.length,
           commonCount,
           specificCount,
+          selectedSet,
         ),
+        const SizedBox(height: 12),
+        _toolbar(context, data, sets, orderedSets, merged.length),
         const SizedBox(height: 10),
         Expanded(
           child: filtered.isEmpty
@@ -1004,14 +931,132 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     );
   }
 
+  /// [양식(빈 체크시트) 다운로드] 실제 검사 없이 현재 항목 구성 그대로
+  /// "입력값이 비어있는" PDF/Word 파일을 내려받는다(template_edit_screen.dart의
+  /// 동일 패턴 재사용). 양식 탭을 고르면 그 문서를 바로 다운로드할 수 있게 한다.
+  Future<void> _downloadBlankTemplate(
+    BuildContext context,
+    DataService data,
+    InspectionTemplateSet set, {
+    required bool pdf,
+  }) async {
+    final group = data.groupById(set.groupId);
+    final customer = set.customerId == null
+        ? null
+        : data.customerById(set.customerId!);
+    setState(() => _downloadingSetId = set.id);
+    try {
+      final blankSession = data.buildBlankSession(
+        templateSet: set,
+        groupName: group?.name ?? set.name,
+        customerName: customer?.name ?? '',
+      );
+      if (pdf) {
+        await DocumentExportService.exportAndShareBlankTemplatePdf(
+          blankSession,
+          revisionLabel: set.latestRevisionLabel,
+        );
+      } else {
+        await DocumentExportService.exportAndShareBlankTemplateWord(
+          blankSession,
+          revisionLabel: set.latestRevisionLabel,
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('양식 다운로드 실패: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _downloadingSetId = null);
+    }
+  }
+
+  void _showDownloadSheet(
+    BuildContext context,
+    DataService data,
+    InspectionTemplateSet set,
+  ) {
+    if (set.items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('등록된 검사 항목이 없어 양식을 만들 수 없습니다.')),
+      );
+      return;
+    }
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${set.name} 다운로드',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '입력값이 비어있는 양식지(${set.items.length}개 항목)를 내려받습니다.',
+                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _downloadBlankTemplate(context, data, set, pdf: true);
+                  },
+                  icon: const Icon(Icons.picture_as_pdf),
+                  label: const Text('PDF로 다운로드'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _downloadBlankTemplate(context, data, set, pdf: false);
+                  },
+                  icon: const Icon(Icons.description),
+                  label: const Text('Word로 다운로드'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _headerCard(
     BuildContext context,
     DataService data,
     List<InspectionTemplateSet> sets,
     int commonCount,
     int specificCount,
+    InspectionTemplateSet? selectedSet,
   ) {
     final owners = sets.where((s) => s.customerId != null).toList();
+    final titleText = selectedSet == null
+        ? '${widget.group.name} 공통 양식 (기본 템플릿)'
+        : selectedSet.name;
+    final subtitleText = selectedSet == null
+        ? '공통 항목 $commonCount개 · 고객사 전용 $specificCount개 · 총 ${commonCount + specificCount}개'
+        : '총 ${selectedSet.items.length}개 항목 · ${selectedSet.customerId == null ? '공통(기본) 문서' : '고객사 전용 문서'}';
+    final downloading = selectedSet != null && _downloadingSetId == selectedSet.id;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1042,15 +1087,16 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${widget.group.name} 공통 양식 (기본 템플릿)',
+                      titleText,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '공통 항목 $commonCount개 · 고객사 전용 $specificCount개 · 총 ${commonCount + specificCount}개',
+                      subtitleText,
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey.shade600,
@@ -1059,6 +1105,35 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
                   ],
                 ),
               ),
+              // [요청 반영] "그 구분(탭)을 선택할 때 중간에 제목 우측에 양식
+              // 다운로드 버튼" — "전체"(병합 보기)가 아니라 실제 양식(문서)
+              // 탭을 선택했을 때만 그 문서를 바로 내려받을 수 있게 한다.
+              if (selectedSet != null) ...[
+                const SizedBox(width: 10),
+                OutlinedButton.icon(
+                  onPressed: downloading
+                      ? null
+                      : () => _showDownloadSheet(context, data, selectedSet),
+                  icon: downloading
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.download, size: 16),
+                  label: const Text('양식 다운로드'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: BorderSide(
+                      color: AppColors.primary.withValues(alpha: 0.4),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 12),
@@ -1171,9 +1246,8 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     BuildContext context,
     DataService data,
     List<InspectionTemplateSet> sets,
+    List<InspectionTemplateSet> orderedSets,
     int total,
-    int common,
-    int specific,
   ) {
     Widget tab(String label, String value, int count) {
       final selected = _tab == value;
@@ -1235,11 +1309,23 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              tab('전체', _kAllDocTabId, total),
+              for (final s in orderedSets)
+                tab(
+                  _tabLabelForSet(data, s),
+                  s.id,
+                  _itemsForSet(data, s).length,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
         Row(
           children: [
-            tab('전체', 'all', total),
-            tab('공통', 'common', common),
-            tab('설비별', 'specific', specific),
             const Spacer(),
             SizedBox(
               width: 220,
