@@ -1584,9 +1584,15 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     );
   }
 
-  /// 적용범위 배지 — ATM/VAC 공통 Pool 공유 항목이면 "ATM 전체 적용" 식으로
-  /// hub 아이콘과 함께, 아니면 기존처럼 "전체 공통"(공통 양식 항목) 또는
-  /// "OOO 전용"(고객사 전용 항목)으로 보여준다.
+  /// 적용범위 배지 — "전체"라는 모호한 단어가 설비군 범위(이 설비군 안에서
+  /// 공통) 배지와 Pool 범위(여러 설비군에 걸쳐 공통) 배지에 똑같이 쓰여
+  /// 혼동을 준다는 지적에 따라, 범위가 서로 다르다는 걸 라벨에서 바로
+  /// 구분할 수 있게 한다:
+  ///  - 이 설비군(예: LPRR) 안에서만 공통인 항목 → "{설비군코드} 공통"
+  ///    (예: "LPRR 공통", "RPNA 공통") — ATM/VAC Pool과 무관.
+  ///  - ATM/VAC 공통 Pool에 연결되어 여러 설비군(LR·LPRR·RPNA 등)에 걸쳐
+  ///    공유되는 항목 → "{ATM|VAC} 설비군 공통" (Pool에 연결된 설비군
+  ///    전부에 적용되면 이 라벨, 일부만 연결돼 있으면 "일부 적용").
   Widget _scopeBadge(
     DataService data,
     _MergedItem m,
@@ -1600,7 +1606,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           linkedGroups.length <= 1 ||
           linkedGroups.every((g) => commonPool.linkedGroupIds.contains(g.id));
       final label = allLinked
-          ? '${commonPoolShortLabel(commonPool.poolId)} 전체 적용'
+          ? '${commonPoolShortLabel(commonPool.poolId)} 설비군 공통'
           : '${commonPoolShortLabel(commonPool.poolId)} 일부 적용';
       return Tooltip(
         message:
@@ -1630,7 +1636,10 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         ),
       );
     }
-    final label = isCommon ? '전체 공통' : '${customerName ?? '-'} 전용';
+    final groupCode = widget.group.code.trim().isNotEmpty
+        ? widget.group.code.trim()
+        : widget.group.name;
+    final label = isCommon ? '$groupCode 공통' : '${customerName ?? '-'} 전용';
     final color = isCommon ? AppColors.ok : AppColors.accentDark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
