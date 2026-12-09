@@ -48,6 +48,16 @@ String groupsForCommonPool(DataService data, CommonPoolId poolId) {
   return data.groupsForCommonPool(poolId).map((g) => g.name).join('·');
 }
 
+/// [요청 반영: 양식 탭 라벨] 원본 PDF 파일명에 이미 "국내"/"해외" 같은
+/// 구분어가 들어있는 양식(RPNA 등)은 그 단어를 그대로 탭 괄호 안에
+/// 보여준다(예: "RPNA(국내)", "RPNA(해외)"). 그런 구분어가 없는 양식
+/// (LR, LPRR, MP 등)의 공통(기본) 문서는 "LR 공통"처럼 표기한다.
+String? _tabQualifierFromSetName(InspectionTemplateSet s) {
+  if (s.name.contains('국내')) return '국내';
+  if (s.name.contains('해외')) return '해외';
+  return null;
+}
+
 /// 설비군 하나의 "공통(기본) + 고객사별 전용" 양식에 속한 검사 항목을 모두
 /// 모아 "공통/고유 중복 제거"까지 적용한 최종 목록을 만든다.
 ///
@@ -774,9 +784,11 @@ class _GroupItemsPanel extends StatefulWidget {
 }
 
 class _GroupItemsPanelState extends State<_GroupItemsPanel> {
-  // [요청 반영: 탭 구조 재설계] _kAllDocTabId("전체")이거나, 이 설비군에
-  // 실제로 존재하는 InspectionTemplateSet.id(예: 'tpl_lprr_cxmt') 중 하나.
-  String _tab = _kAllDocTabId;
+  // [요청 반영: "전체" 탭 제거] 탭은 항상 이 설비군에 실제로 존재하는
+  // InspectionTemplateSet.id(예: 'tpl_rpna_kr') 중 하나를 가리킨다.
+  // build()에서 처음 한 번, 혹은 설비군이 바뀌어 더 이상 유효하지 않게
+  // 되면 공통(기본) 문서(없으면 첫 번째 문서)로 자동 보정한다.
+  String? _tab;
   // [디자인 반영] 제안 이미지의 "H/W · 외관검사 · 공정" 대분류 필터 탭.
   // null이면 전체 카테고리.
   ItemCategory? _categoryFilter;
@@ -784,20 +796,29 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
   // [요청 반영: 양식 다운로드 버튼] 다운로드 진행 중인 양식 id(중복 클릭 방지/로딩 표시).
   String? _downloadingSetId;
 
-  /// 설비군 코드 + (있으면) 고객사 코드로 "LPRR", "LPRR_CXMT" 같은 짧은
-  /// 탭 라벨을 만든다. 사용자가 예시로 든 라벨 형식과 정확히 일치하도록,
-  /// 양식명(name) 문자열을 가공하는 대신 그룹/고객사 코드를 그대로 조합한다.
+  /// [요청 반영: 탭 라벨을 "RPNA 공통"/"RPNA(국내)"/"RPNA(해외)"/"LPRR(CXMT)"
+  /// 식으로] "전체" 탭을 없애고, 남은 탭들이 "이 양식이 정확히 무엇인지"
+  /// 바로 알 수 있는 이름을 갖도록 한다.
+  ///  - 공통(기본) 문서(customerId == null): "{설비군코드} 공통"
+  ///    (단, 원본 PDF 파일명에 "국내"가 들어있는 양식은 공통 문서 자체가
+  ///    국내향이므로 "{설비군코드}(국내)"로 표기 — RPNA가 그 예).
+  ///  - 고객사 전용 문서: 원본 PDF 파일명에 있던 구분어(국내/해외)가 있으면
+  ///    그 단어를, 없으면 고객사 코드를 괄호 안에 적어 "{설비군코드}(구분)".
   String _tabLabelForSet(DataService data, InspectionTemplateSet s) {
     final groupCode = widget.group.code.trim().isNotEmpty
         ? widget.group.code.trim()
         : widget.group.name;
-    if (s.customerId == null) return groupCode;
+    final qualifier = _tabQualifierFromSetName(s);
+    if (s.customerId == null) {
+      return qualifier == null ? '$groupCode 공통' : '$groupCode($qualifier)';
+    }
+    if (qualifier != null) return '$groupCode($qualifier)';
     final customer = data.customerById(s.customerId!);
     final custCode = customer?.code.trim();
     final suffix = (custCode == null || custCode.isEmpty)
         ? (customer?.name ?? s.customerId!)
         : custCode;
-    return '${groupCode}_$suffix';
+    return '$groupCode($suffix)';
   }
 
   /// 특정 양식(문서) 탭 하나를 선택했을 때 보여줄 항목 목록.
@@ -847,9 +868,12 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     final sets = data.templateSetsForGroup(widget.group.id);
     final orderedSets = _orderedSets(data, sets);
 
-    // 설비군을 바꿨는데 이전에 선택했던 탭(id)이 이 설비군에 없으면 전체로 복귀.
-    if (_tab != _kAllDocTabId && !sets.any((s) => s.id == _tab)) {
-      _tab = _kAllDocTabId;
+    // [요청 반영: "전체" 탭 제거] 선택된 탭이 없거나(최초 진입) 설비군을
+    // 바꿔 더 이상 유효하지 않으면, 공통(기본) 문서를 기본 선택으로
+    // 되돌린다(공통 문서가 없으면 정렬된 목록의 첫 번째 문서).
+    if (_tab == null || !sets.any((s) => s.id == _tab)) {
+      final fallback = orderedSets.isEmpty ? null : orderedSets.first;
+      _tab = fallback?.id;
     }
 
     // [요청 반영: 공통/고유 항목 자동 판별 — 중복 로직 없음] 그룹 전체
@@ -860,7 +884,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     final specificCount = merged.length - commonCount;
 
     InspectionTemplateSet? selectedSet;
-    if (_tab != _kAllDocTabId) {
+    if (_tab != null) {
       final matches = sets.where((s) => s.id == _tab);
       selectedSet = matches.isEmpty ? null : matches.first;
     }
@@ -1247,7 +1271,6 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     DataService data,
     List<InspectionTemplateSet> sets,
     List<InspectionTemplateSet> orderedSets,
-    int total,
   ) {
     Widget tab(String label, String value, int count) {
       final selected = _tab == value;

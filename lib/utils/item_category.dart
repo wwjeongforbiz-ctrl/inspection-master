@@ -31,46 +31,86 @@ Color itemCategoryColor(ItemCategory c) {
   }
 }
 
+/// [버그 수정: 카테고리/PART 오분류] 실제 등록된 양식들의 항목 id는
+/// "(설비코드 접두어)_(PART 번호)_(세부id)" 구조를 공통으로 따른다
+/// (예: rtp_2_10_apc_sn, lr_3_1_sw, lprr_1_1_sticker, rpna_kr_4_1_hot_cycle,
+/// rpna_os_5_wire_connection_check_1, mp_6_elec_..., mp_skh_2_11_o2_analyzer).
+/// 과거 코드는 'rtp_'/'lr_' 접두어만 인식했기 때문에, LPRR/RPNA(국내·해외)/
+/// MP/MP_SKH 양식 항목은 전부 PART 판별에 실패해(null) 카테고리 필터
+/// (외관검사/H·W/S·W/Process)를 눌러도 반영되지 않고, 체크리스트 화면
+/// 섹션 헤더와 PDF/Word "구분" 컬럼도 부정확하게 표시되는 문제가 있었다.
+/// 접두어 목록을 전부 등록하고, 접두어를 제거한 나머지 문자열 맨 앞의
+/// 숫자(PART 번호)를 뽑아내는 방식으로 일반화해 모든 양식에 동일하게
+/// 정확한 PART/카테고리가 매겨지도록 수정한다.
+///
+/// 주의: 'mp_skh_'가 'mp_' 접두어를 포함하므로, 더 구체적인(긴) 접두어를
+/// 먼저 검사해야 한다(순서 중요).
+const List<String> _kKnownEquipIdPrefixes = [
+  'rpna_kr_',
+  'rpna_os_',
+  'mp_skh_',
+  'lprr_',
+  'rtp_',
+  'lr_',
+  'mp_',
+];
+
+/// id에서 설비 접두어를 제거한 뒤 맨 앞의 PART 번호(1~6)를 추출한다.
+/// 알 수 없는 접두어거나 숫자로 시작하지 않으면 null.
+int? _partNumberForTemplateId(String id) {
+  for (final prefix in _kKnownEquipIdPrefixes) {
+    if (id.startsWith(prefix)) {
+      final rest = id.substring(prefix.length);
+      final m = RegExp(r'^(\d+)_').firstMatch(rest);
+      if (m == null) return null;
+      return int.tryParse(m.group(1)!);
+    }
+  }
+  return null;
+}
+
 /// 원본 문서(CXMT LPRR Inspection Check Sheet)의 PART 구분 표기.
 /// 원본은 정식 로마 숫자(IV, V, VI)가 아니라 "I"를 이어 붙이는 독특한 표기법을
 /// 사용한다 (PART I, PART II, PART III, PART IIII, PART IIIII, PART IIIIII).
 /// Summary 표의 "구분" 컬럼 및 본문 PART 섹션 헤더에 동일하게 사용한다.
 String? partLabelForTemplateId(String id) {
-  if (id.startsWith('rtp_1_') || id.startsWith('lr_1_')) {
-    return 'PART I'; // 외관 검사
+  switch (_partNumberForTemplateId(id)) {
+    case 1:
+      return 'PART I'; // 외관 검사
+    case 2:
+      return 'PART II'; // H/W
+    case 3:
+      return 'PART III'; // S/W
+    case 4:
+      return 'PART IIII'; // PROCESS TEST
+    case 5:
+      return 'PART IIIII'; // WIRE CONNECTION CHECK
+    case 6:
+      return 'PART IIIIII'; // ELEC SETTING / JUMPER CONNECTOR CHECK
+    default:
+      return null; // 원본 문서 기반이 아닌 간이 데모 템플릿(common_* 등)
   }
-  if (id.startsWith('rtp_2_') || id.startsWith('lr_2_')) return 'PART II'; // H/W
-  if (id.startsWith('rtp_3_') || id.startsWith('lr_3_')) return 'PART III'; // S/W
-  if (id.startsWith('rtp_4_') || id.startsWith('lr_4_')) {
-    return 'PART IIII'; // PROCESS TEST
-  }
-  if (id.startsWith('rtp_5_') || id.startsWith('lr_5_')) {
-    return 'PART IIIII'; // WIRE CONNECTION CHECK
-  }
-  if (id.startsWith('rtp_6_') || id.startsWith('lr_6_')) {
-    return 'PART IIIIII'; // ELEC SETTING / JUMPER CONNECTOR CHECK
-  }
-  return null; // 원본 문서 기반이 아닌 간이 데모 템플릿(mp_*, common_* 등)
 }
 
 /// 문서(PDF/Word) 본문에 삽입되는 PART 구분 섹션 헤더의 전체 문구.
 /// 원본 문서 표기를 그대로 사용한다.
 String? partSectionTitleForTemplateId(String id) {
-  if (id.startsWith('rtp_1_') || id.startsWith('lr_1_')) {
-    return 'PART I  외관 검사';
+  switch (_partNumberForTemplateId(id)) {
+    case 1:
+      return 'PART I  외관 검사';
+    case 2:
+      return 'PART II  H/W';
+    case 3:
+      return 'PART III  S/W';
+    case 4:
+      return 'PART IIII  PROCESS TEST';
+    case 5:
+      return 'PART IIIII  WIRE CONNECTION CHECK';
+    case 6:
+      return 'PART IIIIII  ELEC SETTING / JUMPER CONNECTOR CHECK';
+    default:
+      return null;
   }
-  if (id.startsWith('rtp_2_') || id.startsWith('lr_2_')) return 'PART II  H/W';
-  if (id.startsWith('rtp_3_') || id.startsWith('lr_3_')) return 'PART III  S/W';
-  if (id.startsWith('rtp_4_') || id.startsWith('lr_4_')) {
-    return 'PART IIII  PROCESS TEST';
-  }
-  if (id.startsWith('rtp_5_') || id.startsWith('lr_5_')) {
-    return 'PART IIIII  WIRE CONNECTION CHECK';
-  }
-  if (id.startsWith('rtp_6_') || id.startsWith('lr_6_')) {
-    return 'PART IIIIII  ELEC SETTING / JUMPER CONNECTOR CHECK';
-  }
-  return null;
 }
 
 /// 체크리스트 화면 섹션 헤더용 그룹 구분 키.
@@ -90,52 +130,46 @@ String sectionTitleForTemplateId(String id) {
 /// 체크리스트 화면의 섹션 헤더에서 "PART I" 아래 부제목으로 사용된다.
 /// (원본이 아닌 간이 데모 템플릿은 null 반환 → 기존 4-카테고리 라벨로 대체됨)
 String? partDescriptionForTemplateId(String id) {
-  if (id.startsWith('rtp_1_') || id.startsWith('lr_1_')) return '외관 검사';
-  if (id.startsWith('rtp_2_') || id.startsWith('lr_2_')) return 'H/W';
-  if (id.startsWith('rtp_3_') || id.startsWith('lr_3_')) return 'S/W';
-  if (id.startsWith('rtp_4_') || id.startsWith('lr_4_')) return 'PROCESS TEST';
-  if (id.startsWith('rtp_5_') || id.startsWith('lr_5_')) {
-    return 'WIRE CONNECTION CHECK';
+  switch (_partNumberForTemplateId(id)) {
+    case 1:
+      return '외관 검사';
+    case 2:
+      return 'H/W';
+    case 3:
+      return 'S/W';
+    case 4:
+      return 'PROCESS TEST';
+    case 5:
+      return 'WIRE CONNECTION CHECK';
+    case 6:
+      return 'ELEC SETTING / JUMPER CONNECTOR CHECK';
+    default:
+      return null;
   }
-  if (id.startsWith('rtp_6_') || id.startsWith('lr_6_')) {
-    return 'ELEC SETTING / JUMPER CONNECTOR CHECK';
-  }
-  return null;
 }
 
-/// 항목 templateId(id) 접두어를 기준으로 대분류를 추론한다.
-/// 실제 문서 기반(rtp_*) 항목: PART I~IIIIII 구분을 그대로 반영.
-/// 간이 데모 템플릿(lr_*, mp_*, common_*)은 항목 성격에 따라 근사 매핑.
+/// 항목 templateId(id)를 기준으로 대분류를 추론한다.
+/// [버그 수정] 모든 설비군 양식(rtp_/lr_/lprr_/rpna_kr_/rpna_os_/mp_/mp_skh_)이
+/// 공통으로 따르는 PART 번호 구조(_partNumberForTemplateId)를 그대로
+/// 재사용해, 설비군에 관계없이 동일한 PART 번호가 항상 동일한 카테고리로
+/// 매핑되도록 한다(과거에는 rtp_*/lr_* 두 접두어만 인식해, LPRR/RPNA/MP
+/// 계열 항목 대부분이 기본값(H/W) 하나로 잘못 뭉뚱그려졌다).
 ItemCategory itemCategoryForTemplateId(String id) {
-  // ----- 실제 문서 기반 RTP/LR 템플릿 (PART I~IIIIII 구조 동일) -----
-  if (id.startsWith('rtp_1_') || id.startsWith('lr_1_')) {
-    return ItemCategory.appearance; // PART I 외관검사
-  }
-  if (id.startsWith('rtp_2_') || id.startsWith('lr_2_')) {
-    return ItemCategory.hw; // PART II H/W
-  }
-  if (id.startsWith('rtp_3_') || id.startsWith('lr_3_')) {
-    return ItemCategory.sw; // PART III S/W
-  }
-  if (id.startsWith('rtp_4_') || id.startsWith('lr_4_')) {
-    return ItemCategory.process; // PART IIII Process Test
-  }
-  if (id.startsWith('rtp_5_') ||
-      id.startsWith('rtp_6_') ||
-      id.startsWith('lr_5_') ||
-      id.startsWith('lr_6_')) {
-    return ItemCategory.hw; // Wire Connection / Elec Setting -> 전기계 H/W
+  switch (_partNumberForTemplateId(id)) {
+    case 1:
+      return ItemCategory.appearance; // PART I 외관검사
+    case 2:
+      return ItemCategory.hw; // PART II H/W
+    case 3:
+      return ItemCategory.sw; // PART III S/W
+    case 4:
+      return ItemCategory.process; // PART IIII Process Test
+    case 5:
+    case 6:
+      return ItemCategory.hw; // Wire Connection / Elec Setting -> 전기계 H/W
   }
 
-  // ----- 간이 데모 템플릿 (Mask Process) -----
-  if (id.startsWith('mp_1_') || id.startsWith('mp_4_')) {
-    return ItemCategory.appearance;
-  }
-  if (id.startsWith('mp_2_') || id.startsWith('mp_3_')) {
-    return ItemCategory.hw;
-  }
-
-  // ----- 공통 항목 -----
+  // ----- PART 구조를 따르지 않는 간이/공통 템플릿 -----
   if (id.startsWith('common_')) return ItemCategory.appearance;
 
   // 알 수 없는 경우 기본값
