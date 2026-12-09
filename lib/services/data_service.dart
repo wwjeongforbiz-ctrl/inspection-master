@@ -327,7 +327,15 @@ class DataService extends ChangeNotifier {
     // 등록(mpTemplateSet()/mpSkhTemplateSet() 패턴과 동일). 원본 대조 결과
     // 국내/해외 내용은 100% 동일(PM3 N/A 포함)하며 제목 표기 2곳만 보정.
     // seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 46;
+    // v47: [요청 반영] VAC 공통 Pool(_commonPoolItemsBox)에 17개 항목을
+    // 최초 1회 시드(SeedData.vacCommonPoolItems 참고, PM 챔버 개수 차이만
+    // 예외로 허용하고 나머지는 엄격 비교해 5개 VAC 양식 전체에서 완전
+    // 동일하다고 확정된 항목들). _seed()는 이 플래그('vacCommonPoolSeeded')가
+    // true가 아닐 때만 주입하므로, 이미 Pool을 사용 중인 기기(관리자가 직접
+    // 추가/수정한 항목이 있는 경우)에는 영향을 주지 않는다. seedVersion을
+    // 올려 _seed()가 다시 실행되도록 한다(_commonPoolItemsBox 자체는 clear
+    // 대상이 아니므로 기존 Pool 데이터는 보존됨).
+    const seedVersion = 47;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -355,12 +363,17 @@ class DataService extends ChangeNotifier {
     for (final u in SeedData.equipUnits()) {
       await _unitsBox.put(u.id, u.toJson());
     }
+    final lr = SeedData.lrTemplateSet();
+    final lprr = SeedData.lprrTemplateSet();
+    final rpnaKr = SeedData.rpnaKrTemplateSet();
+    final rpnaOs = SeedData.rpnaOsTemplateSet();
+    final lprrCxmt = SeedData.rtpTemplateSet();
     for (final t in [
-      SeedData.lrTemplateSet(),
-      SeedData.lprrTemplateSet(),
-      SeedData.rpnaKrTemplateSet(),
-      SeedData.rpnaOsTemplateSet(),
-      SeedData.rtpTemplateSet(),
+      lr,
+      lprr,
+      rpnaKr,
+      rpnaOs,
+      lprrCxmt,
       SeedData.mpTemplateSet(),
       SeedData.mpSkhTemplateSet(),
     ]) {
@@ -368,9 +381,32 @@ class DataService extends ChangeNotifier {
     }
     for (final item in SeedData.allCommonItems()) {
       await _commonItemsBox.put(item.id, item.toJson());
-      // ATM/VAC 공통 항목 Pool(_commonPoolItemsBox)은 관리자가 화면에서 직접
-      // 등록하는 데이터이므로 시드 데이터에는 포함하지 않는다(빈 상태로 시작,
-      // seedVersion 변경 시에도 clear 대상에 포함하지 않아 보존된다).
+      // ATM 공통 항목(_boxCommonItems, 예: ESD Label)은 관리자가 화면에서
+      // 직접 등록/수정하는 성격이 아니라 코드에 고정된 양식 내용이므로 계속
+      // 이 경로로 시딩한다. ATM/VAC 공통 "Pool"(_commonPoolItemsBox, 아래)과는
+      // 완전히 별개 저장소다.
+    }
+    // [요청 반영: VAC 공통 Pool 최초 1회 시드] "VAC 5개 양식(LR/LPRR/
+    // LPRR_CXMT/RPNA_KR/RPNA_OS) 전체에서 PM 챔버 개수 차이만 예외로
+    // 허용하고 나머지는 엄격 비교했을 때 완전 동일한 17개 항목"을
+    // CommonInspectionItem(VAC Pool)으로 등록한다. _commonPoolItemsBox는
+    // 관리자가 화면에서 직접 수정/추가/삭제하는 데이터이므로, seedVersion이
+    // 올라가 _templatesBox 등이 재시딩되더라도 이 박스 자체는 clear하지
+    // 않는다(기존 설계 유지). 대신 별도의 'vacCommonPoolSeeded' 플래그로
+    // "최초 1회만" 17개를 주입하고, 이후에는 관리자가 Pool에서 직접
+    // 수정/삭제한 내용을 그대로 보존한다(앱을 다시 켤 때마다 시드로
+    // 덮어써지지 않도록).
+    if (_metaBox.get('vacCommonPoolSeeded') != true) {
+      for (final common in SeedData.vacCommonPoolItems(
+        lr: lr,
+        lprr: lprr,
+        lprrCxmt: lprrCxmt,
+        rpnaKr: rpnaKr,
+        rpnaOs: rpnaOs,
+      )) {
+        await _commonPoolItemsBox.put(common.id, common.toJson());
+      }
+      await _metaBox.put('vacCommonPoolSeeded', true);
     }
   }
 
@@ -1723,13 +1759,48 @@ class DataService extends ChangeNotifier {
         result.add(newItem.copyWith(order: sorted[i].order));
       }
       // 삽입 지점 이후 항목은 order를 1 밀어서 새 항목에 자리를 내준다.
-      result.add(sorted[i].copyWith(order: i < insertAt ? sorted[i].order : sorted[i].order + 1));
+      result.add(
+        sorted[i].copyWith(
+          order: i < insertAt ? sorted[i].order : sorted[i].order + 1,
+        ),
+      );
     }
     if (insertAt == sorted.length) {
       final lastOrder = sorted.isEmpty ? 0 : sorted.last.order;
       result.add(newItem.copyWith(order: lastOrder + 1));
     }
     return result;
+  }
+
+  /// [요청 반영: VAC 설비군 간 "PM 챔버 개수 차이" 보존] LR/LPRR 계열은
+  /// PM1/PM2/PM3(3챔버), RPNA 계열은 PM1/PM2(2챔버)처럼 설비군마다 실제
+  /// 보유한 PM 개수가 다르다. 공통 Pool 항목은 이 차이를 무시하고 "같은
+  /// 항목"으로 묶이지만(contentEqualsIgnoringPmCount 참고), 그렇다고 전파
+  /// (저장) 시 Pool 원본의 tableColumns를 그대로 밀어넣으면 PM 개수가 적은
+  /// 설비군에 실제로 없는 PM 열이 생기거나, PM 개수가 많은 설비군의 PM3
+  /// 열이 사라지는 데이터 손상이 발생한다. 따라서 전파 직전, [existing]
+  /// (그 양식에 원래 있던 항목)의 tableColumns 길이가 [source](Pool 원본)와
+  /// 다르면 existing의 PM 개수를 그대로 유지하도록 Pool 내용을 조정한다.
+  /// tableColumns 자체가 비어있는 항목(dataTable 타입이 아닌 경우)은 그대로
+  /// source를 사용한다.
+  static InspectionItemTemplate _withPreservedPmColumns(
+    InspectionItemTemplate source,
+    InspectionItemTemplate? existing,
+  ) {
+    if (existing == null) return source;
+    final srcCols = source.tableColumns;
+    final existingCols = existing.tableColumns;
+    if (srcCols.isEmpty || existingCols.isEmpty) return source;
+    if (srcCols.length == existingCols.length) return source;
+    // existing 쪽 PM 개수를 기준으로 컬럼명을 교체한다(예: RPNA는 2개이므로
+    // source의 [PM1, PM2, PM3] 중 앞 2개만 사용). existing 쪽이 더 많으면
+    // source 뒤쪽을 existing 컬럼명으로 채워 늘린다(이론상 17개 항목에는
+    // 해당 없음 — 안전망).
+    final adjustedCols = List<String>.generate(
+      existingCols.length,
+      (i) => i < srcCols.length ? srcCols[i] : existingCols[i],
+    );
+    return source.copyWith(tableColumns: adjustedCols);
   }
 
   /// 공통 Pool 항목 하나를 특정 양식(set) 하나에 전파한다.
@@ -1758,14 +1829,19 @@ class DataService extends ChangeNotifier {
     String resultId;
     if (existingId != null && items.any((it) => it.id == existingId)) {
       // 이미 이 양식에 반영된 적 있는 항목 → order는 유지한 채 내용만 교체.
+      // PM 개수(tableColumns)는 이 양식에 원래 있던 값을 보존한다.
       final idx = items.indexWhere((it) => it.id == existingId);
       final keepOrder = items[idx].order;
-      items[idx] = common.item.copyWith(id: existingId, order: keepOrder);
+      final adjusted = _withPreservedPmColumns(common.item, items[idx]);
+      items[idx] = adjusted.copyWith(id: existingId, order: keepOrder);
       resultId = existingId;
     } else {
       // 이 양식에 처음 들어가는 항목 → 제목 번호로 올바른 위치를 찾아 삽입.
       // id는 공통 항목 id에 이 양식의 id를 붙여 양식별로 고유하게 만든다
       // (한 공통 항목이 여러 양식에 동시에 처음 들어갈 때 id 충돌 방지).
+      // 신규 삽입 시에는 비교 대상(existing)이 없으므로 Pool 원본의
+      // tableColumns를 그대로 쓴다(이 양식에 그 항목이 처음 생기는 것이므로
+      // 보존할 기존 PM 개수 자체가 없음).
       final newId = '${common.id}__${set.id}';
       final newItem = common.item.copyWith(id: newId);
       final merged = _insertByTitleNumber(items, newItem);

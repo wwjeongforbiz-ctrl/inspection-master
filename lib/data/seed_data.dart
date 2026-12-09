@@ -2,6 +2,7 @@ import '../models/customer.dart';
 import '../models/site.dart';
 import '../models/equip.dart';
 import '../models/inspection_item_template.dart';
+import '../models/common_inspection_item.dart';
 
 /// 초기 시드 데이터 (앱 최초 실행 시 1회 주입)
 ///
@@ -8913,5 +8914,206 @@ class SeedData {
     if (part == 0) return rows;
     final splitAt = (rows.length / 2).ceil();
     return part == 1 ? rows.sublist(0, splitAt) : rows.sublist(splitAt);
+  }
+
+  // ---------------- VAC 공통 Pool 초기 시드 ----------------
+  //
+  // [요청 반영] "LR/LPRR/LPRR_CXMT/RPNA_KR/RPNA_OS 5개 VAC 양식 전체에서
+  // PM 챔버 개수 차이만 예외로 허용하고 나머지는 엄격 비교했을 때 완전히
+  // 동일한 항목"을 조사한 결과(InspectionItemTemplate.contentEqualsIgnoringPmCount
+  // 기준, test/vac_pm_count_aware_common_items_test.dart로 고정값 검증됨)
+  // 아래 17개 항목이 확정되었다. 이 항목들을 CommonInspectionItem(VAC Pool)
+  // 으로 최초 1회 등록해, 이후 Pool에서 하나를 수정하면 "전체 반영" 선택 시
+  // 5개 양식 모두에 자동으로 동일하게 반영되도록 한다(DataService.
+  // saveCommonPoolItem 참고).
+  //
+  // 각 항목의 실제 InspectionItemTemplate.id는 양식마다 다르므로(예: LR은
+  // 'lr_1_7_processkit', RPNA 국내는 'rpna_kr_1_7_processkit'),
+  // [CommonInspectionItem.setItemIds]에 "양식(TemplateSet.id) → 그 양식에서
+  // 실제 쓰이는 item id" 매핑을 미리 채워 넣어, 전파 로직이 이 항목을
+  // "이미 그 양식에 반영되어 있던 항목"으로 정확히 인식하게 한다(그래야
+  // order가 보존되고 중복 생성도 되지 않는다 — _propagateCommonItemToSet 참고).
+  //
+  // [id 접두사 주의] LPRR_CXMT 양식(tpl_lprr_cxmt)은 역사적으로
+  // rtpTemplateSet()에서 파생되어 item id가 'lr_..'/'lprr_..'가 아닌
+  // 'rtp_..' 접두사를 쓴다(예: 'rtp_1_7_processkit').
+  //
+  // Pool 원본 item은 5개 양식 중 PM 개수가 가장 많은 LR 쪽 내용을 그대로
+  // 사용한다(PM3까지 포함). RPNA 계열(PM1/PM2, 2챔버)로 전파될 때는
+  // DataService._withPreservedPmColumns가 자동으로 그 양식의 기존 PM 개수
+  // (tableColumns 길이)를 보존하므로, Pool 원본에 PM3가 있어도 RPNA 쪽
+  // 데이터가 훼손되지 않는다.
+  static List<Map<String, String>> _vacCommonPoolSpecs() => const [
+    {
+      'id': 'common_vac_processkit',
+      'lrId': 'lr_1_7_processkit',
+      'lprrId': 'lprr_1_7_processkit',
+      'cxmtId': 'rtp_1_7_processkit',
+      'rpnaKrId': 'rpna_kr_1_7_processkit',
+      'rpnaOsId': 'rpna_os_1_7_processkit',
+    },
+    {
+      'id': 'common_vac_pressure',
+      'lrId': 'lr_2_1_pressure',
+      'lprrId': 'lprr_2_1_pressure',
+      'cxmtId': 'rtp_2_1_pressure',
+      'rpnaKrId': 'rpna_kr_2_1_pressure',
+      'rpnaOsId': 'rpna_os_2_1_pressure',
+    },
+    {
+      'id': 'common_vac_apc_sn',
+      'lrId': 'lr_2_10_apc_sn',
+      'lprrId': 'lprr_2_10_apc_sn',
+      'cxmtId': 'rtp_2_10_apc_sn',
+      'rpnaKrId': 'rpna_kr_2_10_apc_sn',
+      'rpnaOsId': 'rpna_os_2_10_apc_sn',
+    },
+    {
+      'id': 'common_vac_maglev1',
+      'lrId': 'lr_2_11_maglev',
+      'lprrId': 'lprr_2_11_maglev',
+      'cxmtId': 'rtp_2_11_maglev',
+      'rpnaKrId': 'rpna_kr_2_11_maglev',
+      'rpnaOsId': 'rpna_os_2_11_maglev',
+    },
+    {
+      'id': 'common_vac_maglev2',
+      'lrId': 'lr_2_11a_maglev_gain_check',
+      'lprrId': 'lprr_2_11a_maglev_gain_check',
+      'cxmtId': 'rtp_2_11a_maglev_gain_check',
+      'rpnaKrId': 'rpna_kr_2_11a_maglev_gain_check',
+      'rpnaOsId': 'rpna_os_2_11a_maglev_gain_check',
+    },
+    {
+      'id': 'common_vac_maglev3',
+      'lrId': 'lr_2_11b_maglev_motor_gain',
+      'lprrId': 'lprr_2_11b_maglev_motor_gain',
+      'cxmtId': 'rtp_2_11b_maglev_motor_gain',
+      'rpnaKrId': 'rpna_kr_2_11b_maglev_motor_gain',
+      'rpnaOsId': 'rpna_os_2_11b_maglev_motor_gain',
+    },
+    {
+      'id': 'common_vac_maglev4',
+      'lrId': 'lr_2_11c_maglev_hall_optimize',
+      'lprrId': 'lprr_2_11c_maglev_hall_optimize',
+      'cxmtId': 'rtp_2_11c_maglev_hall_optimize',
+      'rpnaKrId': 'rpna_kr_2_11c_maglev_hall_optimize',
+      'rpnaOsId': 'rpna_os_2_11c_maglev_hall_optimize',
+    },
+    {
+      'id': 'common_vac_maglev5',
+      'lrId': 'lr_2_11d_maglev_xyz_sensor',
+      'lprrId': 'lprr_2_11d_maglev_xyz_sensor',
+      'cxmtId': 'rtp_2_11d_maglev_xyz_sensor',
+      'rpnaKrId': 'rpna_kr_2_11d_maglev_xyz_sensor',
+      'rpnaOsId': 'rpna_os_2_11d_maglev_xyz_sensor',
+    },
+    {
+      'id': 'common_vac_maglev6',
+      'lrId': 'lr_2_11e_maglev_param_setting',
+      'lprrId': 'lprr_2_11e_maglev_param_setting',
+      'cxmtId': 'rtp_2_11e_maglev_param_setting',
+      'rpnaKrId': 'rpna_kr_2_11e_maglev_param_setting',
+      'rpnaOsId': 'rpna_os_2_11e_maglev_param_setting',
+    },
+    {
+      'id': 'common_vac_baseplate',
+      'lrId': 'lr_2_12_baseplate',
+      'lprrId': 'lprr_2_12_baseplate',
+      'cxmtId': 'rtp_2_12_baseplate',
+      'rpnaKrId': 'rpna_kr_2_12_baseplate',
+      'rpnaOsId': 'rpna_os_2_12_baseplate',
+    },
+    {
+      'id': 'common_vac_pyro_setting',
+      'lrId': 'lr_2_13_pyro_setting',
+      'lprrId': 'lprr_2_13_pyro_setting',
+      'cxmtId': 'rtp_2_13_pyro_setting',
+      'rpnaKrId': 'rpna_kr_2_13_pyro_setting',
+      'rpnaOsId': 'rpna_os_2_13_pyro_setting',
+    },
+    {
+      'id': 'common_vac_blackbody',
+      'lrId': 'lr_2_15_blackbody',
+      'lprrId': 'lprr_2_15_blackbody',
+      'cxmtId': 'rtp_2_15_blackbody',
+      'rpnaKrId': 'rpna_kr_2_15_blackbody',
+      'rpnaOsId': 'rpna_os_2_15_blackbody',
+    },
+    {
+      'id': 'common_vac_lamp_pyro_zone',
+      'lrId': 'lr_2_18_lamp_pyro_zone',
+      'lprrId': 'lprr_2_18_lamp_pyro_zone',
+      'cxmtId': 'rtp_2_18_lamp_pyro_zone',
+      'rpnaKrId': 'rpna_kr_2_18_lamp_pyro_zone',
+      'rpnaOsId': 'rpna_os_2_18_lamp_pyro_zone',
+    },
+    {
+      'id': 'common_vac_lamp_watt',
+      'lrId': 'lr_2_18_lamp_watt',
+      'lprrId': 'lprr_2_18_lamp_watt',
+      'cxmtId': 'rtp_2_18_lamp_watt',
+      'rpnaKrId': 'rpna_kr_2_18_lamp_watt',
+      'rpnaOsId': 'rpna_os_2_18_lamp_watt',
+    },
+    {
+      'id': 'common_vac_particle_management',
+      'lrId': 'lr_4_4_particle_management',
+      'lprrId': 'lprr_4_5_particle_management',
+      'cxmtId': 'rtp_4_5_particle_management',
+      'rpnaKrId': 'rpna_kr_4_4_particle_management',
+      'rpnaOsId': 'rpna_os_4_4_particle_management',
+    },
+    {
+      'id': 'common_vac_wire_connection_check_2',
+      'lrId': 'lr_5_wire_connection_check_2',
+      'lprrId': 'lprr_5_wire_connection_check_2',
+      'cxmtId': 'rtp_5_wire_connection_check_2',
+      'rpnaKrId': 'rpna_kr_5_wire_connection_check_2',
+      'rpnaOsId': 'rpna_os_5_wire_connection_check_2',
+    },
+    {
+      'id': 'common_vac_elec_setting_jumper',
+      'lrId': 'lr_6_elec_setting_jumper',
+      'lprrId': 'lprr_6_elec_setting_jumper',
+      'cxmtId': 'rtp_6_elec_setting_jumper',
+      'rpnaKrId': 'rpna_kr_6_elec_setting_jumper',
+      'rpnaOsId': 'rpna_os_6_elec_setting_jumper',
+    },
+  ];
+
+  /// VAC 공통 Pool 초기 시드 데이터 17건을 생성한다. [lr]/[lprr]/[lprrCxmt]/
+  /// [rpnaKr]/[rpnaOs]는 이미 생성된 5개 양식(InspectionTemplateSet)을 그대로
+  /// 전달받아, 그 안에서 실제 item을 찾아 Pool 원본(item)과 setItemIds를
+  /// 구성한다(양식 쪽 코드를 중복 작성하지 않기 위함).
+  static List<CommonInspectionItem> vacCommonPoolItems({
+    required InspectionTemplateSet lr,
+    required InspectionTemplateSet lprr,
+    required InspectionTemplateSet lprrCxmt,
+    required InspectionTemplateSet rpnaKr,
+    required InspectionTemplateSet rpnaOs,
+  }) {
+    InspectionItemTemplate findIn(InspectionTemplateSet set, String id) =>
+        set.items.firstWhere((it) => it.id == id);
+
+    return _vacCommonPoolSpecs().map((spec) {
+      final lrItem = findIn(lr, spec['lrId']!);
+      return CommonInspectionItem(
+        id: spec['id']!,
+        poolId: CommonPoolId.vac,
+        // Pool 원본은 LR(PM 개수가 가장 많은 쪽) 내용을 기준으로 저장한다.
+        // RPNA 계열 전파 시에는 DataService._withPreservedPmColumns가 그
+        // 양식의 기존 PM 개수를 보존하므로 데이터 손상이 없다.
+        item: lrItem.copyWith(id: spec['id']!),
+        linkedGroupIds: const ['grp_lr', 'grp_lprr', 'grp_rpna'],
+        setItemIds: {
+          lr.id: spec['lrId']!,
+          lprr.id: spec['lprrId']!,
+          lprrCxmt.id: spec['cxmtId']!,
+          rpnaKr.id: spec['rpnaKrId']!,
+          rpnaOs.id: spec['rpnaOsId']!,
+        },
+      );
+    }).toList();
   }
 }
