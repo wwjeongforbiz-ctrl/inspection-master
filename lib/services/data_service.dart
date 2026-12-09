@@ -1659,6 +1659,43 @@ class DataService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// "YYYY.MM.DD" 형태의 오늘 날짜 문자열. 개정 이력 기록 시 여러 곳에서
+  /// 중복으로 만들던 포맷팅 로직을 한 곳으로 모았다.
+  static String _todayDateStr() {
+    final now = DateTime.now();
+    return '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
+  }
+
+  /// [버그 수정: 개정 이력 미기록] group_list_screen.dart/template_edit_screen.dart의
+  /// 항목 추가/수정/삭제 경로가 지금까지 InspectionTemplateSet을 copyWith
+  /// 없이 생성자로 직접 재구성해 saveTemplateSet()을 호출하고 있었다. 이
+  /// 방식은 revisionHistory 인자를 넘기지 않으므로 기존 개정 이력이 통째로
+  /// 사라지고, 새 변경 내용도 전혀 기록되지 않는 문제가 있었다(= "제·개정
+  /// 이력" 패널이 항목을 추가/수정/삭제해도 전혀 갱신되지 않던 원인).
+  ///
+  /// 이 함수는 saveCommonPoolItem()과 동일한 규칙(그 양식 자신의 개정 이력
+  /// 개수를 기준으로 "Rev. E00", "Rev. E01"... 독립 부여, 날짜는 오늘)으로
+  /// 변경 내용을 담은 RevisionEntry 한 줄을 자동으로 추가해 저장한다.
+  /// 호출 측은 반환된(= 개정 이력이 반영된) 최신 InspectionTemplateSet으로
+  /// 자신의 로컬 상태를 갱신해야 한다.
+  Future<InspectionTemplateSet> saveTemplateSetWithRevision(
+    InspectionTemplateSet set, {
+    required String content,
+    String author = '',
+  }) async {
+    final revision = RevisionEntry(
+      revNo: 'Rev. E${set.revisionHistory.length.toString().padLeft(2, '0')}',
+      content: content,
+      date: _todayDateStr(),
+      author: author,
+    );
+    final updated = set.copyWith(
+      revisionHistory: [...set.revisionHistory, revision],
+    );
+    await saveTemplateSet(updated);
+    return updated;
+  }
+
   // ---------------- Admin: ATM/VAC 공통 검수 항목 Pool ----------------
   //
   // [요청 반영] "공통 검수 항목을 수정하면 연결된 여러 설비군 양식에 자동으로

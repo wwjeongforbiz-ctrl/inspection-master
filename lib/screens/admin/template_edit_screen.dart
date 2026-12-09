@@ -67,9 +67,9 @@ class _TemplateEditScreenState extends State<TemplateEditScreen> {
 
   void _showDownloadSheet() {
     if (_set.items.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('등록된 검사 항목이 없어 양식을 만들 수 없습니다.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('등록된 검사 항목이 없어 양식을 만들 수 없습니다.')),
+      );
       return;
     }
     showModalBottomSheet(
@@ -129,10 +129,30 @@ class _TemplateEditScreenState extends State<TemplateEditScreen> {
     );
   }
 
-  Future<void> _persist() async {
+  // [버그 수정: 개정 이력 미기록 + 재정렬 시 데이터 손상]
+  // 1) 기존에는 InspectionTemplateSet을 copyWith 없이 생성자로 직접
+  //    재구성해 saveTemplateSet()을 호출하고 있었다. 이 방식은
+  //    revisionHistory를 넘기지 않으므로 저장할 때마다 기존 개정 이력이
+  //    통째로 사라지고 새 변경도 전혀 기록되지 않았다(= "제·개정 이력"
+  //    패널이 갱신되지 않던 원인). 이제 saveTemplateSetWithRevision()으로
+  //    교체해 변경 내용을 담은 개정 이력 한 줄을 자동 기록한다.
+  // 2) _reorder()는 item을 InspectionItemTemplate(...) 생성자로 일부
+  //    필드(id/order/title/shortTitle/type/description/ngReasons/
+  //    checklistRows/measurementTabs/photoSlotLabels/referenceImageUrls)만
+  //    옮기고 tableColumns/tableRows(PM 데이터 테이블) 등 나머지 필드는
+  //    전부 기본값으로 초기화해버려, 드래그로 순서만 바꿔도 PM 컬럼 데이터가
+  //    사라지는 손상이 있었다. copyWith(order: ...)로 교체해 다른 필드는
+  //    전혀 건드리지 않도록 수정했다.
+  Future<void> _persistWithRevision(
+    InspectionTemplateSet newSet, {
+    required String content,
+  }) async {
     final data = context.read<DataService>();
-    await data.saveTemplateSet(_set);
-    setState(() {});
+    final saved = await data.saveTemplateSetWithRevision(
+      newSet,
+      content: content,
+    );
+    setState(() => _set = saved);
   }
 
   Future<void> _addItem() async {
@@ -156,16 +176,10 @@ class _TemplateEditScreenState extends State<TemplateEditScreen> {
       ),
     );
     if (result != null) {
-      setState(() {
-        _set = InspectionTemplateSet(
-          id: _set.id,
-          groupId: _set.groupId,
-          customerId: _set.customerId,
-          name: _set.name,
-          items: [..._set.items, result],
-        );
-      });
-      await _persist();
+      await _persistWithRevision(
+        _set.copyWith(items: [..._set.items, result]),
+        content: '"${result.title}" 항목 추가',
+      );
     }
   }
 
@@ -178,31 +192,20 @@ class _TemplateEditScreenState extends State<TemplateEditScreen> {
     if (result != null) {
       final items = [..._set.items];
       items[index] = result;
-      setState(() {
-        _set = InspectionTemplateSet(
-          id: _set.id,
-          groupId: _set.groupId,
-          customerId: _set.customerId,
-          name: _set.name,
-          items: items,
-        );
-      });
-      await _persist();
+      await _persistWithRevision(
+        _set.copyWith(items: items),
+        content: '"${result.title}" 항목 내용 수정',
+      );
     }
   }
 
   Future<void> _deleteItem(int index) async {
+    final removedTitle = _set.items[index].title;
     final items = [..._set.items]..removeAt(index);
-    setState(() {
-      _set = InspectionTemplateSet(
-        id: _set.id,
-        groupId: _set.groupId,
-        customerId: _set.customerId,
-        name: _set.name,
-        items: items,
-      );
-    });
-    await _persist();
+    await _persistWithRevision(
+      _set.copyWith(items: items),
+      content: '"$removedTitle" 항목 삭제',
+    );
   }
 
   void _reorder(int oldIndex, int newIndex) {
@@ -210,32 +213,15 @@ class _TemplateEditScreenState extends State<TemplateEditScreen> {
     final items = [..._set.items];
     final item = items.removeAt(oldIndex);
     items.insert(newIndex, item);
-    // reassign order values sequentially
+    // reassign order values sequentially (다른 필드는 전혀 건드리지 않음)
     for (var i = 0; i < items.length; i++) {
-      items[i] = InspectionItemTemplate(
-        id: items[i].id,
-        order: i + 1,
-        title: items[i].title,
-        shortTitle: items[i].shortTitle,
-        type: items[i].type,
-        description: items[i].description,
-        ngReasons: items[i].ngReasons,
-        checklistRows: items[i].checklistRows,
-        measurementTabs: items[i].measurementTabs,
-        photoSlotLabels: items[i].photoSlotLabels,
-        referenceImageUrls: items[i].referenceImageUrls,
-      );
+      items[i] = items[i].copyWith(order: i + 1);
     }
-    setState(() {
-      _set = InspectionTemplateSet(
-        id: _set.id,
-        groupId: _set.groupId,
-        customerId: _set.customerId,
-        name: _set.name,
-        items: items,
-      );
-    });
-    _persist();
+    // 순서 변경은 내용 변경이 아니므로 개정 이력에는 기록하지 않는다
+    // (기존 saveTemplateSet 그대로 사용, revisionHistory는 보존).
+    final updated = _set.copyWith(items: items);
+    setState(() => _set = updated);
+    context.read<DataService>().saveTemplateSet(updated);
   }
 
   @override
@@ -380,16 +366,9 @@ class _TemplateEditScreenState extends State<TemplateEditScreen> {
       ),
     );
     if (result == true && ctrl.text.trim().isNotEmpty) {
-      setState(() {
-        _set = InspectionTemplateSet(
-          id: _set.id,
-          groupId: _set.groupId,
-          customerId: _set.customerId,
-          name: ctrl.text.trim(),
-          items: _set.items,
-        );
-      });
-      await _persist();
+      final updated = _set.copyWith(name: ctrl.text.trim());
+      setState(() => _set = updated);
+      await context.read<DataService>().saveTemplateSet(updated);
     }
   }
 }

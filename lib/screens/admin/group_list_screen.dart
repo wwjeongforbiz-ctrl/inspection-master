@@ -40,10 +40,7 @@ String _customerLabel(Customer c) {
 /// [공통/고유 항목 통합 관리] 공통 Pool에 연결된 설비군 이름을 "MP·MPn·LPO"
 /// 형태로 조합한다(툴팁 등 간단 표시용).
 String groupsForCommonPool(DataService data, CommonPoolId poolId) {
-  return data
-      .groupsForCommonPool(poolId)
-      .map((g) => g.name)
-      .join('·');
+  return data.groupsForCommonPool(poolId).map((g) => g.name).join('·');
 }
 
 /// 설비군 하나의 "공통(기본) + 고객사별 전용" 양식에 속한 검사 항목을 모두
@@ -63,16 +60,23 @@ List<_MergedItem> mergedItemsForGroup(
   final sets = customerFilter == null
       ? allSets
       : allSets
-          .where((s) => s.customerId == null || s.customerId == customerFilter)
-          .toList();
+            .where(
+              (s) => s.customerId == null || s.customerId == customerFilter,
+            )
+            .toList();
 
   final commonSet = allSets.firstWhere(
     (s) => s.customerId == null,
-    orElse: () =>
-        InspectionTemplateSet(id: '', groupId: groupId, name: '', items: const []),
+    orElse: () => InspectionTemplateSet(
+      id: '',
+      groupId: groupId,
+      name: '',
+      items: const [],
+    ),
   );
-  final commonFingerprints =
-      commonSet.items.map((it) => it.contentFingerprint).toSet();
+  final commonFingerprints = commonSet.items
+      .map((it) => it.contentFingerprint)
+      .toSet();
 
   final merged = <_MergedItem>[];
   for (final s in sets) {
@@ -434,7 +438,11 @@ class _GroupListScreenState extends State<GroupListScreen> {
   // [요청 반영] 사이드바 배지 숫자는 "양식(문서) 개수"가 아니라 "그 설비군에
   // 실제로 등록된 검사 항목 개수"(공통/고유 중복 제거 적용 후)를 보여준다.
   // mergedItemsForGroup()을 그대로 재사용해 항목 패널의 숫자와 항상 일치한다.
-  Widget _sidebarGroupTile(BuildContext context, DataService data, EquipGroup g) {
+  Widget _sidebarGroupTile(
+    BuildContext context,
+    DataService data,
+    EquipGroup g,
+  ) {
     final selected = g.id == _selectedGroupId;
     final itemCount = mergedItemsForGroup(data, g.id).length;
     return InkWell(
@@ -468,10 +476,7 @@ class _GroupListScreenState extends State<GroupListScreen> {
                 color: Colors.grey.shade200,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
-                '$itemCount',
-                style: const TextStyle(fontSize: 10.5),
-              ),
+              child: Text('$itemCount', style: const TextStyle(fontSize: 10.5)),
             ),
           ],
         ),
@@ -488,11 +493,7 @@ class _GroupListScreenState extends State<GroupListScreen> {
   //   - 적용 고객사 수 = 이 설비군을 실제로 쓰는 고객사 수
   //   - 적용 양식(전체) = 이 설비군에 실제로 존재하는 InspectionTemplateSet
   //     개수(공통 양식 1개 + 고객사별 전용 양식 개수) — 항목 개수가 아님.
-  Widget _statsPanel(
-    BuildContext context,
-    DataService data,
-    EquipGroup group,
-  ) {
+  Widget _statsPanel(BuildContext context, DataService data, EquipGroup group) {
     final sets = data.templateSetsForGroup(group.id);
     final customers = data.customersForGroup(group.id);
     final merged = mergedItemsForGroup(data, group.id);
@@ -587,7 +588,10 @@ class _GroupListScreenState extends State<GroupListScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
                 ),
               ),
               if (trailing != null) trailing,
@@ -622,11 +626,7 @@ class _GroupListScreenState extends State<GroupListScreen> {
 
   // 고객사 한 명의 적용 현황 한 줄 — 그 고객사가 실제로 보는 항목 수
   // (공통 항목 + 그 고객사만의 고유 항목)를 함께 보여준다.
-  Widget _customerStatRow(
-    DataService data,
-    EquipGroup group,
-    Customer c,
-  ) {
+  Widget _customerStatRow(DataService data, EquipGroup group, Customer c) {
     final merged = mergedItemsForGroup(data, group.id, customerFilter: c.id);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -635,7 +635,10 @@ class _GroupListScreenState extends State<GroupListScreen> {
           Expanded(
             child: Text(
               _customerLabel(c),
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -724,7 +727,10 @@ class _GroupListScreenState extends State<GroupListScreen> {
             ),
           ),
         ),
-        title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(
+          g.name,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
         subtitle: Text(
           tplCount == 0 ? '등록된 양식 없음' : '등록된 양식 $tplCount개 (공통/고객사별)',
         ),
@@ -910,10 +916,12 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     final sets = widget.customerFilter == null
         ? allSets
         : allSets
-            .where(
-              (s) => s.customerId == null || s.customerId == widget.customerFilter,
-            )
-            .toList();
+              .where(
+                (s) =>
+                    s.customerId == null ||
+                    s.customerId == widget.customerFilter,
+              )
+              .toList();
 
     // [요청 반영: 공통/고유 항목 자동 판별 — 중복 로직 없음] 병합(공통/고유
     // 중복 제거) 로직은 top-level mergedItemsForGroup() 하나로 모아, 좌측
@@ -950,7 +958,14 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       children: [
         _headerCard(context, data, sets, commonCount, specificCount),
         const SizedBox(height: 12),
-        _toolbar(context, data, sets, merged.length, commonCount, specificCount),
+        _toolbar(
+          context,
+          data,
+          sets,
+          merged.length,
+          commonCount,
+          specificCount,
+        ),
         const SizedBox(height: 10),
         Expanded(
           child: filtered.isEmpty
@@ -1255,10 +1270,16 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         Row(
           children: [
             categoryChip('전체 카테고리', null),
-            categoryChip(itemCategoryLabel(ItemCategory.appearance), ItemCategory.appearance),
+            categoryChip(
+              itemCategoryLabel(ItemCategory.appearance),
+              ItemCategory.appearance,
+            ),
             categoryChip(itemCategoryLabel(ItemCategory.hw), ItemCategory.hw),
             categoryChip(itemCategoryLabel(ItemCategory.sw), ItemCategory.sw),
-            categoryChip(itemCategoryLabel(ItemCategory.process), ItemCategory.process),
+            categoryChip(
+              itemCategoryLabel(ItemCategory.process),
+              ItemCategory.process,
+            ),
           ],
         ),
       ],
@@ -1369,7 +1390,10 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
               children: [
                 Text(
                   m.item.title,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (m.item.description.trim().isNotEmpty)
@@ -1377,7 +1401,10 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       m.item.description,
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey.shade500,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1421,7 +1448,11 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           ),
           IconButton(
             tooltip: '삭제',
-            icon: const Icon(Icons.delete_outline, size: 18, color: Colors.grey),
+            icon: const Icon(
+              Icons.delete_outline,
+              size: 18,
+              color: Colors.grey,
+            ),
             onPressed: () => _deleteItem(context, data, m),
           ),
           OutlinedButton.icon(
@@ -1431,7 +1462,10 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               minimumSize: const Size(0, 32),
-              textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
               side: BorderSide(color: Colors.grey.shade300),
             ),
           ),
@@ -1452,7 +1486,8 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
   ) {
     if (commonPool != null) {
       final linkedGroups = data.groupsForCommonPool(commonPool.poolId);
-      final allLinked = linkedGroups.length <= 1 ||
+      final allLinked =
+          linkedGroups.length <= 1 ||
           linkedGroups.every((g) => commonPool.linkedGroupIds.contains(g.id));
       final label = allLinked
           ? '${commonPoolShortLabel(commonPool.poolId)} 전체 적용'
@@ -1556,7 +1591,9 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       order:
           (target.items.isEmpty
               ? 0
-              : target.items.map((e) => e.order).reduce((a, b) => a > b ? a : b)) +
+              : target.items
+                    .map((e) => e.order)
+                    .reduce((a, b) => a > b ? a : b)) +
           1,
       title: '새 검사 항목',
       shortTitle: '새 항목',
@@ -1568,14 +1605,12 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       ),
     );
     if (result != null) {
-      await data.saveTemplateSet(
-        InspectionTemplateSet(
-          id: target.id,
-          groupId: target.groupId,
-          customerId: target.customerId,
-          name: target.name,
-          items: [...target.items, result],
-        ),
+      // [버그 수정: 개정 이력 미기록] copyWith 없이 생성자로 재구성하면
+      // revisionHistory가 유실되므로, 개정 이력을 자동 기록하는
+      // saveTemplateSetWithRevision()을 사용한다.
+      await data.saveTemplateSetWithRevision(
+        target.copyWith(items: [...target.items, result]),
+        content: '"${result.title}" 항목 추가',
       );
     }
   }
@@ -1635,8 +1670,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           ),
           actions: [
             TextButton(
-              onPressed: () =>
-                  Navigator.pop(ctx, _CommonEditChoice.thisOnly),
+              onPressed: () => Navigator.pop(ctx, _CommonEditChoice.thisOnly),
               child: const Text('이 설비군만 저장'),
             ),
             FilledButton(
@@ -1660,14 +1694,10 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     final items = [...m.set.items];
     final idx = items.indexWhere((e) => e.id == m.item.id);
     if (idx >= 0) items[idx] = result;
-    await data.saveTemplateSet(
-      InspectionTemplateSet(
-        id: m.set.id,
-        groupId: m.set.groupId,
-        customerId: m.set.customerId,
-        name: m.set.name,
-        items: items,
-      ),
+    // [버그 수정: 개정 이력 미기록] 아래 동일.
+    await data.saveTemplateSetWithRevision(
+      m.set.copyWith(items: items),
+      content: '"${result.title}" 항목 내용 수정',
     );
   }
 
@@ -1695,14 +1725,10 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     );
     if (confirmed == true) {
       final items = [...m.set.items]..removeWhere((e) => e.id == m.item.id);
-      await data.saveTemplateSet(
-        InspectionTemplateSet(
-          id: m.set.id,
-          groupId: m.set.groupId,
-          customerId: m.set.customerId,
-          name: m.set.name,
-          items: items,
-        ),
+      // [버그 수정: 개정 이력 미기록] 아래 동일.
+      await data.saveTemplateSetWithRevision(
+        m.set.copyWith(items: items),
+        content: '"${m.item.title}" 항목 삭제',
       );
     }
   }
