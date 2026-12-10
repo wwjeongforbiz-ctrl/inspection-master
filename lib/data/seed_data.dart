@@ -5004,10 +5004,7 @@ class SeedData {
         id: 'mpn_4_2_edgering_seasoning',
         order: 62,
       ),
-      sec['mp_4_3_rto_profile']!.copyWith(
-        id: 'mpn_4_3_rto_profile',
-        order: 63,
-      ),
+      sec['mp_4_3_rto_profile']!.copyWith(id: 'mpn_4_3_rto_profile', order: 63),
       sec['mp_4_4_tool_matching']!.copyWith(
         id: 'mpn_4_4_tool_matching',
         order: 64,
@@ -5591,10 +5588,7 @@ class SeedData {
         id: 'lpo_4_2_edgering_seasoning',
         order: 60,
       ),
-      sec['mp_4_3_rto_profile']!.copyWith(
-        id: 'lpo_4_3_rto_profile',
-        order: 61,
-      ),
+      sec['mp_4_3_rto_profile']!.copyWith(id: 'lpo_4_3_rto_profile', order: 61),
       sec['mp_4_4_tool_matching']!.copyWith(
         id: 'lpo_4_4_tool_matching',
         order: 62,
@@ -10825,6 +10819,479 @@ class SeedData {
           lprrCxmt.id: spec['cxmtId']!,
           rpnaKr.id: spec['rpnaKrId']!,
           rpnaOs.id: spec['rpnaOsId']!,
+        },
+      );
+    }).toList();
+  }
+
+  /// ATM 공통 Pool 스펙(48건). MP(SEC)/MP_SKH/MPn/LPO/LPO_SKH 5개 양식 전체에서
+  /// InspectionItemTemplate.contentEqualsIgnoringPmCount 기준(제목 번호를 뺀
+  /// 나머지 전체 필드 완전 동일, ATM은 전 설비군이 PM1/PM2 2챔버로 PM 개수
+  /// 차이 자체가 없음)으로 비교해 "완전히 동일하다"고 확정된 48개 항목이다.
+  /// Pool 원본은 MP(SEC) 내용을 기준으로 저장한다.
+  static List<Map<String, String>> _atmCommonPoolSpecs() => const [
+    {
+      'id': 'common_atm_sticker',
+      // title: Sticker 부착 확인 (OK / NG)
+      'mpId': 'mp_1_1_sticker',
+      'mpSkhId': 'mp_skh_1_1_sticker',
+      'mpnId': 'mpn_1_1_sticker',
+      'lpoId': 'lpo_1_1_sticker',
+      'lpoSkhId': 'lpo_skh_1_1_sticker',
+    },
+    {
+      'id': 'common_atm_imark',
+      // title: I-Mark 확인 (OK / NG)
+      'mpId': 'mp_1_2_imark',
+      'mpSkhId': 'mp_skh_1_2_imark',
+      'mpnId': 'mpn_1_2_imark',
+      'lpoId': 'lpo_1_2_imark',
+      'lpoSkhId': 'lpo_skh_1_2_imark',
+    },
+    {
+      'id': 'common_atm_cover',
+      // title: Cover류 부착 확인 (OK / NG)
+      'mpId': 'mp_1_3_cover',
+      'mpSkhId': 'mp_skh_1_3_cover',
+      'mpnId': 'mpn_1_3_cover',
+      'lpoId': 'lpo_1_3_cover',
+      'lpoSkhId': 'lpo_skh_1_3_cover',
+    },
+    {
+      'id': 'common_atm_paint',
+      // title: 외관 도색 확인 (OK / NG)
+      'mpId': 'mp_1_4_paint',
+      'mpSkhId': 'mp_skh_1_4_paint',
+      'mpnId': 'mpn_1_4_paint',
+      'lpoId': 'lpo_1_4_paint',
+      'lpoSkhId': 'lpo_skh_1_4_paint',
+    },
+    {
+      'id': 'common_atm_label',
+      // title: 표시 Label 부착 확인 (OK / NG)
+      'mpId': 'mp_1_5_label',
+      'mpSkhId': 'mp_skh_1_5_label',
+      'mpnId': 'mpn_1_5_label',
+      'lpoId': 'lpo_1_5_label',
+      'lpoSkhId': 'lpo_skh_1_5_label',
+    },
+    {
+      'id': 'common_atm_processkit',
+      // title: Process Kit 육안 확인 (OK / NG)
+      'mpId': 'mp_1_7_processkit',
+      'mpSkhId': 'mp_skh_1_7_processkit',
+      'mpnId': 'mpn_1_7_processkit',
+      'lpoId': 'lpo_1_7_processkit',
+      'lpoSkhId': 'lpo_skh_1_7_processkit',
+    },
+    {
+      'id': 'common_atm_emo_cover',
+      // title: EMO Cover 장착 확인 (국내 SEC 미 장착)
+      'mpId': 'mp_1_8_emo_cover',
+      'mpSkhId': 'mp_skh_1_8_emo_cover',
+      'mpnId': 'mpn_1_8_emo_cover',
+      'lpoId': 'lpo_1_8_emo_cover',
+      'lpoSkhId': 'lpo_skh_1_8_emo_cover',
+    },
+    {
+      'id': 'common_atm_lamp_vacpack',
+      // title: Lamp 진공 포장
+      'mpId': 'mp_1_9_lamp_vacpack',
+      'mpSkhId': 'mp_skh_1_9_lamp_vacpack',
+      'mpnId': 'mpn_1_9_lamp_vacpack',
+      'lpoId': 'lpo_1_9_lamp_vacpack',
+      'lpoSkhId': 'lpo_skh_1_9_lamp_vacpack',
+    },
+    {
+      'id': 'common_atm_exhaust_fix',
+      // title: 출하 시 Exhaust Line 고정
+      'mpId': 'mp_1_10_exhaust_fix',
+      'mpSkhId': 'mp_skh_1_10_exhaust_fix',
+      'mpnId': 'mpn_1_10_exhaust_fix',
+      'lpoId': 'lpo_1_10_exhaust_fix',
+      'lpoSkhId': 'lpo_skh_1_10_exhaust_fix',
+    },
+    {
+      'id': 'common_atm_gasbox_damper',
+      // title: Gas Box Damper 추가
+      'mpId': 'mp_1_11_gasbox_damper',
+      'mpSkhId': 'mp_skh_1_11_gasbox_damper',
+      'mpnId': 'mpn_1_11_gasbox_damper',
+      'lpoId': 'lpo_1_11_gasbox_damper',
+      'lpoSkhId': 'lpo_skh_1_11_gasbox_damper',
+    },
+    {
+      'id': 'common_atm_chamber_leak',
+      // title: Chamber Leak Check (Test Value)
+      'mpId': 'mp_2_1_chamber_leak',
+      'mpSkhId': 'mp_skh_2_1_chamber_leak',
+      'mpnId': 'mpn_2_1_chamber_leak',
+      'lpoId': 'lpo_2_1_chamber_leak',
+      'lpoSkhId': 'lpo_skh_2_1_chamber_leak',
+    },
+    {
+      'id': 'common_atm_pressure_control',
+      // title: Pressure Control Check (Test Value)
+      'mpId': 'mp_2_6_pressure_control',
+      'mpSkhId': 'mp_skh_2_7_pressure_control',
+      'mpnId': 'mpn_2_5_pressure_control',
+      'lpoId': 'lpo_2_5_pressure_control',
+      'lpoSkhId': 'lpo_skh_2_7_pressure_control',
+    },
+    {
+      'id': 'common_atm_baratron_setting',
+      // title: Baratron Gauge Setting Check (Value)
+      'mpId': 'mp_2_8_baratron_setting',
+      'mpSkhId': 'mp_skh_2_9_baratron_setting',
+      'mpnId': 'mpn_2_7_baratron_setting',
+      'lpoId': 'lpo_2_7_baratron_setting',
+      'lpoSkhId': 'lpo_skh_2_9_baratron_setting',
+    },
+    {
+      'id': 'common_atm_pcw_flow',
+      // title: PCW Flow Check
+      'mpId': 'mp_2_12_pcw_flow',
+      'mpSkhId': 'mp_skh_2_13_pcw_flow',
+      'mpnId': 'mpn_2_11_pcw_flow',
+      'lpoId': 'lpo_2_11_pcw_flow',
+      'lpoSkhId': 'lpo_skh_2_13_pcw_flow',
+    },
+    {
+      'id': 'common_atm_eurotherm',
+      // title: Eurotherm Setting Check (OK / NG)
+      'mpId': 'mp_2_13_eurotherm',
+      'mpSkhId': 'mp_skh_2_14_eurotherm',
+      'mpnId': 'mpn_2_12_eurotherm',
+      'lpoId': 'lpo_2_12_eurotherm',
+      'lpoSkhId': 'lpo_skh_2_14_eurotherm',
+    },
+    {
+      'id': 'common_atm_pt_gauge_zero',
+      // title: PT Gauge Zero Check
+      'mpId': 'mp_2_14_pt_gauge_zero',
+      'mpSkhId': 'mp_skh_2_15_pt_gauge_zero',
+      'mpnId': 'mpn_2_13_pt_gauge_zero',
+      'lpoId': 'lpo_2_13_pt_gauge_zero',
+      'lpoSkhId': 'lpo_skh_2_15_pt_gauge_zero',
+    },
+    {
+      'id': 'common_atm_smoke_detector',
+      // title: Smoke Detector Check
+      'mpId': 'mp_2_18_smoke_detector',
+      'mpSkhId': 'mp_skh_2_17_smoke_detector',
+      'mpnId': 'mpn_2_17_smoke_detector',
+      'lpoId': 'lpo_2_15_smoke_detector',
+      'lpoSkhId': 'lpo_skh_2_17_smoke_detector',
+    },
+    {
+      'id': 'common_atm_maglev1',
+      // title: K-Maglev Check (1) - 기본 항목
+      'mpId': 'mp_2_19_maglev',
+      'mpSkhId': 'mp_skh_2_18_maglev',
+      'mpnId': 'mpn_2_18_maglev',
+      'lpoId': 'lpo_2_16_maglev',
+      'lpoSkhId': 'lpo_skh_2_18_maglev',
+    },
+    {
+      'id': 'common_atm_maglev2',
+      // title: K-Maglev Check (2) - Maglev 부상 Gain Check
+      'mpId': 'mp_2_19a_maglev_gain',
+      'mpSkhId': 'mp_skh_2_18a_maglev_gain',
+      'mpnId': 'mpn_2_18a_maglev_gain',
+      'lpoId': 'lpo_2_16a_maglev_gain',
+      'lpoSkhId': 'lpo_skh_2_18a_maglev_gain',
+    },
+    {
+      'id': 'common_atm_maglev3',
+      // title: K-Maglev Check (3) - Maglev Motor Gain Check
+      'mpId': 'mp_2_19b_maglev_motor_gain',
+      'mpSkhId': 'mp_skh_2_18b_maglev_motor_gain',
+      'mpnId': 'mpn_2_18b_maglev_motor_gain',
+      'lpoId': 'lpo_2_16b_maglev_motor_gain',
+      'lpoSkhId': 'lpo_skh_2_18b_maglev_motor_gain',
+    },
+    {
+      'id': 'common_atm_maglev4',
+      // title: K-Maglev Check (4) - Maglev Hall Optimize Option Check
+      'mpId': 'mp_2_19c_maglev_hall_optimize',
+      'mpSkhId': 'mp_skh_2_18c_maglev_hall_optimize',
+      'mpnId': 'mpn_2_18c_maglev_hall_optimize',
+      'lpoId': 'lpo_2_16c_maglev_hall_optimize',
+      'lpoSkhId': 'lpo_skh_2_18c_maglev_hall_optimize',
+    },
+    {
+      'id': 'common_atm_baseplate',
+      // title: Base Plate ~ Wafer 높이 확인
+      'mpId': 'mp_2_20_baseplate_wafer',
+      'mpSkhId': 'mp_skh_2_19_baseplate_wafer',
+      'mpnId': 'mpn_2_19_baseplate_wafer',
+      'lpoId': 'lpo_2_17_baseplate_wafer',
+      'lpoSkhId': 'lpo_skh_2_19_baseplate_wafer',
+    },
+    {
+      'id': 'common_atm_signal_tower',
+      // title: Signal Tower Check (OK / NG)
+      'mpId': 'mp_2_21_signal_tower',
+      'mpSkhId': 'mp_skh_2_20_signal_tower',
+      'mpnId': 'mpn_2_20_signal_tower',
+      'lpoId': 'lpo_2_18_signal_tower',
+      'lpoSkhId': 'lpo_skh_2_20_signal_tower',
+    },
+    {
+      'id': 'common_atm_pyro_setting',
+      // title: Pyrometer Setting Check (OK / NG)
+      'mpId': 'mp_2_22_pyro_setting',
+      'mpSkhId': 'mp_skh_2_21_pyro_setting',
+      'mpnId': 'mpn_2_21_pyro_setting',
+      'lpoId': 'lpo_2_19_pyro_setting',
+      'lpoSkhId': 'lpo_skh_2_21_pyro_setting',
+    },
+    {
+      'id': 'common_atm_pyro_sn',
+      // title: Pyrometer Serial Number Check
+      'mpId': 'mp_2_23_pyro_sn',
+      'mpSkhId': 'mp_skh_2_22_pyro_sn',
+      'mpnId': 'mpn_2_22_pyro_sn',
+      'lpoId': 'lpo_2_20_pyro_sn',
+      'lpoSkhId': 'lpo_skh_2_22_pyro_sn',
+    },
+    {
+      'id': 'common_atm_blackbody',
+      // title: Black Body Calibration Check
+      'mpId': 'mp_2_24_blackbody',
+      'mpSkhId': 'mp_skh_2_23_blackbody',
+      'mpnId': 'mpn_2_23_blackbody',
+      'lpoId': 'lpo_2_21_blackbody',
+      'lpoSkhId': 'lpo_skh_2_23_blackbody',
+    },
+    {
+      'id': 'common_atm_response_cal',
+      // title: Response Calibration Check
+      'mpId': 'mp_2_25_response_cal',
+      'mpSkhId': 'mp_skh_2_24_response_cal',
+      'mpnId': 'mpn_2_24_response_cal',
+      'lpoId': 'lpo_2_22_response_cal',
+      'lpoSkhId': 'lpo_skh_2_24_response_cal',
+    },
+    {
+      'id': 'common_atm_reflection',
+      // title: Reflection Check
+      'mpId': 'mp_2_26_reflection',
+      'mpSkhId': 'mp_skh_2_25_reflection',
+      'mpnId': 'mpn_2_25_reflection',
+      'lpoId': 'lpo_2_23_reflection',
+      'lpoSkhId': 'lpo_skh_2_25_reflection',
+    },
+    {
+      'id': 'common_atm_auto_response',
+      // title: Auto Response Reflection Check
+      'mpId': 'mp_2_27_auto_response',
+      'mpSkhId': 'mp_skh_2_26_auto_response',
+      'mpnId': 'mpn_2_26_auto_response',
+      'lpoId': 'lpo_2_24_auto_response',
+      'lpoSkhId': 'lpo_skh_2_26_auto_response',
+    },
+    {
+      'id': 'common_atm_lamp_pyro_zone',
+      // title: Lamp Check
+      'mpId': 'mp_2_28_lamp_pyro_zone',
+      'mpSkhId': 'mp_skh_2_27a_lamp_pyro_zone',
+      'mpnId': 'mpn_2_27_lamp_pyro_zone',
+      'lpoId': 'lpo_2_25_lamp_pyro_zone',
+      'lpoSkhId': 'lpo_skh_2_27_lamp_pyro_zone',
+    },
+    {
+      'id': 'common_atm_lamp_watt',
+      // title: Lamp Check - Watt/수량/Lot
+      'mpId': 'mp_2_28_lamp_watt',
+      'mpSkhId': 'mp_skh_2_27b_lamp_watt',
+      'mpnId': 'mpn_2_27_lamp_watt',
+      'lpoId': 'lpo_2_25_lamp_watt',
+      'lpoSkhId': 'lpo_skh_2_27_lamp_watt',
+    },
+    {
+      'id': 'common_atm_mux_power',
+      // title: Mux Board Power Set Check
+      'mpId': 'mp_2_29_mux_power',
+      'mpSkhId': 'mp_skh_2_28_mux_power',
+      'mpnId': 'mpn_2_28_mux_power',
+      'lpoId': 'lpo_2_26_mux_power',
+      'lpoSkhId': 'lpo_skh_2_28_mux_power',
+    },
+    {
+      'id': 'common_atm_efem_fluorescent',
+      // title: EFEM 형광등 Type 확인
+      'mpId': 'mp_2_30_efem_fluorescent',
+      'mpSkhId': 'mp_skh_2_29_efem_fluorescent',
+      'mpnId': 'mpn_2_29_efem_fluorescent',
+      'lpoId': 'lpo_2_27_efem_fluorescent',
+      'lpoSkhId': 'lpo_skh_2_29_efem_fluorescent',
+    },
+    {
+      'id': 'common_atm_robot_sn',
+      // title: Robot Serial Number
+      'mpId': 'mp_2_32_robot_sn',
+      'mpSkhId': 'mp_skh_2_31_robot_sn',
+      'mpnId': 'mpn_2_31_robot_sn',
+      'lpoId': 'lpo_2_29_robot_sn',
+      'lpoSkhId': 'lpo_skh_2_31_robot_sn',
+    },
+    {
+      'id': 'common_atm_robot_data',
+      // title: Robot Data
+      'mpId': 'mp_2_34_robot_data',
+      'mpSkhId': 'mp_skh_2_35_robot_data',
+      'mpnId': 'mpn_2_33_robot_data',
+      'lpoId': 'lpo_2_31_robot_data',
+      'lpoSkhId': 'lpo_skh_2_35_robot_data',
+    },
+    {
+      'id': 'common_atm_robot_teaching',
+      // title: Robot Data - Teaching Data
+      'mpId': 'mp_2_34b_robot_teaching',
+      'mpSkhId': 'mp_skh_2_35b_robot_teaching',
+      'mpnId': 'mpn_2_33b_robot_teaching',
+      'lpoId': 'lpo_2_31b_robot_teaching',
+      'lpoSkhId': 'lpo_skh_2_35b_robot_teaching',
+    },
+    {
+      'id': 'common_atm_processed_sn',
+      // title: 가공품 Serial Number Check
+      'mpId': 'mp_2_35_processed_sn',
+      'mpSkhId': 'mp_skh_2_36_processed_sn',
+      'mpnId': 'mpn_2_34_processed_sn',
+      'lpoId': 'lpo_2_32_processed_sn',
+      'lpoSkhId': 'lpo_skh_2_36_processed_sn',
+    },
+    {
+      'id': 'common_atm_heaterblock_gn2',
+      // title: Heater Block GN2 Check
+      'mpId': 'mp_2_37_heaterblock_gn2',
+      'mpSkhId': 'mp_skh_2_38_heaterblock_gn2',
+      'mpnId': 'mpn_2_36_heaterblock_gn2',
+      'lpoId': 'lpo_2_34_heaterblock_gn2',
+      'lpoSkhId': 'lpo_skh_2_38_heaterblock_gn2',
+    },
+    {
+      'id': 'common_atm_regulator_pt',
+      // title: Regulator PT Pressure Check
+      'mpId': 'mp_2_38_regulator_pt',
+      'mpSkhId': 'mp_skh_2_39_regulator_pt',
+      'mpnId': 'mpn_2_37_regulator_pt',
+      'lpoId': 'lpo_2_35_regulator_pt',
+      'lpoSkhId': 'lpo_skh_2_39_regulator_pt',
+    },
+    {
+      'id': 'common_atm_o2_analyzer_vv',
+      // title: O2 Analyzer V/V Check
+      'mpId': 'mp_2_39_o2_analyzer_vv',
+      'mpSkhId': 'mp_skh_2_40_o2_analyzer_vv',
+      'mpnId': 'mpn_2_38_o2_analyzer_vv',
+      'lpoId': 'lpo_2_36_o2_analyzer_vv',
+      'lpoSkhId': 'lpo_skh_2_40_o2_analyzer_vv',
+    },
+    {
+      'id': 'common_atm_gn2_leak',
+      // title: GN2 Line Leak Check (Initial Pressure: 0.4~0.6MPa)
+      'mpId': 'mp_2_40_gn2_leak',
+      'mpSkhId': 'mp_skh_2_42_gn2_leak',
+      'mpnId': 'mpn_2_39_gn2_leak',
+      'lpoId': 'lpo_2_37_gn2_leak',
+      'lpoSkhId': 'lpo_skh_2_42_gn2_leak',
+    },
+    {
+      'id': 'common_atm_hot_cycle',
+      // title: Hot Cycle Test (100slot / Chamber)
+      'mpId': 'mp_4_1_hot_cycle',
+      'mpSkhId': 'mp_skh_4_1_hot_cycle',
+      'mpnId': 'mpn_4_1_hot_cycle',
+      'lpoId': 'lpo_4_1_hot_cycle',
+      'lpoSkhId': 'lpo_skh_4_1_hot_cycle',
+    },
+    {
+      'id': 'common_atm_edgering_seasoning',
+      // title: Edge Ring RTO Seasoning
+      'mpId': 'mp_4_2_edgering_seasoning',
+      'mpSkhId': 'mp_skh_4_3_edgering_seasoning',
+      'mpnId': 'mpn_4_2_edgering_seasoning',
+      'lpoId': 'lpo_4_2_edgering_seasoning',
+      'lpoSkhId': 'lpo_skh_4_3_edgering_seasoning',
+    },
+    {
+      'id': 'common_atm_rto_profile',
+      // title: RTO Profile (Zero Offset)
+      'mpId': 'mp_4_3_rto_profile',
+      'mpSkhId': 'mp_skh_4_4_rto_profile',
+      'mpnId': 'mpn_4_3_rto_profile',
+      'lpoId': 'lpo_4_3_rto_profile',
+      'lpoSkhId': 'lpo_skh_4_4_rto_profile',
+    },
+    {
+      'id': 'common_atm_particle_management',
+      // title: Particle Management Actions
+      'mpId': 'mp_4_5_particle_management',
+      'mpSkhId': 'mp_skh_4_6_particle_management',
+      'mpnId': 'mpn_4_5_particle_management',
+      'lpoId': 'lpo_4_5_particle_management',
+      'lpoSkhId': 'lpo_skh_4_6_particle_management',
+    },
+    {
+      'id': 'common_atm_particle_test',
+      // title: Particle Test (Clean Booth 적용, FFU 미가동)
+      'mpId': 'mp_4_6_particle_test',
+      'mpSkhId': 'mp_skh_4_7_particle_test',
+      'mpnId': 'mpn_4_6_particle_test',
+      'lpoId': 'lpo_4_6_particle_test',
+      'lpoSkhId': 'lpo_skh_4_7_particle_test',
+    },
+    {
+      'id': 'common_atm_wire_connection_check_1',
+      // title: WIRE CONNECTION CHECK (1)
+      'mpId': 'mp_5_wire_connection_check_1',
+      'mpSkhId': 'mp_skh_5_wire_connection_check_1',
+      'mpnId': 'mpn_5_wire_connection_check_1',
+      'lpoId': 'lpo_5_wire_connection_check_1',
+      'lpoSkhId': 'lpo_skh_5_wire_connection_check_1',
+    },
+    {
+      'id': 'common_atm_wire_connection_check_2',
+      // title: WIRE CONNECTION CHECK (2)
+      'mpId': 'mp_5_wire_connection_check_2',
+      'mpSkhId': 'mp_skh_5_wire_connection_check_2',
+      'mpnId': 'mpn_5_wire_connection_check_2',
+      'lpoId': 'lpo_5_wire_connection_check_2',
+      'lpoSkhId': 'lpo_skh_5_wire_connection_check_2',
+    },
+  ];
+
+  /// ATM 공통 Pool 초기 시드 데이터 48건을 생성한다. [mp]/[mpSkh]/[mpn]/[lpo]/
+  /// [lpoSkh]는 이미 생성된 5개 양식(InspectionTemplateSet)을 그대로 전달받아,
+  /// 그 안에서 실제 item을 찾아 Pool 원본(item)과 setItemIds를 구성한다
+  /// (vacCommonPoolItems()와 동일한 패턴).
+  static List<CommonInspectionItem> atmCommonPoolItems({
+    required InspectionTemplateSet mp,
+    required InspectionTemplateSet mpSkh,
+    required InspectionTemplateSet mpn,
+    required InspectionTemplateSet lpo,
+    required InspectionTemplateSet lpoSkh,
+  }) {
+    InspectionItemTemplate findIn(InspectionTemplateSet set, String id) =>
+        set.items.firstWhere((it) => it.id == id);
+
+    return _atmCommonPoolSpecs().map((spec) {
+      final mpItem = findIn(mp, spec['mpId']!);
+      return CommonInspectionItem(
+        id: spec['id']!,
+        poolId: CommonPoolId.atm,
+        // Pool 원본은 MP(SEC) 내용을 기준으로 저장한다.
+        item: mpItem.copyWith(id: spec['id']!),
+        linkedGroupIds: const ['grp_mp', 'grp_mpn', 'grp_lpo'],
+        setItemIds: {
+          mp.id: spec['mpId']!,
+          mpSkh.id: spec['mpSkhId']!,
+          mpn.id: spec['mpnId']!,
+          lpo.id: spec['lpoId']!,
+          lpoSkh.id: spec['lpoSkhId']!,
         },
       );
     }).toList();

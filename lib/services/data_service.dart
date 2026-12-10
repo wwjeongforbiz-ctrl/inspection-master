@@ -376,17 +376,22 @@ class DataService extends ChangeNotifier {
     final rpnaKr = SeedData.rpnaKrTemplateSet();
     final rpnaOs = SeedData.rpnaOsTemplateSet();
     final lprrCxmt = SeedData.rtpTemplateSet();
+    final mp = SeedData.mpTemplateSet();
+    final mpSkh = SeedData.mpSkhTemplateSet();
+    final mpn = SeedData.mpnTemplateSet();
+    final lpo = SeedData.lpoTemplateSet();
+    final lpoSkh = SeedData.lpoSkhTemplateSet();
     for (final t in [
       lr,
       lprr,
       rpnaKr,
       rpnaOs,
       lprrCxmt,
-      SeedData.mpTemplateSet(),
-      SeedData.mpSkhTemplateSet(),
-      SeedData.mpnTemplateSet(),
-      SeedData.lpoTemplateSet(),
-      SeedData.lpoSkhTemplateSet(),
+      mp,
+      mpSkh,
+      mpn,
+      lpo,
+      lpoSkh,
     ]) {
       await _templatesBox.put(t.id, t.toJson());
     }
@@ -418,6 +423,24 @@ class DataService extends ChangeNotifier {
         await _commonPoolItemsBox.put(common.id, common.toJson());
       }
       await _metaBox.put('vacCommonPoolSeeded', true);
+    }
+    // [요청 반영: ATM 공통 Pool 최초 1회 시드] "ATM 5개 양식(MP/MP_SKH/MPn/
+    // LPO/LPO_SKH) 전체에서 완전 동일하다고 확정된 48개 항목"을
+    // CommonInspectionItem(ATM Pool)으로 등록한다. vacCommonPoolSeeded와
+    // 동일한 설계: _commonPoolItemsBox는 관리자가 직접 수정하는 데이터이므로
+    // 'atmCommonPoolSeeded' 플래그로 최초 1회만 주입하고, 이후에는 관리자가
+    // Pool에서 직접 수정/삭제한 내용을 그대로 보존한다.
+    if (_metaBox.get('atmCommonPoolSeeded') != true) {
+      for (final common in SeedData.atmCommonPoolItems(
+        mp: mp,
+        mpSkh: mpSkh,
+        mpn: mpn,
+        lpo: lpo,
+        lpoSkh: lpoSkh,
+      )) {
+        await _commonPoolItemsBox.put(common.id, common.toJson());
+      }
+      await _metaBox.put('atmCommonPoolSeeded', true);
     }
   }
 
