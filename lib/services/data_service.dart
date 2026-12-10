@@ -335,7 +335,15 @@ class DataService extends ChangeNotifier {
     // 추가/수정한 항목이 있는 경우)에는 영향을 주지 않는다. seedVersion을
     // 올려 _seed()가 다시 실행되도록 한다(_commonPoolItemsBox 자체는 clear
     // 대상이 아니므로 기존 Pool 데이터는 보존됨).
-    const seedVersion = 47;
+    // v48: ATM 설비군의 미구현 검수 양식 3종을 신규 구현하여 등록.
+    // mpnTemplateSet()(MPn, 공통양식), lpoTemplateSet()(LPO, 공통양식),
+    // lpoSkhTemplateSet()(LPO_SKH, cust_skh 오버라이드, LPO 대비 He Leak
+    // Check(2.2, PM3는 ATM 2챔버 구조상 N/A 안내)·Regulator Leak Check(2.3,
+    // 원본에 누락되어 있던 항목을 요청에 따라 LPO 2.2.2 내용으로 신규 추가,
+    // Rev.E12로 개정 이력 반영)만 차이나는 항목으로 추가하고 나머지는
+    // copyWith로 재사용)을 mpTemplateSet()/mpSkhTemplateSet() 패턴과 동일하게
+    // 구현했다. seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 48;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -376,6 +384,9 @@ class DataService extends ChangeNotifier {
       lprrCxmt,
       SeedData.mpTemplateSet(),
       SeedData.mpSkhTemplateSet(),
+      SeedData.mpnTemplateSet(),
+      SeedData.lpoTemplateSet(),
+      SeedData.lpoSkhTemplateSet(),
     ]) {
       await _templatesBox.put(t.id, t.toJson());
     }
