@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../screens/admin/admin_home_screen.dart';
+import '../screens/admin/common_pool_screen.dart';
 import '../screens/admin/group_list_screen.dart';
 import '../screens/admin/org_manage_screen.dart';
 import '../screens/admin/revision_history_screen.dart';
@@ -21,6 +22,7 @@ enum AppSection {
   home,
   history,
   templates,
+  commonPool,
   revision,
   org,
   admin,
@@ -109,6 +111,17 @@ class AppSidebar extends StatelessWidget {
             Icons.post_add,
             '양식 관리',
             section: AppSection.templates,
+          ),
+          // [요청 반영] "ATM 공통/VAC 공통을 따로 확인할 수 있는 카테고리가
+          // 안 보인다"는 지적에 따라, 각 설비군 화면에 배지로만 흩어져
+          // 보이던 공통 Pool 항목(ATM 48개/VAC 17개)을 한 화면에 모아보는
+          // 전용 메뉴를 복원한다(이전 CommonPoolScreen과 달리 현재
+          // setItemIds 기반 모델에 맞춰 새로 작성).
+          _navItem(
+            context,
+            Icons.hub,
+            '공통 양식 (ATM/VAC)',
+            section: AppSection.commonPool,
           ),
           _navItem(
             context,
@@ -213,6 +226,7 @@ void navigateToSection(BuildContext context, AppSection section) {
     AppSection.home => throw StateError('unreachable'),
     AppSection.history => const HistoryScreen(),
     AppSection.templates => const GroupListScreen(),
+    AppSection.commonPool => const CommonPoolScreen(),
     AppSection.revision => const RevisionHistoryScreen(),
     AppSection.org => const OrgManageScreen(),
     AppSection.admin => const AdminHomeScreen(),
