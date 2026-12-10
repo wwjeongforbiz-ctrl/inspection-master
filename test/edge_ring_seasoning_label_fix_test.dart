@@ -44,7 +44,7 @@ void main() {
         inspectorName: '테스트 검사자',
       );
       final edgeRingItem = session.items.firstWhere(
-        (i) => i.templateId == 'rtp_4_4_edge_ring_seasoning',
+        (i) => i.templateId == 'rtp_4_3_edge_ring_seasoning',
       );
       expect(edgeRingItem.tableRows.length, 6);
       expect(edgeRingItem.tableRows[0].label, 'CH#A');
@@ -54,7 +54,7 @@ void main() {
 
       // 2단계: "이미 seedVersion=12(구버전 라벨 구조)로 시딩되어 있던 기존
       // 사용자 브라우저"를 재현한다. _templatesBox 안의
-      // rtp_4_4_edge_ring_seasoning 템플릿의 라벨/Spec을 구버전 값으로
+      // rtp_4_3_edge_ring_seasoning 템플릿의 라벨/Spec을 구버전 값으로
       // 되돌리고, meta의 seedVersion도 12로 되돌린다. 세션도 동일하게
       // 구버전 라벨/Spec으로 되돌린다.
       final templatesBox = await Hive.openBox('template_sets');
@@ -78,7 +78,7 @@ void main() {
             .map((e) => Map<dynamic, dynamic>.from(e as Map))
             .toList();
         if (items.any(
-          (it) => it['id'] == 'rtp_4_4_edge_ring_seasoning',
+          (it) => it['id'] == 'rtp_4_3_edge_ring_seasoning',
         )) {
           rtpSetKey = key as String;
           rtpSetJson = raw;
@@ -88,14 +88,14 @@ void main() {
       expect(
         rtpSetKey,
         isNotNull,
-        reason: 'rtp_4_4_edge_ring_seasoning 템플릿을 찾지 못함',
+        reason: 'rtp_4_3_edge_ring_seasoning 템플릿을 찾지 못함',
       );
 
       final items = (rtpSetJson!['items'] as List)
           .map((e) => Map<dynamic, dynamic>.from(e as Map))
           .toList();
       final idx = items.indexWhere(
-        (it) => it['id'] == 'rtp_4_4_edge_ring_seasoning',
+        (it) => it['id'] == 'rtp_4_3_edge_ring_seasoning',
       );
       final buggyItem = Map<dynamic, dynamic>.from(items[idx]);
       final rows = (buggyItem['tableRows'] as List)
@@ -122,7 +122,7 @@ void main() {
           .map((e) => Map<dynamic, dynamic>.from(e as Map))
           .toList();
       final rawEdgeRingItem = rawItems.firstWhere(
-        (i) => i['templateId'] == 'rtp_4_4_edge_ring_seasoning',
+        (i) => i['templateId'] == 'rtp_4_3_edge_ring_seasoning',
       );
       final rawRows = (rawEdgeRingItem['tableRows'] as List)
           .map((e) => Map<dynamic, dynamic>.from(e as Map))
@@ -150,7 +150,7 @@ void main() {
 
       final restoredTemplateSet = data2.templateSetFor(group.id, customer.id)!;
       final restoredTemplate = restoredTemplateSet.items.firstWhere(
-        (t) => t.id == 'rtp_4_4_edge_ring_seasoning',
+        (t) => t.id == 'rtp_4_3_edge_ring_seasoning',
       );
       expect(restoredTemplate.tableRows.length, 6);
       expect(
@@ -168,7 +168,7 @@ void main() {
         (s) => s.id == session.id,
       );
       final restoredEdgeRingItem = restoredSession.items.firstWhere(
-        (i) => i.templateId == 'rtp_4_4_edge_ring_seasoning',
+        (i) => i.templateId == 'rtp_4_3_edge_ring_seasoning',
       );
       expect(restoredEdgeRingItem.tableRows.length, 6);
       expect(restoredEdgeRingItem.tableRows[0].label, 'CH#A');
@@ -190,7 +190,7 @@ void main() {
         inspectorName: '테스트 검사자2',
       );
       final newEdgeRingItem = newSession.items.firstWhere(
-        (i) => i.templateId == 'rtp_4_4_edge_ring_seasoning',
+        (i) => i.templateId == 'rtp_4_3_edge_ring_seasoning',
       );
       expect(newEdgeRingItem.tableRows[0].label, 'CH#A');
       expect(newEdgeRingItem.tableRows[0].specText, '>20매');

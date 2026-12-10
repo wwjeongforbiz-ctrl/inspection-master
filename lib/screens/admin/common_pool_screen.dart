@@ -7,6 +7,7 @@ import '../../services/data_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/item_category.dart';
 import '../../widgets/app_shell.dart';
+import 'item_document_preview_screen.dart';
 import 'item_edit_screen.dart';
 
 /// ATM/VAC 공통 Pool 전용 화면.
@@ -267,16 +268,13 @@ class _PoolItemRow extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           IconButton(
-            tooltip: '미리보기',
+            tooltip: '미리보기 (Word/PDF 형태)',
             icon: const Icon(Icons.visibility_outlined, size: 18),
             color: Colors.grey.shade500,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => ItemEditScreen(
-                  item: item.item,
-                  isNew: false,
-                  readOnly: true,
-                ),
+                builder: (_) =>
+                    ItemDocumentPreviewScreen(item: item.item),
               ),
             ),
           ),

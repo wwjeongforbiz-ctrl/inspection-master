@@ -969,7 +969,10 @@ class DataService extends ChangeNotifier {
   /// 기존 okNg judge 값은 number/text 값으로 그대로 이전할 수 없으므로
   /// (의미가 다름) 새 셀 값으로 초기화한다.
   void _resyncEdgeRingSeasoningLabels() {
-    const templateId = 'rtp_4_4_edge_ring_seasoning';
+    // [버그 수정] 템플릿 id가 'rtp_4_4_...'에서 'rtp_4_3_...'로 변경됐으나
+    // 이 상수가 갱신되지 않아 함수가 항상 템플릿을 찾지 못해 조용히
+    // 아무 일도 하지 않던 문제를 수정.
+    const templateId = 'rtp_4_3_edge_ring_seasoning';
     InspectionItemTemplate? template;
     for (final set in templateSets) {
       for (final t in set.items) {
@@ -1622,6 +1625,32 @@ class DataService extends ChangeNotifier {
       startedAt: DateTime.now(),
       items: _buildItemResults(templateSet.items),
       partLabel: '검사 항목 (PART 1)',
+    );
+  }
+
+  /// [요청 반영: 항목 미리보기를 실제 Word/PDF 출력 모양으로] 공통 Pool
+  /// 화면 등에서 항목 하나만 "실제 출력됐을 때의 모습"으로 미리 보고 싶을
+  /// 때 쓰는 단일 항목 세션. buildBlankSession과 동일한 방식으로 입력값이
+  /// 비어있는 InspectionSession을 만들되, items 배열에 [item] 하나만 담아
+  /// DocumentExportService.buildPdfBytes/buildDocxBytes를 그대로 재사용한다
+  /// (새 렌더링 코드 없이 기존 출력 로직을 100% 그대로 탄다).
+  InspectionSession buildSingleItemPreviewSession(
+    InspectionItemTemplate item, {
+    String groupName = '',
+  }) {
+    return InspectionSession(
+      id: 'preview_${item.id}',
+      customerId: '',
+      customerName: '',
+      groupId: '',
+      groupName: groupName,
+      equipUnitId: '',
+      equipSerial: '',
+      templateSetId: '',
+      inspectorName: '',
+      startedAt: DateTime.now(),
+      items: _buildItemResults([item]),
+      partLabel: '검사 항목 미리보기',
     );
   }
 

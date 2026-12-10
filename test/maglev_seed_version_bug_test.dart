@@ -47,7 +47,9 @@ void main() {
       final maglevItem = session.items.firstWhere(
         (i) => i.templateId == 'rtp_2_11_maglev',
       );
-      expect(maglevItem.tableRows.length, 11);
+      // v29 요청으로 Stator Align/SCB Check 참고사진 행이 삭제되어
+      // 현재 최신 사양은 9행이다.
+      expect(maglevItem.tableRows.length, 9);
       maglevItem.tableRows[0].cells[0].judge = JudgeResult.ok;
       await data1.updateSession(session);
 
@@ -84,9 +86,30 @@ void main() {
       final correctRows = (buggyItem['tableRows'] as List)
           .map((e) => Map<dynamic, dynamic>.from(e as Map))
           .toList();
-      expect(correctRows.length, 11);
-      // 참고사진 행 2개(Stator Align, SCB Check) 제거 -> 9행으로 축소
-      buggyItem['tableRows'] = correctRows.sublist(0, 9);
+      expect(correctRows.length, 9);
+      // aa08a15 당시(v10) 상태처럼 참고사진 행 2개(Stator Align, SCB
+      // Check)을 다시 추가해 11행으로 재현한다.
+      buggyItem['tableRows'] = [
+        ...correctRows,
+        {
+          'label': 'Stator Align',
+          'specText': '사진 참조',
+          'merged': true,
+          'referenceImageUrls': ['assets/reference/maglev_stator_align.jpg'],
+          'cells': [
+            {},
+          ],
+        },
+        {
+          'label': 'SCB Check',
+          'specText': '사진 참조',
+          'merged': true,
+          'referenceImageUrls': ['assets/reference/maglev_scb_check.jpg'],
+          'cells': [
+            {},
+          ],
+        },
+      ];
       // 항목 레벨 photoSlotLabels를 예전 방식으로 복원(구버전 템플릿 재현)
       buggyItem['photoSlotLabels'] = ['Stator Align', 'SCB Check'];
       items[idx] = buggyItem;
@@ -109,7 +132,7 @@ void main() {
       final rawRows = (rawMaglevItem['tableRows'] as List)
           .map((e) => Map<dynamic, dynamic>.from(e as Map))
           .toList();
-      rawMaglevItem['tableRows'] = rawRows.sublist(0, 9);
+      rawMaglevItem['tableRows'] = rawRows;
       rawMaglevItem['photoSlots'] = [
         {'label': 'Stator Align', 'base64Data': null},
         {'label': 'SCB Check', 'base64Data': null},
@@ -135,10 +158,12 @@ void main() {
       final restoredTemplate = restoredTemplateSet.items.firstWhere(
         (t) => t.id == 'rtp_2_11_maglev',
       );
+      // v29 요청 반영: 최신 템플릿은 Stator Align/SCB Check 행이 없는
+      // 9행이어야 한다(_templatesBox 재시딩이 정상 작동했는지 확인).
       expect(
         restoredTemplate.tableRows.length,
-        11,
-        reason: '_templatesBox가 재시딩되어 템플릿 자체가 11행이어야 한다',
+        9,
+        reason: '_templatesBox가 재시딩되어 템플릿 자체가 9행이어야 한다',
       );
       expect(
         restoredTemplate.photoSlotLabels,
@@ -153,15 +178,12 @@ void main() {
       final restoredMaglevItem = restoredSession.items.firstWhere(
         (i) => i.templateId == 'rtp_2_11_maglev',
       );
-      expect(restoredMaglevItem.tableRows.length, 11);
-      final statorRow = restoredMaglevItem.tableRows.firstWhere(
-        (r) => r.label == 'Stator Align',
-      );
-      expect(statorRow.referenceImageUrls, isNotEmpty);
-      final scbRow = restoredMaglevItem.tableRows.firstWhere(
-        (r) => r.label == 'SCB Check',
-      );
-      expect(scbRow.referenceImageUrls, isNotEmpty);
+      expect(restoredMaglevItem.tableRows.length, 9);
+      final restoredLabels = restoredMaglevItem.tableRows
+          .map((r) => r.label)
+          .toList();
+      expect(restoredLabels.contains('Stator Align'), isFalse);
+      expect(restoredLabels.contains('SCB Check'), isFalse);
       expect(restoredMaglevItem.photoSlots, isEmpty);
       expect(restoredMaglevItem.tableRows[0].cells[0].judge, JudgeResult.ok);
 
@@ -176,7 +198,7 @@ void main() {
       final newMaglevItem = newSession.items.firstWhere(
         (i) => i.templateId == 'rtp_2_11_maglev',
       );
-      expect(newMaglevItem.tableRows.length, 11);
+      expect(newMaglevItem.tableRows.length, 9);
       expect(newMaglevItem.photoSlots, isEmpty);
     },
   );

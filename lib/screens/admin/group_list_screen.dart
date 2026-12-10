@@ -15,6 +15,7 @@ import '../../utils/group_order.dart';
 import '../../utils/item_category.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/responsive_layout.dart';
+import 'item_document_preview_screen.dart';
 import 'item_edit_screen.dart';
 import 'revision_history_screen.dart';
 
@@ -1590,14 +1591,18 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           ),
           const SizedBox(width: 4),
           // 5) 맨 끝: 수정(대표) 버튼 + 미리보기/삭제는 보조 아이콘으로.
+          // [요청 반영] 미리보기는 입력 폼이 아니라 실제 Word/PDF 출력
+          // 레이아웃 그대로 보여준다(ItemDocumentPreviewScreen).
           IconButton(
-            tooltip: '미리보기',
+            tooltip: '미리보기 (Word/PDF 형태)',
             icon: const Icon(Icons.visibility_outlined, size: 18),
             color: Colors.grey.shade500,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) =>
-                    ItemEditScreen(item: m.item, isNew: false, readOnly: true),
+                builder: (_) => ItemDocumentPreviewScreen(
+                  item: m.item,
+                  groupName: m.set.name,
+                ),
               ),
             ),
           ),

@@ -19,9 +19,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-    '2.11 K-Maglev Check: photos(항목 촬영 슬롯) → referenceImageUrls(행 참고사진) '
-    '전환 이전에 생성된 기존 세션도 재기동 시 참고사진 행이 복원되고, '
-    '예전 "미촬영" 촬영 슬롯은 제거된다',
+    '2.11 K-Maglev Check: v29 요청으로 Stator Align/SCB Check 참고사진 행이 '
+    '삭제된 이후, 그 이전(11행 + photoSlots)에 생성된 기존 세션도 재기동 시 '
+    '9행으로 정리되고 예전 "미촬영" 촬영 슬롯은 제거된다',
     () async {
       final dir = await Directory.systemTemp.createTemp('hive_maglev_test_');
       PathProviderPlatform.instance = _FakePathProvider(dir.path);
@@ -45,8 +45,9 @@ void main() {
       final maglevItem = session.items.firstWhere(
         (i) => i.templateId == 'rtp_2_11_maglev',
       );
-      // 최신 템플릿: 기본 9행 + Stator Align/SCB Check 참고사진 2행 = 11행
-      expect(maglevItem.tableRows.length, 11, reason: '최신 시딩 상태는 11행이어야 한다');
+      // v29 요청 반영: Stator Align/SCB Check 참고사진 2행은 삭제되어
+      // 기본 9행만 남는다.
+      expect(maglevItem.tableRows.length, 9, reason: '최신 시딩 상태는 9행이어야 한다');
       expect(maglevItem.photoSlots, isEmpty, reason: '최신 시딩 상태는 항목 레벨 촬영 슬롯이 없어야 한다');
 
       // 값을 입력해서 보존 여부를 확인 (0번 행: Stator Alignment 상태)
@@ -69,10 +70,31 @@ void main() {
       final rawRows = (rawMaglevItem['tableRows'] as List)
           .map((e) => Map<dynamic, dynamic>.from(e as Map))
           .toList();
-      expect(rawRows.length, 11);
-      // 마지막 2행(Stator Align, SCB Check 참고사진 행)을 제거 -> 과거 버그 상태 재현
-      final buggyRows = rawRows.sublist(0, 9);
-      expect(buggyRows.length, 9);
+      expect(rawRows.length, 9);
+      // v29 이전(aa08a15) 상태처럼 참고사진 2행을 다시 추가해 "전환 이전
+      // 세션"을 재현한다.
+      final buggyRows = [
+        ...rawRows,
+        {
+          'label': 'Stator Align',
+          'specText': '사진 참조',
+          'merged': true,
+          'referenceImageUrls': ['assets/reference/maglev_stator_align.jpg'],
+          'cells': [
+            {},
+          ],
+        },
+        {
+          'label': 'SCB Check',
+          'specText': '사진 참조',
+          'merged': true,
+          'referenceImageUrls': ['assets/reference/maglev_scb_check.jpg'],
+          'cells': [
+            {},
+          ],
+        },
+      ];
+      expect(buggyRows.length, 11);
       rawMaglevItem['tableRows'] = buggyRows;
       // 과거 방식의 항목 레벨 촬영 슬롯(미촬영) 강제 주입
       rawMaglevItem['photoSlots'] = [
@@ -96,24 +118,16 @@ void main() {
         (i) => i.templateId == 'rtp_2_11_maglev',
       );
 
+      // v29 요청대로 Stator Align/SCB Check 참고사진 행은
+      // _removeMaglevStatorScbRows()가 제거해 9행으로 정리되어야 한다.
       expect(
         restoredMaglevItem.tableRows.length,
-        11,
-        reason: '재기동 후 참고사진 행 2개가 복원되어 11행이 되어야 한다',
+        9,
+        reason: '재기동 후 Stator Align/SCB Check 행이 제거되어 9행이 되어야 한다',
       );
       final labels = restoredMaglevItem.tableRows.map((r) => r.label).toList();
-      expect(labels.last, 'SCB Check');
-      expect(labels[labels.length - 2], 'Stator Align');
-
-      // 복원된 참고사진 행에 referenceImageUrls가 채워져 있어야 한다
-      final statorRow = restoredMaglevItem.tableRows.firstWhere(
-        (r) => r.label == 'Stator Align',
-      );
-      expect(statorRow.referenceImageUrls, isNotEmpty);
-      final scbRow = restoredMaglevItem.tableRows.firstWhere(
-        (r) => r.label == 'SCB Check',
-      );
-      expect(scbRow.referenceImageUrls, isNotEmpty);
+      expect(labels.contains('Stator Align'), isFalse);
+      expect(labels.contains('SCB Check'), isFalse);
 
       // 예전 "미촬영" 항목 레벨 촬영 슬롯은 제거되어야 한다
       expect(
