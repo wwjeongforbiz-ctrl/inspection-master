@@ -343,7 +343,15 @@ class DataService extends ChangeNotifier {
     // Rev.E12로 개정 이력 반영)만 차이나는 항목으로 추가하고 나머지는
     // copyWith로 재사용)을 mpTemplateSet()/mpSkhTemplateSet() 패턴과 동일하게
     // 구현했다. seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 48;
+    // v49: [요청 반영] ATM 공통 Pool(_commonPoolItemsBox)에 48개 항목을
+    // 최초 1회 시드(SeedData.atmCommonPoolItems 참고, ATM 5개 양식(MP/
+    // MP_SKH/MPn/LPO/LPO_SKH) 전체에서 contentEqualsIgnoringPmCount 기준으로
+    // 완전 동일하다고 확정된 항목들 — ATM은 전 설비군이 PM1/PM2 2챔버로 PM
+    // 개수 차이 자체가 없음). vacCommonPoolSeeded와 동일하게 'atmCommonPoolSeeded'
+    // 플래그로 최초 1회만 주입하므로, 이미 Pool을 사용 중인 기기(관리자가
+    // 직접 추가/수정한 항목이 있는 경우)에는 영향을 주지 않는다. seedVersion을
+    // 올려 _seed()가 다시 실행되도록 한다.
+    const seedVersion = 49;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
