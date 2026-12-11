@@ -16,3 +16,8 @@ String commonPoolLabel(CommonPoolId p) =>
 
 String commonPoolShortLabel(CommonPoolId p) =>
     p == CommonPoolId.atm ? 'ATM 공통' : 'VAC 공통';
+
+/// "ATM"/"VAC" 계열 이름만 (접미어 "공통" 없이). 적용범위 배지처럼 짧게
+/// "ATM·설비군" 식으로 조합해야 할 때 쓴다.
+String commonPoolShortName(CommonPoolId p) =>
+    p == CommonPoolId.atm ? 'ATM' : 'VAC';

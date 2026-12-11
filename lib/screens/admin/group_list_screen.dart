@@ -934,18 +934,28 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       selectedSet = matches.isEmpty ? null : matches.first;
     }
 
-    var filtered = selectedSet == null
+    var baseForTab = selectedSet == null
         ? merged
         : _itemsForSet(data, selectedSet);
+    if (_search.trim().isNotEmpty) {
+      final q = _search.trim().toLowerCase();
+      baseForTab = baseForTab
+          .where((m) => m.item.title.toLowerCase().contains(q))
+          .toList();
+    }
+    // [참고 이미지 반영] 카테고리 필터 칩 옆에 "그 카테고리에 몇 개 항목이
+    // 있는지" 숫자를 보여준다. 검색어는 반영하되(검색 결과 기준 집계),
+    // 카테고리 자기 자신의 필터는 적용하지 않은 baseForTab을 기준으로 센다.
+    final categoryCounts = <ItemCategory, int>{};
+    for (final m in baseForTab) {
+      final c = itemCategoryForTemplateId(m.item.id);
+      categoryCounts[c] = (categoryCounts[c] ?? 0) + 1;
+    }
+
+    var filtered = baseForTab;
     if (_categoryFilter != null) {
       filtered = filtered
           .where((m) => itemCategoryForTemplateId(m.item.id) == _categoryFilter)
-          .toList();
-    }
-    if (_search.trim().isNotEmpty) {
-      final q = _search.trim().toLowerCase();
-      filtered = filtered
-          .where((m) => m.item.title.toLowerCase().contains(q))
           .toList();
     }
 
@@ -961,7 +971,14 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           selectedSet,
         ),
         const SizedBox(height: 10),
-        _toolbar(context, data, sets, orderedSets),
+        _toolbar(
+          context,
+          data,
+          sets,
+          orderedSets,
+          baseForTab.length,
+          categoryCounts,
+        ),
         const SizedBox(height: 8),
         Expanded(
           child: filtered.isEmpty
@@ -1323,6 +1340,8 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     DataService data,
     List<InspectionTemplateSet> sets,
     List<InspectionTemplateSet> orderedSets,
+    int totalCount,
+    Map<ItemCategory, int> categoryCounts,
   ) {
     Widget tab(String label, String value, int count) {
       final selected = _tab == value;
@@ -1348,10 +1367,13 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       );
     }
 
-    // [디자인 반영] 제안 이미지의 "H/W · 외관검사 · 공정" 대분류 필터 칩.
-    // ItemCategory 4종(appearance/hw/sw/process)을 그대로 재사용한다.
+    // [참고 이미지 반영] "전체 18 / 외관검사 9 / H/W 4 / S/W 3 / Process 2"처럼
+    // 카테고리 라벨 옆에 해당 카테고리의 실제 항목 개수를 보여준다. 탭/검색
+    // 필터는 반영하되(baseForTab 기준) 카테고리 자기 자신의 필터는 적용하지
+    // 않은 categoryCounts를 그대로 쓴다(중복 계산 없음).
     Widget categoryChip(String label, ItemCategory? value) {
       final selected = _categoryFilter == value;
+      final count = value == null ? totalCount : (categoryCounts[value] ?? 0);
       return Padding(
         padding: const EdgeInsets.only(right: 6),
         child: InkWell(
@@ -1369,7 +1391,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
-              label,
+              '$label $count',
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
@@ -1434,7 +1456,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         const SizedBox(height: 8),
         Row(
           children: [
-            categoryChip('전체 카테고리', null),
+            categoryChip('전체', null),
             categoryChip(
               itemCategoryLabel(ItemCategory.appearance),
               ItemCategory.appearance,
@@ -1698,8 +1720,11 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       final allLinked =
           linkedGroups.length <= 1 ||
           linkedGroups.every((g) => commonPool.linkedGroupIds.contains(g.id));
+      // [참고 이미지 반영] "ATM 설비군 공통"처럼 길게 풀어 쓰던 라벨을
+      // "ATM·설비군"으로 더 짧고 깔끔하게 표시한다(일부만 연결된 경우는
+      // 여전히 "일부 적용"으로 구분).
       final label = allLinked
-          ? '${commonPoolShortLabel(commonPool.poolId)} 설비군 공통'
+          ? '${commonPoolShortName(commonPool.poolId)}·설비군'
           : '${commonPoolShortLabel(commonPool.poolId)} 일부 적용';
       return Tooltip(
         message:
