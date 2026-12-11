@@ -1418,24 +1418,35 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     int totalCount,
     Map<ItemCategory, int> categoryCounts,
   ) {
+    // [요청 반영: 탭 디자인 통일] 문서 선택 탭(공통/SKH 전용 등)이 진한
+    // 색으로 꽉 채워진 버튼이라 바로 아래 카테고리 필터 칩(테두리만 있는
+    // 연한 스타일)과 디자인이 서로 달라 보였다. 둘 다 같은 outline-pill
+    // 스타일(선택 시 연한 배경 + 테두리 + 진한 글자)로 통일한다.
     Widget tab(String label, String value, int count) {
       final selected = _tab == value;
-      return InkWell(
-        onTap: () => setState(() => _tab = value),
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          margin: const EdgeInsets.only(right: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            '$label ($count)',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : Colors.black87,
+      return Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: InkWell(
+          onTap: () => setState(() => _tab = value),
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppColors.primary.withValues(alpha: 0.1)
+                  : Colors.transparent,
+              border: Border.all(
+                color: selected ? AppColors.primary : Colors.grey.shade300,
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              '$label $count',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: selected ? AppColors.primary : Colors.grey.shade600,
+              ),
             ),
           ),
         ),
