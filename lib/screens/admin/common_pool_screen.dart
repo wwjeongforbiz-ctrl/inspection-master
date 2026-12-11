@@ -273,11 +273,8 @@ class _PoolItemRow extends StatelessWidget {
             tooltip: '미리보기 (Word/PDF 형태)',
             icon: const Icon(Icons.visibility_outlined, size: 18),
             color: Colors.grey.shade500,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ItemDocumentPreviewScreen(item: item.item),
-              ),
-            ),
+            onPressed: () =>
+                showItemDocumentPreviewDialog(context, item: item.item),
           ),
           OutlinedButton.icon(
             onPressed: () => _edit(context, data, item),

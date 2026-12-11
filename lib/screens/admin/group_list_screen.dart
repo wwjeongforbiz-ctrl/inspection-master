@@ -1679,17 +1679,15 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           const SizedBox(width: 4),
           // 5) 맨 끝: 수정(대표) 버튼 + 미리보기/삭제는 보조 아이콘으로.
           // [요청 반영] 미리보기는 입력 폼이 아니라 실제 Word/PDF 출력
-          // 레이아웃 그대로 보여준다(ItemDocumentPreviewScreen). 헤더의
-          // 투명 플레이스홀더와 폭을 정확히 맞추기 위해 _rowActionButtons를
+          // 레이아웃 그대로 보여준다. 전체 화면 전환 대신 작은 팝업 창으로
+          // 빠르게 띄운다(showItemDocumentPreviewDialog). 헤더의 투명
+          // 플레이스홀더와 폭을 정확히 맞추기 위해 _rowActionButtons를
           // 공유한다.
           _rowActionButtons(
-            onPreview: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ItemDocumentPreviewScreen(
-                  item: m.item,
-                  groupName: m.set.name,
-                ),
-              ),
+            onPreview: () => showItemDocumentPreviewDialog(
+              context,
+              item: m.item,
+              groupName: m.set.name,
             ),
             onDelete: () => _deleteItem(context, data, m),
             onEdit: () => _editItem(context, data, m),
@@ -1739,7 +1737,14 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.hub, size: 11, color: AppColors.primary),
+              // [요청 반영] 공통 Pool을 상징하는 마크를 "공통 양식 (ATM/VAC)"
+              // 메뉴와 함께 hub(네트워크 노드) 아이콘에서 workspaces(겹친
+              // 원, 여러 설비군이 공유한다는 느낌)로 변경.
+              const Icon(
+                Icons.workspaces_outline,
+                size: 11,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 3),
               Text(
                 label,

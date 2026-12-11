@@ -94,12 +94,7 @@ class AppSidebar extends StatelessWidget {
           ),
           const Divider(color: AppColors.darkBorder, height: 1),
           const SizedBox(height: 8),
-          _navItem(
-            context,
-            Icons.home,
-            '홈',
-            section: AppSection.home,
-          ),
+          _navItem(context, Icons.home, '홈', section: AppSection.home),
           _navItem(
             context,
             Icons.history,
@@ -119,7 +114,7 @@ class AppSidebar extends StatelessWidget {
           // setItemIds 기반 모델에 맞춰 새로 작성).
           _navItem(
             context,
-            Icons.hub,
+            Icons.workspaces_outline,
             '공통 양식 (ATM/VAC)',
             section: AppSection.commonPool,
           ),
@@ -178,9 +173,7 @@ class AppSidebar extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(
-            color: isSelected
-                ? AppColors.accent.withValues(alpha: 0.16)
-                : null,
+            color: isSelected ? AppColors.accent.withValues(alpha: 0.16) : null,
             borderRadius: BorderRadius.circular(10),
             border: isSelected
                 ? Border.all(color: AppColors.accent.withValues(alpha: 0.4))
@@ -199,7 +192,9 @@ class AppSidebar extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : AppColors.darkTextSecondary,
+                  color: isSelected
+                      ? Colors.white
+                      : AppColors.darkTextSecondary,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   fontSize: 13.5,
                 ),
