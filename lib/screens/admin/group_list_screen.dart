@@ -1737,15 +1737,8 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // [요청 반영] 공통 Pool을 상징하는 마크를 "공통 양식 (ATM/VAC)"
-              // 메뉴와 함께 hub(네트워크 노드) 아이콘에서 workspaces(겹친
-              // 원, 여러 설비군이 공유한다는 느낌)로 변경.
-              const Icon(
-                Icons.workspaces_outline,
-                size: 11,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 3),
+              // [요청 반영] 적용범위 배지 앞의 마크(아이콘) 제거 — 텍스트만
+              // 표시한다.
               Text(
                 label,
                 style: const TextStyle(
