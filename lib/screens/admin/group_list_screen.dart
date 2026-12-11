@@ -1148,6 +1148,16 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     final subtitleText = selectedSet == null
         ? '공통 항목 $commonCount개 · 고객사 전용 $specificCount개 · 총 ${commonCount + specificCount}개'
         : '총 ${_itemsForSet(data, selectedSet).length}개 항목 · ${selectedSet.customerId == null ? '공통(기본) 문서' : '고객사 전용 문서'}';
+    // [요청 반영] 참고 이미지처럼 제목 바로 아래에 현재 선택된 양식의
+    // 최신 리비전 번호 + 개정 일자를 "Rev. E12 · 2026.06.01" 형태로 덧붙인다.
+    // 선택된 양식이 없거나(전체 보기) 개정 이력이 아직 없으면 생략한다.
+    final revisionLabel = selectedSet?.latestRevision;
+    final revisionText = revisionLabel == null
+        ? null
+        : 'Rev. ${revisionLabel.revNo} · ${revisionLabel.date}';
+    // [요청 반영] "사용 고객사"를 "01 SEC" 같은 짧은 배지로 함께 보여준다.
+    // 이 설비군에 실제로 설비 호기가 있거나 전용 양식을 가진 고객사만 표시.
+    final usingCustomers = data.customersForGroup(widget.group.id);
     final downloading =
         selectedSet != null && _downloadingSetId == selectedSet.id;
     return Container(
@@ -1188,12 +1198,74 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      subtitleText,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                      ),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          subtitleText,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                        if (revisionText != null) ...[
+                          Text(
+                            '|',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade400,
+                            ),
+                          ),
+                          Text(
+                            revisionText,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                        ],
+                        if (usingCustomers.isNotEmpty) ...[
+                          Text(
+                            '|',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade400,
+                            ),
+                          ),
+                          Text(
+                            '사용 고객사',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                          for (final c in usingCustomers)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: Colors.grey.shade300,
+                                ),
+                              ),
+                              child: Text(
+                                _customerLabel(c),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
