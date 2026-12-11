@@ -859,8 +859,21 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         .templateSetsForGroup(s.groupId)
         .any((t) => t.customerId != null);
     if (!hasOtherOverride) return null;
-    for (final code in data.customers.map((c) => c.code)) {
-      if (code.isNotEmpty && s.name.contains(code)) return code;
+    // [버그 수정: "LPO(K) 공통" 오매칭] 기존에는 s.name.contains(code)로 단순
+    // substring 검색을 해서, 짧은 고객사 코드('K')가 문서 이름에 포함된 다른
+    // 단어("KORONA")의 일부와 우연히 일치해버리는 문제가 있었다. 단어 경계
+    // (앞뒤로 영숫자가 아님)를 확인하고, 더 긴 코드부터 먼저 검사해 정확히
+    // 일치하는 고객사 코드만 찾는다.
+    final codes = data.customers
+        .map((c) => c.code)
+        .where((c) => c.isNotEmpty)
+        .toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    for (final code in codes) {
+      final pattern = RegExp(
+        '(?<![A-Za-z0-9])${RegExp.escape(code)}(?![A-Za-z0-9])',
+      );
+      if (pattern.hasMatch(s.name)) return code;
     }
     final usingSec = data
         .customersForGroup(s.groupId)
@@ -879,24 +892,51 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
   ///  - 고객사 전용 문서: 원본 PDF 파일명에 있던 구분어(국내/해외)가 있으면
   ///    그 단어를, 없으면 고객사 코드를 괄호 안에 적어 "{설비군코드}(구분)".
   String _tabLabelForSet(DataService data, InspectionTemplateSet s) {
-    final groupCode = widget.group.code.trim().isNotEmpty
-        ? widget.group.code.trim()
-        : widget.group.name;
+    // [요청 반영: 탭 라벨 단순화] "MP(SEC) 공통"/"MP(SKH)"처럼 설비군코드를
+    // 괄호와 함께 반복해서 보여주던 것을, 그냥 고객사명만 쓰도록 바꾼다
+    // (예: "SEC 공통", "SKH"). 탭 바는 이미 설비군 화면 안에 있으므로
+    // 설비군코드를 다시 적을 필요가 없다.
     final qualifier = _tabQualifierFromSetName(s);
     if (s.customerId == null) {
-      if (qualifier != null) return '$groupCode($qualifier)';
+      if (qualifier != null) return qualifier;
       final commonCustomer = _commonDocCustomerCode(data, s);
-      return commonCustomer == null
-          ? '$groupCode 공통'
-          : '$groupCode($commonCustomer) 공통';
+      return commonCustomer == null ? '공통' : '$commonCustomer 공통';
     }
-    if (qualifier != null) return '$groupCode($qualifier)';
+    if (qualifier != null) return qualifier;
     final customer = data.customerById(s.customerId!);
     final custCode = customer?.code.trim();
-    final suffix = (custCode == null || custCode.isEmpty)
+    return (custCode == null || custCode.isEmpty)
         ? (customer?.name ?? s.customerId!)
         : custCode;
-    return '$groupCode($suffix)';
+  }
+
+  /// [요청 반영: "사용 고객사"와 탭 매칭] 헤더의 "사용 고객사" 배지가
+  /// customersForGroup()(설비 호기 보유 + 전용 양식 보유 고객사 전체)을
+  /// 기준으로 하는 반면, 탭 바는 실제 존재하는 양식(문서) 개수만큼만
+  /// 나타나(_orderedSets) 전용 문서가 없는 고객사는 탭에서 빠져 "매칭이
+  /// 안 된다"는 혼동을 주었다. 이제 "사용 고객사" 배지도 탭과 동일하게
+  /// orderedSets에서 실제로 유도되는 고객사만 보여줘 둘을 일치시킨다.
+  List<Customer> _tabCustomers(
+    DataService data,
+    List<InspectionTemplateSet> orderedSets,
+  ) {
+    final result = <Customer>[];
+    final seen = <String>{};
+    for (final s in orderedSets) {
+      Customer? c;
+      if (s.customerId != null) {
+        c = data.customerById(s.customerId!);
+      } else {
+        final code = _commonDocCustomerCode(data, s);
+        if (code != null) {
+          c = data.customers.where((x) => x.code == code).isEmpty
+              ? null
+              : data.customers.firstWhere((x) => x.code == code);
+        }
+      }
+      if (c != null && seen.add(c.id)) result.add(c);
+    }
+    return result;
   }
 
   /// 특정 양식(문서) 탭 하나를 선택했을 때 보여줄 항목 목록.
@@ -998,7 +1038,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         _headerCard(
           context,
           data,
-          sets,
+          orderedSets,
           commonCount,
           specificCount,
           selectedSet,
@@ -1166,12 +1206,11 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
   Widget _headerCard(
     BuildContext context,
     DataService data,
-    List<InspectionTemplateSet> sets,
+    List<InspectionTemplateSet> orderedSets,
     int commonCount,
     int specificCount,
     InspectionTemplateSet? selectedSet,
   ) {
-    final owners = sets.where((s) => s.customerId != null).toList();
     final titleText = selectedSet == null
         ? '${widget.group.name} 공통 양식 (기본 템플릿)'
         : selectedSet.name;
@@ -1193,7 +1232,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         : '${revisionLabel.revNo} · ${revisionLabel.date}';
     // [요청 반영] "사용 고객사"를 "01 SEC" 같은 짧은 배지로 함께 보여준다.
     // 이 설비군에 실제로 설비 호기가 있거나 전용 양식을 가진 고객사만 표시.
-    final usingCustomers = data.customersForGroup(widget.group.id);
+    final usingCustomers = _tabCustomers(data, orderedSets);
     final downloading =
         selectedSet != null && _downloadingSetId == selectedSet.id;
     return Container(
@@ -1337,108 +1376,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
               ],
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            '이 양식을 쓰는 범위',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: Colors.grey.shade500,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _folderChip(
-                label: '공통(기본) · 모든 고객사',
-                filled: true,
-                color: AppColors.primary,
-              ),
-              for (final c in data.customers)
-                if (owners.any((s) => s.customerId == c.id))
-                  _folderChip(
-                    label: '${_customerLabel(c)} 전용',
-                    filled: true,
-                    color: AppColors.accentDark,
-                  ),
-              _addOverrideDropdown(context, data, owners),
-            ],
-          ),
         ],
-      ),
-    );
-  }
-
-  Widget _folderChip({
-    required String label,
-    required bool filled,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: filled ? color.withValues(alpha: 0.12) : Colors.transparent,
-        border: Border.all(
-          color: filled ? color.withValues(alpha: 0.4) : Colors.grey.shade300,
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          color: filled ? color : Colors.grey.shade600,
-        ),
-      ),
-    );
-  }
-
-  /// [요청 반영] 전용 양식이 없는 고객사들을 체크박스/칩으로 여러 개
-  /// 늘어놓던 방식(지저분함) 대신, 드롭다운 하나로 "어느 고객사 전용
-  /// 양식을 새로 만들지" 고르게 한다.
-  Widget _addOverrideDropdown(
-    BuildContext context,
-    DataService data,
-    List<InspectionTemplateSet> owners,
-  ) {
-    final candidates = data.customers
-        .where((c) => !owners.any((s) => s.customerId == c.id))
-        .toList();
-    if (candidates.isEmpty) return const SizedBox.shrink();
-    return Container(
-      height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<Customer>(
-          isDense: true,
-          icon: const Icon(Icons.add, size: 14, color: Colors.grey),
-          hint: const Text(
-            '고객사 전용 양식 추가',
-            style: TextStyle(fontSize: 11.5, color: Colors.grey),
-          ),
-          items: candidates
-              .map(
-                (c) => DropdownMenuItem(
-                  value: c,
-                  child: Text(
-                    _customerLabel(c),
-                    style: const TextStyle(fontSize: 12.5),
-                  ),
-                ),
-              )
-              .toList(),
-          onChanged: (c) {
-            if (c != null) _createOverride(context, data, c);
-          },
-        ),
       ),
     );
   }
@@ -1901,43 +1839,6 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         overflow: TextOverflow.ellipsis,
       ),
     );
-  }
-
-  Future<void> _createOverride(
-    BuildContext context,
-    DataService data,
-    Customer c,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('고객사 전용 양식 생성'),
-        content: Text(
-          '"${c.name}" 전용 양식을 새로 만들까요?\n만든 뒤 "항목 추가"에서 이 고객사 범위로 항목을 추가할 수 있습니다.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('취소'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('생성'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      await data.saveTemplateSet(
-        InspectionTemplateSet(
-          id: 'tpl_${widget.group.id}_${c.id}',
-          groupId: widget.group.id,
-          customerId: c.id,
-          name: '${widget.group.name} (${c.name}) 검수 양식',
-          items: [],
-        ),
-      );
-    }
   }
 
   Future<void> _addItem(
