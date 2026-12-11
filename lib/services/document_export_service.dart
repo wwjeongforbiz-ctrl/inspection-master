@@ -127,10 +127,16 @@ class DocumentExportService {
   }
 
   // ============================= PDF =============================
+  /// [itemOnly] true면 표지/Summary/Acceptance 서명 페이지를 모두 생략하고
+  /// session.items에 들어있는 항목(들)만 머리글/바닥글이 있는 본문 페이지로
+  /// 렌더링한다. 검수 양식 관리 화면의 "항목 미리보기"처럼 "이 검사 항목이
+  /// 실제로 어떻게 출력되는지"만 보고 싶을 때 쓴다(표지/총괄표/서명란은
+  /// 항목 하나만 볼 때는 불필요한 군더더기이므로 요청에 따라 제외).
   static Future<Uint8List> buildPdfBytes(
     InspectionSession session, {
     String? equipModel,
     String? revisionLabel,
+    bool itemOnly = false,
   }) async {
     final doc = pw.Document();
     final fontData = await _fontRegular();
@@ -444,102 +450,106 @@ class DocumentExportService {
       ),
     );
 
-    doc.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.fromLTRB(28, 20, 28, 24),
-        build: (context) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            // 요청 #1: 표지 페이지 최상단에도 본문과 동일한 3행 머리글이
-            // 반복되어야 한다(원본 orig_page-01.png 확인).
-            originHeaderBlock(context),
-            pw.SizedBox(height: 40),
-            pw.Center(
-              child: pw.Column(
-                children: [
-                  pw.Text(
-                    coverLabel.fullTitle,
-                    style: pw.TextStyle(
-                      font: fontBold,
-                      fontSize: 26,
-                      color: PdfColors.black,
-                    ),
-                  ),
-                  pw.SizedBox(height: 4),
-                  pw.Container(
-                    decoration: const pw.BoxDecoration(
-                      border: pw.Border(
-                        bottom: pw.BorderSide(color: PdfColors.black, width: 1),
-                      ),
-                    ),
-                    padding: const pw.EdgeInsets.only(bottom: 2),
-                    child: pw.Text(
-                      'INSPECTION CHECK SHEET',
+    if (!itemOnly)
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.fromLTRB(28, 20, 28, 24),
+          build: (context) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              // 요청 #1: 표지 페이지 최상단에도 본문과 동일한 3행 머리글이
+              // 반복되어야 한다(원본 orig_page-01.png 확인).
+              originHeaderBlock(context),
+              pw.SizedBox(height: 40),
+              pw.Center(
+                child: pw.Column(
+                  children: [
+                    pw.Text(
+                      coverLabel.fullTitle,
                       style: pw.TextStyle(
                         font: fontBold,
-                        fontSize: 24,
+                        fontSize: 26,
                         color: PdfColors.black,
                       ),
                     ),
-                  ),
-                  // [요청 반영] LR/LPRR/RPNA/LR2 등 공정명이 지정된 설비군만
-                  // "(OOO 공정용)" 괄호 줄을 표시하고, MP/MPn/LPO 등 공정명이
-                  // 없는 설비군은 이 줄 자체를 아예 그리지 않는다
-                  // (equip_cover_label.dart: kGroupProcessLabels에 없으면 process=null).
-                  if (coverLabel.process != null) ...[
-                    pw.SizedBox(height: 8),
-                    pw.Text(
-                      coverLabel.processLabelText,
-                      style: pw.TextStyle(font: fontData, fontSize: 14),
+                    pw.SizedBox(height: 4),
+                    pw.Container(
+                      decoration: const pw.BoxDecoration(
+                        border: pw.Border(
+                          bottom: pw.BorderSide(
+                            color: PdfColors.black,
+                            width: 1,
+                          ),
+                        ),
+                      ),
+                      padding: const pw.EdgeInsets.only(bottom: 2),
+                      child: pw.Text(
+                        'INSPECTION CHECK SHEET',
+                        style: pw.TextStyle(
+                          font: fontBold,
+                          fontSize: 24,
+                          color: PdfColors.black,
+                        ),
+                      ),
                     ),
+                    // [요청 반영] LR/LPRR/RPNA/LR2 등 공정명이 지정된 설비군만
+                    // "(OOO 공정용)" 괄호 줄을 표시하고, MP/MPn/LPO 등 공정명이
+                    // 없는 설비군은 이 줄 자체를 아예 그리지 않는다
+                    // (equip_cover_label.dart: kGroupProcessLabels에 없으면 process=null).
+                    if (coverLabel.process != null) ...[
+                      pw.SizedBox(height: 8),
+                      pw.Text(
+                        coverLabel.processLabelText,
+                        style: pw.TextStyle(font: fontData, fontSize: 14),
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ),
-            pw.SizedBox(height: 60),
-            // 요청 #1: 원본과 동일한 6행 정보표(Equipment Model / Serial No /
-            // Equipment Number / Customer Site / Test Engineer / Fab-In)로
-            // 재구성. "Serial No"는 고정 문구, "Fab-In"은 항상 공백(원본도
-            // 동일)이며, 모델에 새 필드를 추가할 필요가 없다.
-            pw.Container(
-              margin: const pw.EdgeInsets.symmetric(horizontal: 40),
-              decoration: pw.BoxDecoration(
-                border: pw.Border.all(color: PdfColors.black, width: 0.8),
-              ),
-              child: pw.Column(
-                children: [
-                  coverRow('Equipment Model', model),
-                  coverRow(
-                    'Serial No',
-                    'Equip. No와 동일',
-                    valueColor: originBlue,
-                    valueBold: true,
-                  ),
-                  coverRow('Equipment Number', session.equipSerial),
-                  coverRow('Customer Site', session.customerName),
-                  coverRow('Test Engineer', session.inspectorName),
-                  coverRow('Fab-In', '', isLast: true),
-                ],
-              ),
-            ),
-            pw.Spacer(),
-            pw.Center(
-              child: pw.Text(
-                'AP SYSTEMS Corporation',
-                style: pw.TextStyle(
-                  font: fontData,
-                  fontSize: 14,
-                  color: PdfColors.black,
                 ),
               ),
-            ),
-            pw.SizedBox(height: 24),
-            originFooterBlock(footerModel: coverLabel.fullTitle),
-          ],
+              pw.SizedBox(height: 60),
+              // 요청 #1: 원본과 동일한 6행 정보표(Equipment Model / Serial No /
+              // Equipment Number / Customer Site / Test Engineer / Fab-In)로
+              // 재구성. "Serial No"는 고정 문구, "Fab-In"은 항상 공백(원본도
+              // 동일)이며, 모델에 새 필드를 추가할 필요가 없다.
+              pw.Container(
+                margin: const pw.EdgeInsets.symmetric(horizontal: 40),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(color: PdfColors.black, width: 0.8),
+                ),
+                child: pw.Column(
+                  children: [
+                    coverRow('Equipment Model', model),
+                    coverRow(
+                      'Serial No',
+                      'Equip. No와 동일',
+                      valueColor: originBlue,
+                      valueBold: true,
+                    ),
+                    coverRow('Equipment Number', session.equipSerial),
+                    coverRow('Customer Site', session.customerName),
+                    coverRow('Test Engineer', session.inspectorName),
+                    coverRow('Fab-In', '', isLast: true),
+                  ],
+                ),
+              ),
+              pw.Spacer(),
+              pw.Center(
+                child: pw.Text(
+                  'AP SYSTEMS Corporation',
+                  style: pw.TextStyle(
+                    font: fontData,
+                    fontSize: 14,
+                    color: PdfColors.black,
+                  ),
+                ),
+              ),
+              pw.SizedBox(height: 24),
+              originFooterBlock(footerModel: coverLabel.fullTitle),
+            ],
+          ),
         ),
-      ),
-    );
+      );
 
     // ============================= Summary Page =============================
     List<pw.Widget> buildSummaryPage() {
@@ -1727,7 +1737,8 @@ class DocumentExportService {
         // [요청 반영] 바닥글 우측에는 표지 상단 제목과 동일한 "KORONA™
         // RTP-12xx" 문구가 나와야 하므로(사용자 스크린샷 기준), 실제 고객
         // 입력 모델명(model)이 아니라 coverLabel.fullTitle로 통일한다.
-        footer: (context) => originFooterBlock(footerModel: coverLabel.fullTitle),
+        footer: (context) =>
+            originFooterBlock(footerModel: coverLabel.fullTitle),
         build: (context) {
           final itemWidgets = <pw.Widget>[];
           String? lastPartLabel;
@@ -1784,10 +1795,18 @@ class DocumentExportService {
             }
             itemWidgets.addAll(buildItemBlock(item));
           }
-          return [...buildSummaryPage(), pw.NewPage(), ...itemWidgets];
+          return itemOnly
+              ? itemWidgets
+              : [...buildSummaryPage(), pw.NewPage(), ...itemWidgets];
         },
       ),
     );
+
+    // itemOnly 모드는 해당 항목(들)만 보면 되므로 NG 이력 요약/서명 페이지를
+    // 만들지 않고 여기서 끝낸다(표지/Summary와 동일하게 생략).
+    if (itemOnly) {
+      return doc.save(enableEventLoopBalancing: true);
+    }
 
     // ===================== NG 이력 요약 (사내 전용, 문서 맨 마지막 장) =====================
     // 요청: 고객에게 전달되는 문서 본문은 모두 OK로 마무리되어야 하므로
@@ -2105,11 +2124,13 @@ class DocumentExportService {
     InspectionSession session, {
     String? equipModel,
     String? revisionLabel,
+    bool itemOnly = false,
   }) async {
     final bytes = await buildPdfBytes(
       session,
       equipModel: equipModel,
       revisionLabel: revisionLabel,
+      itemOnly: itemOnly,
     );
     final fileName = '${_fileBaseName(session)}.pdf';
     await _saveOrShare(
@@ -2127,11 +2148,13 @@ class DocumentExportService {
     InspectionSession blankSession, {
     String? equipModel,
     String? revisionLabel,
+    bool itemOnly = false,
   }) async {
     final bytes = await buildPdfBytes(
       blankSession,
       equipModel: equipModel,
       revisionLabel: revisionLabel,
+      itemOnly: itemOnly,
     );
     final fileName = '${_fileBaseName(blankSession)}.pdf';
     await _saveOrShare(
@@ -2147,6 +2170,7 @@ class DocumentExportService {
     InspectionSession session, {
     String? equipModel,
     String? revisionLabel,
+    bool itemOnly = false,
   }) async {
     final referenceImageUrls = <String>{
       for (final item in session.items)
@@ -2167,6 +2191,7 @@ class DocumentExportService {
       equipModel: equipModel,
       revisionLabel: revisionLabel,
       referenceImages: referenceImages,
+      itemOnly: itemOnly,
     );
   }
 
@@ -2174,11 +2199,13 @@ class DocumentExportService {
     InspectionSession session, {
     String? equipModel,
     String? revisionLabel,
+    bool itemOnly = false,
   }) async {
     final bytes = await buildDocxBytes(
       session,
       equipModel: equipModel,
       revisionLabel: revisionLabel,
+      itemOnly: itemOnly,
     );
     final fileName = '${_fileBaseName(session)}.docx';
     const mimeType =
@@ -2197,11 +2224,13 @@ class DocumentExportService {
     InspectionSession blankSession, {
     String? equipModel,
     String? revisionLabel,
+    bool itemOnly = false,
   }) async {
     final bytes = await buildDocxBytes(
       blankSession,
       equipModel: equipModel,
       revisionLabel: revisionLabel,
+      itemOnly: itemOnly,
     );
     final fileName = '${_fileBaseName(blankSession)}.docx';
     const mimeType =

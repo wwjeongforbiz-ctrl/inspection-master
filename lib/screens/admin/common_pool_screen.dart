@@ -55,7 +55,10 @@ class _CommonPoolScreenState extends State<CommonPoolScreen>
         unselectedLabelColor: Colors.grey.shade500,
         indicatorColor: AppColors.accent,
         indicatorWeight: 3,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+        labelStyle: const TextStyle(
+          fontWeight: FontWeight.w700,
+          fontSize: 13.5,
+        ),
         tabs: [
           Tab(text: 'ATM 공통 (${atmItems.length})'),
           Tab(text: 'VAC 공통 (${vacItems.length})'),
@@ -207,8 +210,7 @@ class _PoolItemRow extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
                   color: itemCategoryColor(category).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
@@ -273,8 +275,7 @@ class _PoolItemRow extends StatelessWidget {
             color: Colors.grey.shade500,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) =>
-                    ItemDocumentPreviewScreen(item: item.item),
+                builder: (_) => ItemDocumentPreviewScreen(item: item.item),
               ),
             ),
           ),

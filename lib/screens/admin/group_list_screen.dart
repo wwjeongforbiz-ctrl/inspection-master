@@ -960,9 +960,9 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           specificCount,
           selectedSet,
         ),
-        const SizedBox(height: 12),
-        _toolbar(context, data, sets, orderedSets),
         const SizedBox(height: 10),
+        _toolbar(context, data, sets, orderedSets),
+        const SizedBox(height: 8),
         Expanded(
           child: filtered.isEmpty
               ? Center(
@@ -1068,7 +1068,10 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
             children: [
               Text(
                 '${set.name} 다운로드',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -1128,9 +1131,10 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     final subtitleText = selectedSet == null
         ? '공통 항목 $commonCount개 · 고객사 전용 $specificCount개 · 총 ${commonCount + specificCount}개'
         : '총 ${_itemsForSet(data, selectedSet).length}개 항목 · ${selectedSet.customerId == null ? '공통(기본) 문서' : '고객사 전용 문서'}';
-    final downloading = selectedSet != null && _downloadingSetId == selectedSet.id;
+    final downloading =
+        selectedSet != null && _downloadingSetId == selectedSet.id;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
@@ -1208,7 +1212,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
               ],
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Text(
             '이 양식을 쓰는 범위',
             style: TextStyle(
@@ -1377,29 +1381,34 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       );
     }
 
+    // [여백 정리 반영] 탭 바 / 검색+추가 버튼 / 카테고리 필터를 세 줄로
+    // 늘어놓던 기존 레이아웃은 줄 사이 간격(10px×2)이 쌓여 전체적으로
+    // 헐렁해 보였다. 탭 바와 검색+추가 버튼을 한 줄(Row)에 합치고, 남은
+    // 줄 사이 간격도 줄여 더 조밀하게 정리한다.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final s in orderedSets)
-                tab(
-                  _tabLabelForSet(data, s),
-                  s.id,
-                  _itemsForSet(data, s).length,
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
         Row(
           children: [
-            const Spacer(),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final s in orderedSets)
+                      tab(
+                        _tabLabelForSet(data, s),
+                        s.id,
+                        _itemsForSet(data, s).length,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
             SizedBox(
-              width: 220,
-              height: 38,
+              width: 200,
+              height: 36,
               child: TextField(
                 onChanged: (v) => setState(() => _search = v),
                 decoration: InputDecoration(
@@ -1414,7 +1423,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             ElevatedButton.icon(
               onPressed: () => _addItem(context, data, sets),
               icon: const Icon(Icons.add, size: 16),
@@ -1422,7 +1431,7 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Row(
           children: [
             categoryChip('전체 카테고리', null),
@@ -1468,9 +1477,65 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           SizedBox(width: 72, child: cell('적용 양식 수', align: TextAlign.center)),
           const SizedBox(width: 10),
           SizedBox(width: 110, child: cell('적용범위', align: TextAlign.center)),
-          const SizedBox(width: 118), // 미리보기/삭제/수정 버튼 영역만큼 비움
+          const SizedBox(width: 4),
+          // [정렬 수정] 이전에는 고정폭(118)만 비워뒀는데, 실제 버튼 3개의
+          // 렌더링 폭이 그 값과 정확히 일치하지 않아 "적용 양식 수"/
+          // "적용범위" 컬럼이 헤더와 어긋나 보이는 문제가 있었다. _itemRow와
+          // 완전히 동일한 위젯을 투명(보이지 않지만 공간은 차지)하게 배치해
+          // 폭을 픽셀 단위로 정확히 일치시킨다.
+          Visibility(
+            visible: false,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: _rowActionButtons(
+              onPreview: () {},
+              onDelete: () {},
+              onEdit: () {},
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  /// 행 맨 끝의 미리보기/삭제/수정 버튼 묶음. 실제 행(_itemRow)과 헤더의
+  /// 투명 플레이스홀더(_tableHeaderRow)가 똑같은 위젯 트리를 공유해야
+  /// 폭이 정확히 일치하므로 하나의 함수로 통일한다(중복 코드 방지).
+  Widget _rowActionButtons({
+    required VoidCallback onPreview,
+    required VoidCallback onDelete,
+    required VoidCallback onEdit,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: '미리보기 (Word/PDF 형태)',
+          icon: const Icon(Icons.visibility_outlined, size: 18),
+          color: Colors.grey.shade500,
+          onPressed: onPreview,
+        ),
+        IconButton(
+          tooltip: '삭제',
+          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.grey),
+          onPressed: onDelete,
+        ),
+        OutlinedButton.icon(
+          onPressed: onEdit,
+          icon: const Icon(Icons.edit_outlined, size: 15),
+          label: const Text('수정'),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            minimumSize: const Size(0, 32),
+            textStyle: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+            side: BorderSide(color: Colors.grey.shade300),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1592,12 +1657,11 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
           const SizedBox(width: 4),
           // 5) 맨 끝: 수정(대표) 버튼 + 미리보기/삭제는 보조 아이콘으로.
           // [요청 반영] 미리보기는 입력 폼이 아니라 실제 Word/PDF 출력
-          // 레이아웃 그대로 보여준다(ItemDocumentPreviewScreen).
-          IconButton(
-            tooltip: '미리보기 (Word/PDF 형태)',
-            icon: const Icon(Icons.visibility_outlined, size: 18),
-            color: Colors.grey.shade500,
-            onPressed: () => Navigator.of(context).push(
+          // 레이아웃 그대로 보여준다(ItemDocumentPreviewScreen). 헤더의
+          // 투명 플레이스홀더와 폭을 정확히 맞추기 위해 _rowActionButtons를
+          // 공유한다.
+          _rowActionButtons(
+            onPreview: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => ItemDocumentPreviewScreen(
                   item: m.item,
@@ -1605,29 +1669,8 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
                 ),
               ),
             ),
-          ),
-          IconButton(
-            tooltip: '삭제',
-            icon: const Icon(
-              Icons.delete_outline,
-              size: 18,
-              color: Colors.grey,
-            ),
-            onPressed: () => _deleteItem(context, data, m),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => _editItem(context, data, m),
-            icon: const Icon(Icons.edit_outlined, size: 15),
-            label: const Text('수정'),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              minimumSize: const Size(0, 32),
-              textStyle: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-              ),
-              side: BorderSide(color: Colors.grey.shade300),
-            ),
+            onDelete: () => _deleteItem(context, data, m),
+            onEdit: () => _editItem(context, data, m),
           ),
         ],
       ),

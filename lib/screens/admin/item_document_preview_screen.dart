@@ -47,6 +47,7 @@ class ItemDocumentPreviewScreen extends StatelessWidget {
               try {
                 await DocumentExportService.exportAndShareBlankTemplateWord(
                   session,
+                  itemOnly: true,
                 );
               } catch (e) {
                 if (context.mounted) {
@@ -60,7 +61,8 @@ class ItemDocumentPreviewScreen extends StatelessWidget {
         ],
       ),
       body: PdfPreview(
-        build: (format) => DocumentExportService.buildPdfBytes(session),
+        build: (format) =>
+            DocumentExportService.buildPdfBytes(session, itemOnly: true),
         canChangeOrientation: false,
         canChangePageFormat: false,
         canDebug: false,

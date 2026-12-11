@@ -63,11 +63,16 @@ class DocxBuilder {
   /// pdf 패키지의 EventLoopBalancer와 동일한 방식(4ms 이상 경과 시
   /// 1ms yield)으로 항목(item) 단위 루프와 무거운 zip 압축 직전에
   /// 이벤트 루프에 주기적으로 양보하도록 async 함수로 전환한다.
+  /// [itemOnly] true면 표지/Summary/Acceptance 서명 페이지를 모두 생략하고
+  /// session.items에 들어있는 항목(들)만 머리글/바닥글이 있는 본문으로
+  /// 렌더링한다(document_export_service.dart의 buildPdfBytes itemOnly와
+  /// 동일한 의도 — "항목 미리보기"에서 표지/총괄표/서명란은 불필요).
   static Future<Uint8List> build(
     InspectionSession session, {
     String? equipModel,
     String? revisionLabel,
     Map<String, Uint8List> referenceImages = const {},
+    bool itemOnly = false,
   }) async {
     final yieldSw = Stopwatch()..start();
     Future<void> yieldIfNeeded() async {
@@ -103,10 +108,12 @@ class DocxBuilder {
     // "본문이 있는 모든 페이지"에 자동으로 반복 렌더링해준다. 표지 페이지는
     // w:titlePg + type="first" 빈 머리글/바닥글(header1.xml/footer1.xml)로
     // 구분해 머리글 없이 유지한다.
-    bodyXml.write(_coverPage(session, model, coverLabel));
-    bodyXml.write(_pageBreak());
-    bodyXml.write(_summarySection(session));
-    bodyXml.write(_pageBreak());
+    if (!itemOnly) {
+      bodyXml.write(_coverPage(session, model, coverLabel));
+      bodyXml.write(_pageBreak());
+      bodyXml.write(_summarySection(session));
+      bodyXml.write(_pageBreak());
+    }
 
     String? lastPartLabel;
     for (var i = 0; i < session.items.length; i++) {
@@ -122,21 +129,23 @@ class DocxBuilder {
       bodyXml.write(_itemSection(item, images, referenceImages));
     }
 
-    // 요청: 문서 맨 마지막 장(서명 페이지 바로 앞)에 NG 이력 요약 표를
-    // 추가한다(PDF 쪽과 동일). NG 이력이 하나도 없으면 빈 문자열이 반환되어
-    // 페이지 자체가 추가되지 않는다.
-    final ngHistoryXml = _ngHistorySection(session);
-    if (ngHistoryXml.isNotEmpty) {
-      bodyXml.write(_pageBreak());
-      bodyXml.write(ngHistoryXml);
-    }
+    if (!itemOnly) {
+      // 요청: 문서 맨 마지막 장(서명 페이지 바로 앞)에 NG 이력 요약 표를
+      // 추가한다(PDF 쪽과 동일). NG 이력이 하나도 없으면 빈 문자열이
+      // 반환되어 페이지 자체가 추가되지 않는다.
+      final ngHistoryXml = _ngHistorySection(session);
+      if (ngHistoryXml.isNotEmpty) {
+        bodyXml.write(_pageBreak());
+        bodyXml.write(ngHistoryXml);
+      }
 
-    // 요청 #3: 원본 문서(orig_lastpage-62.png) 마지막 페이지 "Acceptance of
-    // the Test" 서명 확인 페이지를 본문 마지막에 추가한다. PDF 쪽
-    // (document_export_service.dart의 acceptanceField 등)과 동일한 구성
-    // (회색 배경 타이틀 + 소개 문단 + Date + 6개 서명 필드)으로 재현한다.
-    bodyXml.write(_pageBreak());
-    bodyXml.write(_acceptanceSection(session));
+      // 요청 #3: 원본 문서(orig_lastpage-62.png) 마지막 페이지 "Acceptance
+      // of the Test" 서명 확인 페이지를 본문 마지막에 추가한다. PDF 쪽
+      // (document_export_service.dart의 acceptanceField 등)과 동일한 구성
+      // (회색 배경 타이틀 + 소개 문단 + Date + 6개 서명 필드)으로 재현한다.
+      bodyXml.write(_pageBreak());
+      bodyXml.write(_acceptanceSection(session));
+    }
 
     bodyXml.write(_sectPr(withHeaderFooter: true));
 
