@@ -1151,10 +1151,13 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     // [요청 반영] 참고 이미지처럼 제목 바로 아래에 현재 선택된 양식의
     // 최신 리비전 번호 + 개정 일자를 "Rev. E12 · 2026.06.01" 형태로 덧붙인다.
     // 선택된 양식이 없거나(전체 보기) 개정 이력이 아직 없으면 생략한다.
+    // [버그 수정] revNo 자체에 이미 "Rev. E12" 접두어가 포함되어 있어,
+    // 여기서 "Rev. "를 한 번 더 붙이면 "Rev. Rev. E12"로 중복 표시되는
+    // 문제가 있었다. revNo를 그대로 쓴다.
     final revisionLabel = selectedSet?.latestRevision;
     final revisionText = revisionLabel == null
         ? null
-        : 'Rev. ${revisionLabel.revNo} · ${revisionLabel.date}';
+        : '${revisionLabel.revNo} · ${revisionLabel.date}';
     // [요청 반영] "사용 고객사"를 "01 SEC" 같은 짧은 배지로 함께 보여준다.
     // 이 설비군에 실제로 설비 호기가 있거나 전용 양식을 가진 고객사만 표시.
     final usingCustomers = data.customersForGroup(widget.group.id);
