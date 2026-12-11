@@ -841,12 +841,41 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
   // [요청 반영: 양식 다운로드 버튼] 다운로드 진행 중인 양식 id(중복 클릭 방지/로딩 표시).
   String? _downloadingSetId;
 
+  /// [요청 반영] "공통"이라는 말이 "어느 고객사 기준인지"를 가려 혼동을
+  /// 준다는 지적에 따라, 공통(기본) 문서가 실제로는 특정 고객사(대부분
+  /// SEC) 양식을 그대로 쓰고 있을 때 그 고객사 코드를 함께 보여준다.
+  ///  - 이 설비군에 전용 오버라이드 문서를 가진 다른 고객사가 1개 이상
+  ///    있을 때만 적용(그래야 "공통"이 실제로 '오버라이드 없는 나머지가
+  ///    공유'한다는 의미가 생김). 고객사가 SEC 하나뿐인 설비군(MPn 등)은
+  ///    굳이 표기할 필요가 없어 기존 "공통" 그대로 둔다.
+  ///  - 공통 문서 이름(InspectionTemplateSet.name)에 이미 고객사 코드가
+  ///    적혀 있으면(예: "MP (...) SEC 검수 양식") 그 코드를, 없으면(LPO/
+  ///    MPn처럼 이름에 고객사가 없는 경우) 그 설비군을 쓰는 고객사 중
+  ///    SEC가 있으면 SEC를 기준으로 가정한다(실제 운영상 SEC가 1차
+  ///    기준이고 나머지가 뒤에 합류하는 구조).
+  String? _commonDocCustomerCode(DataService data, InspectionTemplateSet s) {
+    if (s.customerId != null) return null;
+    final hasOtherOverride = data
+        .templateSetsForGroup(s.groupId)
+        .any((t) => t.customerId != null);
+    if (!hasOtherOverride) return null;
+    for (final code in data.customers.map((c) => c.code)) {
+      if (code.isNotEmpty && s.name.contains(code)) return code;
+    }
+    final usingSec = data
+        .customersForGroup(s.groupId)
+        .any((c) => c.code == 'SEC');
+    return usingSec ? 'SEC' : null;
+  }
+
   /// [요청 반영: 탭 라벨을 "RPNA 공통"/"RPNA(국내)"/"RPNA(해외)"/"LPRR(CXMT)"
   /// 식으로] "전체" 탭을 없애고, 남은 탭들이 "이 양식이 정확히 무엇인지"
   /// 바로 알 수 있는 이름을 갖도록 한다.
   ///  - 공통(기본) 문서(customerId == null): "{설비군코드} 공통"
   ///    (단, 원본 PDF 파일명에 "국내"가 들어있는 양식은 공통 문서 자체가
-  ///    국내향이므로 "{설비군코드}(국내)"로 표기 — RPNA가 그 예).
+  ///    국내향이므로 "{설비군코드}(국내)"로 표기 — RPNA가 그 예). 공통
+  ///    문서가 실질적으로 특정 고객사 기준이면 "{설비군코드}({고객사})
+  ///    공통"으로 그 고객사를 함께 밝힌다.
   ///  - 고객사 전용 문서: 원본 PDF 파일명에 있던 구분어(국내/해외)가 있으면
   ///    그 단어를, 없으면 고객사 코드를 괄호 안에 적어 "{설비군코드}(구분)".
   String _tabLabelForSet(DataService data, InspectionTemplateSet s) {
@@ -855,7 +884,11 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         : widget.group.name;
     final qualifier = _tabQualifierFromSetName(s);
     if (s.customerId == null) {
-      return qualifier == null ? '$groupCode 공통' : '$groupCode($qualifier)';
+      if (qualifier != null) return '$groupCode($qualifier)';
+      final commonCustomer = _commonDocCustomerCode(data, s);
+      return commonCustomer == null
+          ? '$groupCode 공통'
+          : '$groupCode($commonCustomer) 공통';
     }
     if (qualifier != null) return '$groupCode($qualifier)';
     final customer = data.customerById(s.customerId!);
@@ -1841,7 +1874,16 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     final groupCode = widget.group.code.trim().isNotEmpty
         ? widget.group.code.trim()
         : widget.group.name;
-    final label = isCommon ? '$groupCode 공통' : '${customerName ?? '-'} 전용';
+    // [요청 반영] "공통"이 실제로는 특정 고객사(대부분 SEC) 기준 양식일
+    // 때, 테이블 배지에서도 "MP(SEC) 공통"처럼 그 고객사를 함께 밝힌다.
+    final commonCustomer = isCommon
+        ? _commonDocCustomerCode(data, m.set)
+        : null;
+    final label = isCommon
+        ? (commonCustomer == null
+              ? '$groupCode 공통'
+              : '$groupCode($commonCustomer) 공통')
+        : '${customerName ?? '-'} 전용';
     final color = isCommon ? AppColors.ok : AppColors.accentDark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
