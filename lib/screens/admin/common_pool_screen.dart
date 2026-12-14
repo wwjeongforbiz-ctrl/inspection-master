@@ -97,8 +97,11 @@ class _CommonPoolScreenState extends State<CommonPoolScreen>
           return DesktopScaffold(
             selected: AppSection.commonPool,
             title: '공통 양식 (ATM/VAC)',
+            // [요청 반영] 좌측 네이비 메뉴와 본문이 바로 붙어 보기 답답
+            // 하다는 지적에 따라, 다른 관리 화면과 동일하게 좌측에도
+            // 28px 여백을 둔다.
             body: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 0, 28, 20),
+              padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
               child: body,
             ),
           );

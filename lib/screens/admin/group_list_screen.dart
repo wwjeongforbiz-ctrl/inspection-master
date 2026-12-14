@@ -256,30 +256,36 @@ class _GroupListScreenState extends State<GroupListScreen> {
           return DesktopScaffold(
             selected: AppSection.templates,
             title: '검수 양식 관리',
-            body: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 230,
-                  child: _groupSidebar(context, data, visibleGroups),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: selectedGroup == null
-                      ? const Center(child: Text('설비군을 선택하세요.'))
-                      : _GroupItemsPanel(
-                          key: ValueKey(selectedGroup.id),
-                          group: selectedGroup,
-                        ),
-                ),
-                if (selectedGroup != null) ...[
-                  const SizedBox(width: 16),
+            // [요청 반영] 좌측 네이비 메뉴와 본문 좌측 패널이 바로 붙어
+            // 보기 답답하다는 지적에 따라, 개정 이력 화면(DesktopBody)과
+            // 동일하게 좌측에 28px 여백을 둔다.
+            body: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   SizedBox(
-                    width: 260,
-                    child: _statsPanel(context, data, selectedGroup),
+                    width: 230,
+                    child: _groupSidebar(context, data, visibleGroups),
                   ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: selectedGroup == null
+                        ? const Center(child: Text('설비군을 선택하세요.'))
+                        : _GroupItemsPanel(
+                            key: ValueKey(selectedGroup.id),
+                            group: selectedGroup,
+                          ),
+                  ),
+                  if (selectedGroup != null) ...[
+                    const SizedBox(width: 16),
+                    SizedBox(
+                      width: 260,
+                      child: _statsPanel(context, data, selectedGroup),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         }
