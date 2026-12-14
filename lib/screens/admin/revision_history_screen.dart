@@ -29,10 +29,6 @@ String? _qualifierFromSetName(InspectionTemplateSet s) {
 
 String? _commonDocCustomerCode(DataService data, InspectionTemplateSet s) {
   if (s.customerId != null) return null;
-  final hasOtherOverride = data
-      .templateSetsForGroup(s.groupId)
-      .any((t) => t.customerId != null);
-  if (!hasOtherOverride) return null;
   final codes = data.customers
       .map((c) => c.code)
       .where((c) => c.isNotEmpty)

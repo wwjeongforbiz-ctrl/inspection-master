@@ -847,24 +847,20 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
   // [요청 반영: 양식 다운로드 버튼] 다운로드 진행 중인 양식 id(중복 클릭 방지/로딩 표시).
   String? _downloadingSetId;
 
-  /// [요청 반영] "공통"이라는 말이 "어느 고객사 기준인지"를 가려 혼동을
-  /// 준다는 지적에 따라, 공통(기본) 문서가 실제로는 특정 고객사(대부분
-  /// SEC) 양식을 그대로 쓰고 있을 때 그 고객사 코드를 함께 보여준다.
-  ///  - 이 설비군에 전용 오버라이드 문서를 가진 다른 고객사가 1개 이상
-  ///    있을 때만 적용(그래야 "공통"이 실제로 '오버라이드 없는 나머지가
-  ///    공유'한다는 의미가 생김). 고객사가 SEC 하나뿐인 설비군(MPn 등)은
-  ///    굳이 표기할 필요가 없어 기존 "공통" 그대로 둔다.
+  /// [요청 반영: "공통은 다 SEC로"] "공통"이라는 말이 "어느 고객사
+  /// 기준인지"를 가려 혼동을 준다는 지적에 따라, 공통(기본) 문서가 실제로
+  /// 쓰이는 고객사 코드를 항상 함께 보여준다(이 설비군에 다른 고객사
+  /// 전용 오버라이드가 있는지 여부와 무관하게 적용 — SEC 하나뿐인
+  /// 설비군이어도 "SEC 공통"으로 명시한다).
   ///  - 공통 문서 이름(InspectionTemplateSet.name)에 이미 고객사 코드가
   ///    적혀 있으면(예: "MP (...) SEC 검수 양식") 그 코드를, 없으면(LPO/
   ///    MPn처럼 이름에 고객사가 없는 경우) 그 설비군을 쓰는 고객사 중
-  ///    SEC가 있으면 SEC를 기준으로 가정한다(실제 운영상 SEC가 1차
-  ///    기준이고 나머지가 뒤에 합류하는 구조).
+  ///    SEC가 있으면 SEC를 기준으로 삼는다(실제 운영상 SEC가 1차 기준).
+  ///  - SEC가 아예 쓰지 않는 설비군(예: LPRR 공통 문서는 CXMT/JHICC/
+  ///    ATST 전용이라 SEC가 없음)은 표기할 고객사가 없으므로 그대로
+  ///    "공통"으로 둔다.
   String? _commonDocCustomerCode(DataService data, InspectionTemplateSet s) {
     if (s.customerId != null) return null;
-    final hasOtherOverride = data
-        .templateSetsForGroup(s.groupId)
-        .any((t) => t.customerId != null);
-    if (!hasOtherOverride) return null;
     // [버그 수정: "LPO(K) 공통" 오매칭] 기존에는 s.name.contains(code)로 단순
     // substring 검색을 해서, 짧은 고객사 코드('K')가 문서 이름에 포함된 다른
     // 단어("KORONA")의 일부와 우연히 일치해버리는 문제가 있었다. 단어 경계
