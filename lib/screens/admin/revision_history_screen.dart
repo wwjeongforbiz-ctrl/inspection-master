@@ -342,12 +342,14 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
                     padding: const EdgeInsets.all(12),
                     child: Table(
                       columnWidths: const {
-                        0: FixedColumnWidth(90),
+                        0: FixedColumnWidth(110),
                         1: FlexColumnWidth(),
-                        2: FixedColumnWidth(100),
-                        3: FixedColumnWidth(70),
-                        4: FixedColumnWidth(70),
+                        2: FixedColumnWidth(120),
+                        3: FixedColumnWidth(80),
+                        4: FixedColumnWidth(80),
                       },
+                      defaultVerticalAlignment:
+                          TableCellVerticalAlignment.middle,
                       border: TableBorder.all(
                         color: Colors.grey.shade300,
                         width: 0.6,
@@ -377,11 +379,11 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
     );
     return TableRow(
       children: [
-        cell('페일 Rev No.'),
+        cell('Rev No.'),
         cell('개정 내용'),
-        cell('개정 일자'),
+        cell('제·개정 일자'),
         cell('담당자'),
-        cell(''),
+        cell('관리'),
       ],
     );
   }
