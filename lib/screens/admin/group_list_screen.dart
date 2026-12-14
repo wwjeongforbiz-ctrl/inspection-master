@@ -894,12 +894,12 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
   ///  - 고객사 전용 문서: 원본 PDF 파일명에 있던 구분어(국내/해외)가 있으면
   ///    그 단어를, 없으면 고객사 코드를 괄호 안에 적어 "{설비군코드}(구분)".
   String _tabLabelForSet(DataService data, InspectionTemplateSet s) {
-    // [요청 반영: 탭 라벨 단순화] "MP(SEC) 공통"/"MP(SKH)"처럼 설비군코드를
-    // 괄호와 함께 반복해서 보여주던 것을, 그냥 고객사명만 쓰도록 바꾼다
-    // (예: "SEC 공통", "SKH"). 탭 바는 이미 설비군 화면 안에 있으므로
-    // 설비군코드를 다시 적을 필요가 없다.
-    // [요청 반영: "SEC 공통"에서 "공통" 제거] 기준 고객사를 알 수 있을
-    // 때는 "공통"을 더 붙이지 않고 고객사명만 표시한다(예: "SEC").
+    // [요청 반영: "공통"은 여러 고객사 문서를 실제로 비교해서 겹치는
+    // 내용만 추린 결과에만 쓰는 말이다(공통 양식 ATM/VAC Pool, 그리고
+    // 이 화면 헤더의 "공통 항목 N개" 집계가 그 경우). customerId == null
+    // 문서는 그런 비교·추출 결과가 아니라 "특정 고객사(대부분 SEC) 원본
+    // PDF를 그대로 쓰는 문서"일 뿐이므로, 그 고객사를 알 수 있으면
+    // "공통"을 붙이지 않고 그 고객사명만 표시한다(예: "SEC").
     final qualifier = _tabQualifierFromSetName(s);
     if (s.customerId == null) {
       if (qualifier != null) return qualifier;
@@ -1221,9 +1221,20 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     // [정확성] 고객사 전용 문서는 "공통 항목 + 그 고객사 전용 항목"이
     // 병합되어 화면에 보이므로, 그 실제 병합 개수(_itemsForSet)를 써야
     // selectedSet.items.length(오버라이드 전용분만)보다 정확하다.
+    // [요청 반영] "공통(기본) 문서"는 실제로 비교·추출된 공통 결과가
+    // 아니라 특정 고객사(대부분 SEC) 원본을 그대로 쓰는 문서이므로, 그
+    // 고객사를 알 수 있으면 "{고객사} 전용 문서"로 표시해 다른 고객사
+    // 전용 문서와 같은 표현을 쓴다.
+    final selectedDocLabel = selectedSet == null
+        ? null
+        : (selectedSet.customerId == null
+              ? (_commonDocCustomerCode(data, selectedSet) == null
+                    ? '공통(기본) 문서'
+                    : '${_commonDocCustomerCode(data, selectedSet)} 전용 문서')
+              : '고객사 전용 문서');
     final subtitleText = selectedSet == null
         ? '공통 항목 $commonCount개 · 고객사 전용 $specificCount개 · 총 ${commonCount + specificCount}개'
-        : '총 ${_itemsForSet(data, selectedSet).length}개 항목 · ${selectedSet.customerId == null ? '공통(기본) 문서' : '고객사 전용 문서'}';
+        : '총 ${_itemsForSet(data, selectedSet).length}개 항목 · $selectedDocLabel';
     // [요청 반영] 참고 이미지처럼 제목 바로 아래에 현재 선택된 양식의
     // 최신 리비전 번호 + 개정 일자를 "Rev. E12 · 2026.06.01" 형태로 덧붙인다.
     // 선택된 양식이 없거나(전체 보기) 개정 이력이 아직 없으면 생략한다.
@@ -1816,17 +1827,18 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     final groupCode = widget.group.code.trim().isNotEmpty
         ? widget.group.code.trim()
         : widget.group.name;
-    // [요청 반영] "공통"이 실제로는 특정 고객사(대부분 SEC) 기준 양식일
-    // 때, 테이블 배지에서도 그 고객사를 함께 밝힌다. [요청 반영: "공통"
-    // 글자 제거] 기준 고객사를 알 수 있으면 "MP(SEC)"처럼 고객사만
-    // 표시하고 "공통"은 더 붙이지 않는다.
+    // [요청 반영] "공통"은 여러 고객사 문서를 실제로 비교해서 겹치는
+    // 내용만 추린 결과에만 쓰는 말이다. customerId == null 문서는 특정
+    // 고객사(대부분 SEC) 원본 PDF를 그대로 쓰는 문서일 뿐이므로, 그
+    // 고객사를 알 수 있으면 "공통"을 붙이지 않고 "{고객사} 전용"으로
+    // 표시해 고객사 전용 문서와 동일한 표현을 쓴다.
     final commonCustomer = isCommon
         ? _commonDocCustomerCode(data, m.set)
         : null;
     final label = isCommon
         ? (commonCustomer == null
               ? '$groupCode 공통'
-              : '$groupCode($commonCustomer)')
+              : '$commonCustomer 전용')
         : '${customerName ?? '-'} 전용';
     final color = isCommon ? AppColors.ok : AppColors.accentDark;
     return Container(
