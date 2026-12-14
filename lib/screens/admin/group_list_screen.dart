@@ -902,11 +902,18 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
       return commonCustomer ?? '공통';
     }
     if (qualifier != null) return qualifier;
-    final customer = data.customerById(s.customerId!);
-    final custCode = customer?.code.trim();
-    return (custCode == null || custCode.isEmpty)
-        ? (customer?.name ?? s.customerId!)
-        : custCode;
+    return _customerCodeOrName(data, s.customerId!);
+  }
+
+  /// 고객사 id로 표시용 코드(없으면 이름, 그마저 없으면 id)를 반환한다.
+  /// 탭 라벨과 상단 서브타이틀("{고객사} 전용 문서")이 동일한 규칙을 쓰도록
+  /// 공유한다.
+  String _customerCodeOrName(DataService data, String customerId) {
+    final customer = data.customerById(customerId);
+    final code = customer?.code.trim();
+    return (code == null || code.isEmpty)
+        ? (customer?.name ?? customerId)
+        : code;
   }
 
   /// [요청 반영: "사용 고객사"와 탭 매칭] 헤더의 "사용 고객사" 배지가
@@ -1220,13 +1227,16 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     // 아니라 특정 고객사(대부분 SEC) 원본을 그대로 쓰는 문서이므로, 그
     // 고객사를 알 수 있으면 "{고객사} 전용 문서"로 표시해 다른 고객사
     // 전용 문서와 같은 표현을 쓴다.
+    // [요청 반영: "고객사 전용 문서"가 어느 고객사인지 안 보임] 고객사
+    // 전용(customerId != null) 문서도 마찬가지로 실제 고객사 코드를 밝혀
+    // "CXMT 전용 문서"처럼 표시한다(기존엔 뭉뚱그려 "고객사 전용 문서").
     final selectedDocLabel = selectedSet == null
         ? null
         : (selectedSet.customerId == null
               ? (_commonDocCustomerCode(data, selectedSet) == null
                     ? '공통(기본) 문서'
                     : '${_commonDocCustomerCode(data, selectedSet)} 전용 문서')
-              : '고객사 전용 문서');
+              : '${_customerCodeOrName(data, selectedSet.customerId!)} 전용 문서');
     final subtitleText = selectedSet == null
         ? '공통 항목 $commonCount개 · 고객사 전용 $specificCount개 · 총 ${commonCount + specificCount}개'
         : '총 ${_itemsForSet(data, selectedSet).length}개 항목 · $selectedDocLabel';
