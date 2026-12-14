@@ -351,7 +351,13 @@ class DataService extends ChangeNotifier {
     // 플래그로 최초 1회만 주입하므로, 이미 Pool을 사용 중인 기기(관리자가
     // 직접 추가/수정한 항목이 있는 경우)에는 영향을 주지 않는다. seedVersion을
     // 올려 _seed()가 다시 실행되도록 한다.
-    const seedVersion = 49;
+    // v50: [버그 수정] LPRR(공통)/LPRR(CXMT)/RPNA(국내)/RPNA(해외) 4개
+    // 양식에 개정 이력(revisionHistory)이 전혀 입력되어 있지 않아 "제·개정
+    // 이력이 최신화 안 돼있다"는 지적으로 이어졌다. 사용자가 제공한 원본
+    // PDF(VAC_LPRR/VAC_LPRR_CXMT/VAC_RPNA(국내)/VAC_RPNA(해외)) 2페이지
+    // History 표를 그대로 반영(LPRR/LPRR_CXMT: Rev.E00~E13, RPNA 국내/해외:
+    // Rev.E00~E11). seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 50;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

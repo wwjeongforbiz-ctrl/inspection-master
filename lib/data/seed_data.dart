@@ -9466,8 +9466,100 @@ class SeedData {
       customerId: 'cust_cxmt',
       name: 'LPRR (KORONA RTP-12LPRR) CXMT 검수 양식',
       items: items,
+      revisionHistory: _lprrCxmtRevisionHistory(),
     );
   }
+
+  /// LPRR(CXMT, KORONA RTP-12LPRR) 원본 문서 2페이지 History 표(Rev.
+  /// E00~E13, 2026.06 기준) 그대로 반영.
+  static List<RevisionEntry> _lprrCxmtRevisionHistory() => [
+    RevisionEntry(
+      revNo: 'Rev. E00',
+      content: '채번 방식 변경, History 추가, S/W 검수 항목 추가, 항목 명칭 변경',
+      date: '2024.03.26',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E01',
+      content: '[Process Test]측에 Particle Test 항목 추가',
+      date: '2024.05.07',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E02',
+      content: 'MKP MFC 유량 개선 작업 여부 확인 항목 추가(CXMT 전용)(2.8항목)',
+      date: '2024.11.19',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E03',
+      content: 'MKP MFC 리얼타임 GAS Test 작업 여부 확인 항목 추가 및 Edge Ring 육안 확인 추가',
+      date: '2024.12.19',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E04',
+      content: 'TM T3bI Parameter 확인 작업 추가',
+      date: '2025.01.23',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E05',
+      content: 'Process 항목 內 Cold Cycle 항목 삭제(미실시 항목), Hot Cycle 매수 변경(200 -> 100)',
+      date: '2025.02.12',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E06',
+      content: '2.39 TM Robot Parameter Check 추가',
+      date: '2025.03.19',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E07',
+      content: '2.39 TM Robot Parameter Check 내부 Ref. 값 입력 Update',
+      date: '2025.03.21',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E08',
+      content:
+          'Particle Management Action (4.5 신규 항목 추가) / Particle Test: Clean Booth 적용 명시, SPEC 추가 (4.6 내용 수정)',
+      date: '2025.05.27',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E09',
+      content:
+          '품질팀 Double Check 6항목 검수 확인란 추가 (Maglev Cal., BlackBody Cal., Robot Teaching, Response Cal., RTO, Hot Cycle)',
+      date: '2025.06.19',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E10',
+      content: '4.5 Particle Management Actions 11번 항목: Particle 방지 목적 Cleaning 상세 작업 추가',
+      date: '2025.09.08',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E11',
+      content: '2.4 Regulator Leak Check 항목 추가 / 기존 항목 순번 조정',
+      date: '2026.02.02',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E12',
+      content: '2.2 He Leak Spec 추가/기존 항목 강화',
+      date: '2026.04.02',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E13',
+      content: '2.18 Response Calibration Check Emissivity 최종 측정 항목 추가',
+      date: '2026.06.04',
+      author: '정원우',
+    ),
+  ];
 
   static InspectionTemplateSet lprrTemplateSet() {
     // rtpTemplateSet()(LPRR_CXMT 전용양식)을 베이스로, CXMT 전용 3항목(Gas Rear
@@ -9744,8 +9836,100 @@ class SeedData {
       groupId: 'grp_lprr',
       name: 'LPRR (KORONA RTP-12LPRR) 검수 양식',
       items: items,
+      revisionHistory: _lprrRevisionHistory(),
     );
   }
+
+  /// LPRR(공통, KORONA RTP-12LPRR) 원본 문서 2페이지 History 표(Rev.
+  /// E00~E13, 2026.06 기준) 그대로 반영.
+  static List<RevisionEntry> _lprrRevisionHistory() => [
+    RevisionEntry(
+      revNo: 'Rev. E00',
+      content: '채번 방식 변경, History 추가, S/W 검수 항목 추가, 항목 명칭 변경',
+      date: '2024.03.26',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E01',
+      content: '[Process Test]측에 Particle Test 항목 추가',
+      date: '2024.05.07',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E02',
+      content: 'Process 항목 內 Cold Cycle 항목 제거(미실시 항목), Hot Cycle 매수 변경(200 -> 100)',
+      date: '2025.02.12',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E03',
+      content: '2.36 TM Robot Parameter Check',
+      date: '2025.03.19',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E04',
+      content: '2.36 TM Robot Parameter Check 내부 Ref. 값 입력 Update',
+      date: '2025.03.21',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E05',
+      content:
+          'Particle Management Action (4.5 신규 항목 추가) / Particle Test: Clean Booth 적용 명시, SPEC 추가 (4.6 내용 수정)',
+      date: '2025.05.27',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E06',
+      content:
+          '품질팀 Double Check 6항목 검수 확인란 추가 (Maglev Cal., BlackBody Cal., Robot Teaching, Response Cal., RTO, Hot Cycle)',
+      date: '2025.06.19',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E07',
+      content: '4.5 Particle Management Actions 11번 항목: Particle 방지 목적 Cleaning 상세 작업 추가',
+      date: '2025.09.08',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E08',
+      content: '2.11 K-Maglev Check: Rotor 가속 시간 항목 추가 Update',
+      date: '2025.12.23',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E09',
+      content: '2.18 Lamp Schematic 항목 추가 및 실물 사진 추가 Update',
+      date: '2026.01.06',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E10',
+      content: '케이블 곡률 반경 내용 수정(20배원->6배원 이상) (1.6항목)',
+      date: '2026.01.12',
+      author: '조성진',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E11',
+      content: '2.5 Regulator Leak Check 항목 추가 / 기존 항목 순번 조정',
+      date: '2026.02.02',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E12',
+      content: '2.2 He Leak Spec 추가/기존 항목 강화',
+      date: '2026.04.02',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E13',
+      content: '2.17 Response Calibration Check Emissivity 최종 측정 항목 추가',
+      date: '2026.06.04',
+      author: '정원우',
+    ),
+  ];
 
   /// RPNA 국내(KORONA RTP-12RPNA, Eugene Site) 설비군 전용 검사 템플릿 세트
   ///
@@ -10533,8 +10717,90 @@ class SeedData {
       groupId: 'grp_rpna',
       name: 'RPNA 국내 (KORONA RTP-12RPNA) 검수 양식',
       items: items,
+      revisionHistory: _rpnaKrRevisionHistory(),
     );
   }
+
+  /// RPNA 국내(KORONA RTP-12RPNA) 원본 문서 2페이지 History 표(Rev.
+  /// E00~E11, 2026.06 기준) 그대로 반영.
+  static List<RevisionEntry> _rpnaKrRevisionHistory() => [
+    RevisionEntry(
+      revNo: 'Rev. E00',
+      content:
+          '채번 방식 변경, History 추가, S/W 검수 항목 추가, 항목 명칭 변경, DSP Firmware Ver. Check 기준 삽입',
+      date: '2024.03.26',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E01',
+      content: '[Process Test]측에 Particle Test 항목 추가',
+      date: '2024.05.07',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E02',
+      content: 'Wafer Slip 여부 Check 항목 추가(FS요청, 2.24 항목)',
+      date: '2025.01.07',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E03',
+      content:
+          'Maglev 가감속 SW 매칭, maglev Controller 눈관리, 양산 Config 적용 추가, Process 측 Cold Cycle Test 제거(미실시 항목), Hot Cycle 매수 변경(200 -> 100)',
+      date: '2025.02.12',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E04',
+      content:
+          'Particle Management Action (4.4 신규 항목 추가) / Particle Test: Clean Booth 적용 명시, SPEC 추가 (4.5 내용 수정)',
+      date: '2025.05.27',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E05',
+      content:
+          '품질팀 Double Check 6항목 검수 확인란 추가 (Maglev Cal., BlackBody Cal., Robot Teaching, Response Cal., RTO, Hot Cycle)',
+      date: '2025.06.19',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E06',
+      content: '4.4 Particle Management Actions 11번 항목: Particle 방지 목적 Cleaning 상세 작업 추가',
+      date: '2025.09.08',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E07',
+      content: '2.17 Lamp Schematic 추가 및 Lamp 실물 사진 추가',
+      date: '2026.01.06',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E08',
+      content: '케이블 곡률 반경 내용 수정(20배원->6배원 이상) (1.6항목)',
+      date: '2026.01.12',
+      author: '조성진',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E09',
+      content: '2.4 Regulator Leak Check 항목 추가 / 기존 항목 순번 조정',
+      date: '2026.02.02',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E10',
+      content: '2.2 He Leak Spec 추가/기존 항목 강화',
+      date: '2026.04.02',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E11',
+      content: '2.16 Response Calibration Check Emissivity 최종 측정 항목 추가',
+      date: '2026.06.04',
+      author: '정원우',
+    ),
+  ];
 
   /// RPNA 해외(KORONA RTP-12RPNA, SKH 등 해외향) 검수 양식.
   /// 원본 문서(VAC_RPNA_overseas.txt)를 국내판(VAC_RPNA_domestic.txt)과
@@ -10569,8 +10835,90 @@ class SeedData {
       customerId: 'cust_skh',
       name: 'RPNA 해외 (KORONA RTP-12RPNA) SKH 검수 양식',
       items: items,
+      revisionHistory: _rpnaOsRevisionHistory(),
     );
   }
+
+  /// RPNA 해외(KORONA RTP-12RPNA, SKH) 원본 문서 2페이지 History 표(Rev.
+  /// E00~E11, 2026.06 기준) 그대로 반영.
+  static List<RevisionEntry> _rpnaOsRevisionHistory() => [
+    RevisionEntry(
+      revNo: 'Rev. E00',
+      content:
+          '채번 방식 변경, History 추가, S/W 검수 항목 추가, 항목 명칭 변경, DSP Firmware Ver. Check 기준 삽입',
+      date: '2024.03.26',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E01',
+      content: '[Process Test]측에 Particle Test 항목 추가',
+      date: '2024.05.07',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E02',
+      content: 'Wafer Slip 여부 Check 항목 추가(FS요청, 2.24 항목)',
+      date: '2025.01.07',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E03',
+      content:
+          'Maglev 가감속 SW 매칭, maglev Controller 눈관리, 양산 Config 적용 추가, Process 측 Cold Cycle Test 제거(미실시 항목), Hot Cycle 매수 변경(200 -> 100)',
+      date: '2025.02.12',
+      author: '송상현',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E04',
+      content:
+          'Particle Management Action (4.4 신규 항목 추가) / Particle Test: Clean Booth 적용 명시, SPEC 추가 (4.5 내용 수정)',
+      date: '2025.05.27',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E05',
+      content:
+          '품질팀 Double Check 6항목 검수 확인란 추가 (Maglev Cal., BlackBody Cal., Robot Teaching, Response Cal., RTO, Hot Cycle)',
+      date: '2025.06.19',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E06',
+      content: '4.4 Particle Management Actions 11번 항목: Particle 방지 목적 Cleaning 상세 작업 추가',
+      date: '2025.09.08',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E07',
+      content: '2.17 Lamp Schematic 추가 및 실물 사진 추가',
+      date: '2026.01.06',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E08',
+      content: '케이블 곡률 반경 내용 수정(20배원->6배원 이상) (1.6항목)',
+      date: '2026.01.12',
+      author: '조성진',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E09',
+      content: '2.4 Regulator Leak Check 항목 추가/ 기존 항목 순번 조정',
+      date: '2026.02.02',
+      author: '정원우',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E10',
+      content: '2.2 He Leak Spec 추가/ 기존 항목 강화',
+      date: '2026.04.02',
+      author: '소재훈',
+    ),
+    RevisionEntry(
+      revNo: 'Rev. E11',
+      content: '2.16 Response Calibration Check Emissivity 최종 측정 항목 추가',
+      date: '2026.06.04',
+      author: '정원우',
+    ),
+  ];
 
   // RPNA 전용 Gas Flow 행: PM1/PM2 x 0%/50%/100% = 6개 컬럼
   static TableRowTemplate _rpnaGasFlowRow(String label, double setValue) {
