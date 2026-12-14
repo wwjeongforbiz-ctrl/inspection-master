@@ -164,9 +164,16 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
               itemBuilder: (context, i) {
                 final g = groups[i];
                 final selected = g.id == _selectedGroupId;
-                final revCount = data
-                    .templateSetsForGroup(g.id)
-                    .fold<int>(0, (sum, s) => sum + s.revisionHistory.length);
+                // [요청 반영] 전체 합산 건수 대신, 이 설비군에 속한
+                // 고객사(공통 포함)별 개정 건수를 구분해서 보여준다.
+                final setsOfGroup = data.templateSetsForGroup(g.id);
+                final perSource = <String, int>{};
+                for (final s in setsOfGroup) {
+                  if (s.revisionHistory.isEmpty) continue;
+                  final label = _setSourceLabel(data, s);
+                  perSource[label] =
+                      (perSource[label] ?? 0) + s.revisionHistory.length;
+                }
                 return InkWell(
                   onTap: () => setState(() {
                     _selectedGroupId = g.id;
@@ -178,49 +185,70 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
                       horizontal: 14,
                       vertical: 10,
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          groupOrderLabelForCode(g.code),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: selected
-                                ? AppColors.primary
-                                : Colors.grey.shade400,
-                          ),
+                        Row(
+                          children: [
+                            Text(
+                              groupOrderLabelForCode(g.code),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: selected
+                                    ? AppColors.primary
+                                    : Colors.grey.shade400,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                g.name,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: selected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: selected
+                                      ? AppColors.primary
+                                      : Colors.black87,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            g.name,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: selected
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                              color: selected
-                                  ? AppColors.primary
-                                  : Colors.black87,
+                        if (perSource.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 22),
+                            child: Wrap(
+                              spacing: 4,
+                              runSpacing: 4,
+                              children: [
+                                for (final entry in perSource.entries)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade200,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      '${entry.key} ${entry.value}',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.grey.shade700,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        if (revCount > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '$revCount',
-                              style: const TextStyle(fontSize: 10.5),
-                            ),
-                          ),
+                        ],
                       ],
                     ),
                   ),
