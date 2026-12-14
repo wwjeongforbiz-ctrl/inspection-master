@@ -16,8 +16,46 @@ import '../../widgets/responsive_layout.dart';
 /// 문서의 이력인데도 SEC 문서처럼 보이는 혼동). 양식 관리 화면
 /// (group_list_screen.dart)에서 이미 통일한 "공통"/"{고객사코드}" 짧은
 /// 표기를 이 화면에도 그대로 적용해 출처를 명확히 한다.
+///
+/// [요청 반영] 양식 관리 메뉴에서 "공통(기본)"이라는 명칭을 없애고 "공통"
+/// (또는 실제 기준 고객사가 있으면 "{코드} 공통")으로 바꾼 것과 동일하게,
+/// 이 화면도 "공통(기본)"을 쓰지 않고 group_list_screen._tabLabelForSet()와
+/// 같은 규칙을 그대로 적용한다(화면마다 라벨이 다르면 다시 혼동을 준다).
+String? _qualifierFromSetName(InspectionTemplateSet s) {
+  if (s.name.contains('국내')) return '국내';
+  if (s.name.contains('해외')) return '해외';
+  return null;
+}
+
+String? _commonDocCustomerCode(DataService data, InspectionTemplateSet s) {
+  if (s.customerId != null) return null;
+  final hasOtherOverride = data
+      .templateSetsForGroup(s.groupId)
+      .any((t) => t.customerId != null);
+  if (!hasOtherOverride) return null;
+  final codes = data.customers
+      .map((c) => c.code)
+      .where((c) => c.isNotEmpty)
+      .toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+  for (final code in codes) {
+    final pattern = RegExp(
+      '(?<![A-Za-z0-9])${RegExp.escape(code)}(?![A-Za-z0-9])',
+    );
+    if (pattern.hasMatch(s.name)) return code;
+  }
+  final usingSec = data.customersForGroup(s.groupId).any((c) => c.code == 'SEC');
+  return usingSec ? 'SEC' : null;
+}
+
 String _setSourceLabel(DataService data, InspectionTemplateSet s) {
-  if (s.customerId == null) return '공통(기본)';
+  final qualifier = _qualifierFromSetName(s);
+  if (s.customerId == null) {
+    if (qualifier != null) return qualifier;
+    final commonCustomer = _commonDocCustomerCode(data, s);
+    return commonCustomer == null ? '공통' : '$commonCustomer 공통';
+  }
+  if (qualifier != null) return qualifier;
   final customer = data.customerById(s.customerId!);
   final code = customer?.code.trim();
   return (code == null || code.isEmpty) ? (customer?.name ?? s.name) : code;
