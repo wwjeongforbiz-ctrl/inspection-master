@@ -357,7 +357,11 @@ class DataService extends ChangeNotifier {
     // PDF(VAC_LPRR/VAC_LPRR_CXMT/VAC_RPNA(국내)/VAC_RPNA(해외)) 2페이지
     // History 표를 그대로 반영(LPRR/LPRR_CXMT: Rev.E00~E13, RPNA 국내/해외:
     // Rev.E00~E11). seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 50;
+    // v51: [버그 수정] RPNA(국내/해외) 9개 항목에 참고 사진을 소스에 추가했으나
+    // seedVersion을 올리지 않아 이미 시딩된 기기/브라우저에는 반영되지 않는
+    // 문제가 있었다("RPNA 들어갔는데 사진이 없는데?"). seedVersion을 올려
+    // _templatesBox를 재시딩한다.
+    const seedVersion = 51;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
