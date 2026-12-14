@@ -9956,6 +9956,23 @@ class SeedData {
           _okRow('Gas Box', '정 위치'),
           _okRow('MPD', '정 위치'),
         ],
+        // [요청 반영: VAC 설비군 간 참고 사진 누락 보완] RPNA는 EFEM/TM이
+        // 없는 구조(PM/Gas Box/MPD만)이므로, LR의 참고 사진 중 EFEM 관련
+        // 2장을 제외한 PM/MPD/명판 사진만 그대로 가져온다.
+        referenceImageUrls: const [
+          'assets/reference/sticker_pm_gasbox.jpg',
+          'assets/reference/sticker_pm_front.jpg',
+          'assets/reference/sticker_mpd_front.jpg',
+          'assets/reference/sticker_mpd_side.jpg',
+          'assets/reference/sticker_nameplate.jpg',
+        ],
+        referenceImageLabels: const [
+          'PM Gas Box',
+          'PM Front',
+          'MPD Front',
+          'MPD Side',
+          '명판',
+        ],
       ),
       _tableItem(
         id: 'rpna_kr_1_2_imark',
@@ -9972,6 +9989,42 @@ class SeedData {
           _okRow('Gas Line', '설명 참조'),
           _okRow('Electric', '정 위치'),
         ],
+        // [요청 반영] RPNA의 Chamber/Heater/Gas Line/Electric 구성이
+        // LR과 완전히 동일하므로 참고 사진 15장을 그대로 가져온다.
+        referenceImageUrls: const [
+          'assets/reference/imark_heater_side.jpg',
+          'assets/reference/imark_chamber_bottom1.jpg',
+          'assets/reference/imark_chamber_bottom2.jpg',
+          'assets/reference/imark_ground.jpg',
+          'assets/reference/imark_cp_inlet.jpg',
+          'assets/reference/imark_heater_cylinder.jpg',
+          'assets/reference/imark_heater_clamp1.jpg',
+          'assets/reference/imark_heater_clamp2.jpg',
+          'assets/reference/imark_mc_inlet1.jpg',
+          'assets/reference/imark_door_sensor1.jpg',
+          'assets/reference/imark_mc_inlet2.jpg',
+          'assets/reference/imark_mccb_inlet.jpg',
+          'assets/reference/imark_stator.jpg',
+          'assets/reference/imark_door_sensor2.jpg',
+          'assets/reference/imark_pneumatic_tube.jpg',
+        ],
+        referenceImageLabels: const [
+          'Heater Side',
+          'Chamber Bottom1',
+          'Chamber Bottom2',
+          'Ground',
+          'CP Inlet',
+          'Heater Cylinder',
+          'Heater Clamp_1',
+          'Heater Clamp_2',
+          'M/C Inlet',
+          'Door Sensor',
+          'M/C Inlet',
+          'MCCB Inlet',
+          'Stator',
+          'Door Sensor',
+          '공압 Tube',
+        ],
       ),
       _tableItem(
         id: 'rpna_kr_1_3_cover',
@@ -9984,6 +10037,14 @@ class SeedData {
             '2. 볼트 미 체결로 비어있는 홀은 없는가?',
         columns: pmCols2,
         rows: [_okRow('PM', '설명 참조')],
+        // [요청 반영] RPNA는 PM만 있는 구조이므로, LR의 PM 관련 사진
+        // 2장(PM_1/PM_2)만 가져온다(EFEM/TM/MPD 사진은 RPNA에 없는
+        // 모듈이라 제외).
+        referenceImageUrls: const [
+          'assets/reference/cover_pm1.jpg',
+          'assets/reference/cover_pm2.jpg',
+        ],
+        referenceImageLabels: const ['PM_1', 'PM_2'],
       ),
       _tableItem(
         id: 'rpna_kr_1_4_paint',
@@ -9999,6 +10060,14 @@ class SeedData {
             '5. Door, Cover 고정 볼트 Tap이 파손된 곳은 없는가?',
         columns: pmCols2,
         rows: [_okRow('PM', '설명 참조'), _okRow('MPD', '설명 참조')],
+        // [요청 반영] RPNA의 PM/MPD 구성이 LR과 동일하므로 참고 사진
+        // 3장을 그대로 가져온다.
+        referenceImageUrls: const [
+          'assets/reference/paint_pm_front.jpg',
+          'assets/reference/paint_pm_side.jpg',
+          'assets/reference/paint_mpd_front.jpg',
+        ],
+        referenceImageLabels: const ['PM Front', 'PM Side', 'MPD Front'],
       ),
       _tableItem(
         id: 'rpna_kr_1_5_label',
@@ -10015,6 +10084,24 @@ class SeedData {
           _okRow('Fan 동작 눈 관리', '표시 Sticker 부착'),
           _okRow('Gas 원소기호 표기', '대소문자 구분'),
           _okRow('SPEC 라벨 부착', '글자크기, 위치통일'),
+        ],
+        // [요청 반영] RPNA의 CP 공압 Line/Signal Cable/Gas Line/압력게이지/
+        // Fan 행이 LR과 동일하므로 해당 참고 사진 6장을 그대로 가져온다.
+        referenceImageUrls: const [
+          'assets/reference/label_cp_line.jpg',
+          'assets/reference/label_signal_cable.jpg',
+          'assets/reference/label_gn2_flowmeter.jpg',
+          'assets/reference/label_gas_line.jpg',
+          'assets/reference/label_pcw_flowmeter.jpg',
+          'assets/reference/label_fan.jpg',
+        ],
+        referenceImageLabels: const [
+          'CP 공압 Line',
+          'Signal Cable',
+          'GN2 Flowmeter',
+          'Gas Line',
+          'PCW 유량계',
+          'Fan',
         ],
       ),
       _tableItem(
@@ -10034,6 +10121,20 @@ class SeedData {
           _okRow('Cable 곡률반경', '설명 참조'),
           _okRow('Cable 분리 정리', '설명 참조'),
           _okRow('Cable 길이 최적화 시공', '설명 참조'),
+        ],
+        // [요청 반영] RPNA의 Cable 고정 관련 행이 LR과 완전히 동일하므로
+        // 참고 사진 4장을 그대로 가져온다.
+        referenceImageUrls: const [
+          'assets/reference/cable_fixation.jpg',
+          'assets/reference/cable_length_optimize.jpg',
+          'assets/reference/cable_bend_radius.jpg',
+          'assets/reference/cable_separation.jpg',
+        ],
+        referenceImageLabels: const [
+          'Cable 고정도',
+          '길이 최적화 시공',
+          'Cable 곡률반경',
+          'Cable 분리 정리',
         ],
       ),
       lr['lr_1_7_processkit']!.copyWith(
@@ -10322,10 +10423,25 @@ class SeedData {
         title: '2.9 Orifice 적용 유무 확인',
         shortTitle: 'Orifice',
         columns: pmCols2,
+        // [요청 반영] Maglev Purge/Heater Exhaust 행은 LR과 동일한
+        // 내용이므로 그 행의 참고 사진을 그대로 가져온다(Spec 수치는
+        // RPNA 원본 그대로 유지, 사진만 재사용).
         rows: [
-          _okRow('Maglev Purge', 'Φ0.3/3ea'),
+          TableRowTemplate(
+            label: 'Maglev Purge',
+            specText: 'Φ0.3/3ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_maglev_purge.jpg',
+            ],
+          ),
           _okRow('Gas Injector', 'Φ0.6/1ea'),
-          _okRow('Heater Exhaust', 'Φ2/2ea'),
+          TableRowTemplate(
+            label: 'Heater Exhaust',
+            specText: 'Φ2/2ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_heater_exhaust.jpg',
+            ],
+          ),
         ],
       ),
       _tableItem(
@@ -10538,7 +10654,17 @@ class SeedData {
         title: '2.22 Maglev Controller 아크릴 Cover 적용',
         shortTitle: 'Maglev Cover',
         columns: pmCols2,
-        rows: [_okRow('Maglev Controller 아크릴 Cover적용', '적용 유/무')],
+        // [요청 반영] LR의 동일 항목(lr_2_34_maglev_cover) 참고 사진을
+        // 그대로 가져온다.
+        rows: [
+          TableRowTemplate(
+            label: 'Maglev Controller 아크릴 Cover적용',
+            specText: '적용 유/무',
+            referenceImageUrls: const [
+              'assets/reference/maglev_controller_cover.jpg',
+            ],
+          ),
+        ],
       ),
       _tableItem(
         id: 'rpna_kr_2_23_dsp_firmware',
@@ -10628,6 +10754,8 @@ class SeedData {
         ],
       ),
       // 4.2 RTO Profile: 라벨만 존재(PM1,PM2,PM3), 체크 항목 없음
+      // [요청 반영] LR의 동일 항목(lr_4_2_rto_profile) 참고 사진(그래프
+      // 샘플)을 그대로 가져온다.
       _tableItem(
         id: 'rpna_kr_4_2_rto_profile',
         order: 45,
@@ -10639,6 +10767,9 @@ class SeedData {
           TableRowTemplate(
             label: 'RTO Profile 확인',
             specText: '그래프 참조',
+            referenceImageUrls: const [
+              'assets/reference/rto_matching_chart.jpg',
+            ],
             graphInput: true,
           ),
         ],
