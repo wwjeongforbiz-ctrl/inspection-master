@@ -46,6 +46,7 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
   // null = 공통(기본) 양식. 설비군 하위에 고객사 전용 양식이 여러 개면
   // 드롭다운으로 어느 양식의 이력을 볼지 고를 수 있다.
   String? _selectedTemplateSetId;
+  String _groupSearchQuery = '';
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +117,7 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 230, child: _groupSidebar(data, groups)),
+          SizedBox(width: 280, child: _groupSidebar(data, groups)),
           const SizedBox(width: 16),
           Expanded(
             child: groups.isEmpty
@@ -139,7 +140,16 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
     );
   }
 
+  // [요청 반영] "설비군 | 고객사 | 최신 Rev." 3열 표 형태로 재구성.
+  // 설비군별로 고객사(공통 포함)마다 행을 나누고, 그 고객사 양식의 가장
+  // 최신 개정 번호를 파란 배지로 보여준다(이력이 없으면 "–").
   Widget _groupSidebar(DataService data, List<EquipGroup> groups) {
+    final query = _groupSearchQuery.trim();
+    final filteredGroups = query.isEmpty
+        ? groups
+        : groups
+            .where((g) => g.name.toLowerCase().contains(query.toLowerCase()))
+            .toList();
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -150,111 +160,200 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(14, 10, 8, 8),
-            child: Text(
-              '설비군',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            padding: EdgeInsets.fromLTRB(14, 12, 14, 8),
+            child: Row(
+              children: [
+                Icon(Icons.grid_view_rounded, size: 16, color: Colors.black87),
+                SizedBox(width: 6),
+                Text(
+                  '양식별 최신 Rev.',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            child: TextField(
+              onChanged: (v) => setState(() => _groupSearchQuery = v),
+              style: const TextStyle(fontSize: 12.5),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: '설비군 검색',
+                hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 12.5),
+                prefixIcon: const Icon(Icons.search, size: 18),
+                prefixIconConstraints: const BoxConstraints(minWidth: 32),
+                contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+              ),
+            ),
+          ),
+          Container(
+            color: Colors.grey.shade100,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: const Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    '설비군',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    '고객사',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    '최신 Rev.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5),
+                  ),
+                ),
+              ],
             ),
           ),
           const Divider(height: 1),
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              itemCount: groups.length,
-              itemBuilder: (context, i) {
-                final g = groups[i];
-                final selected = g.id == _selectedGroupId;
-                // [요청 반영] 전체 합산 건수 대신, 이 설비군에 속한
-                // 고객사(공통 포함)별 개정 건수를 구분해서 보여준다.
-                final setsOfGroup = data.templateSetsForGroup(g.id);
-                final perSource = <String, int>{};
-                for (final s in setsOfGroup) {
-                  if (s.revisionHistory.isEmpty) continue;
-                  final label = _setSourceLabel(data, s);
-                  perSource[label] =
-                      (perSource[label] ?? 0) + s.revisionHistory.length;
-                }
-                return InkWell(
-                  onTap: () => setState(() {
-                    _selectedGroupId = g.id;
-                    _selectedTemplateSetId = null;
-                  }),
-                  child: Container(
-                    color: selected ? AppColors.selectedBg : null,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
+            child: filteredGroups.isEmpty
+                ? Center(
+                    child: Text(
+                      '검색 결과가 없습니다.',
+                      style: TextStyle(color: Colors.grey.shade500, fontSize: 12.5),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              groupOrderLabelForCode(g.code),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: selected
-                                    ? AppColors.primary
-                                    : Colors.grey.shade400,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                g.name,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: selected
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
-                                  color: selected
-                                      ? AppColors.primary
-                                      : Colors.black87,
+                  )
+                : ListView.builder(
+                    padding: EdgeInsets.zero,
+                    itemCount: filteredGroups.length,
+                    itemBuilder: (context, i) {
+                      final g = filteredGroups[i];
+                      final setsOfGroup = [...data.templateSetsForGroup(g.id)]
+                        ..sort((a, b) {
+                          final ac = a.customerId == null ? 0 : 1;
+                          final bc = b.customerId == null ? 0 : 1;
+                          return ac.compareTo(bc);
+                        });
+                      // (고객사 라벨, 최신 Rev No., 그 양식의 id) 목록.
+                      // 양식이 하나도 없으면 "–" 한 줄만 보여준다.
+                      final rows = setsOfGroup.isEmpty
+                          ? const [(label: '–', revNo: '–', setId: null)]
+                          : [
+                              for (final s in setsOfGroup)
+                                (
+                                  label: _setSourceLabel(data, s),
+                                  revNo: s.revisionHistory.isEmpty
+                                      ? '–'
+                                      : s.revisionHistory.last.revNo
+                                          .replaceFirst('Rev. ', ''),
+                                  setId: s.id,
                                 ),
-                                overflow: TextOverflow.ellipsis,
+                            ];
+                      final groupSelected = g.id == _selectedGroupId;
+                      return Container(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(color: Colors.grey.shade200),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (var r = 0; r < rows.length; r++)
+                              InkWell(
+                                onTap: () => setState(() {
+                                  _selectedGroupId = g.id;
+                                  _selectedTemplateSetId = rows[r].setId;
+                                }),
+                                child: Container(
+                                  color: groupSelected &&
+                                          rows[r].setId == _selectedTemplateSetId
+                                      ? AppColors.selectedBg
+                                      : null,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 9,
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        flex: 3,
+                                        child: r == 0
+                                            ? Text(
+                                                g.name,
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: groupSelected
+                                                      ? AppColors.primary
+                                                      : Colors.black87,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                              )
+                                            : const SizedBox.shrink(),
+                                      ),
+                                      Expanded(
+                                        flex: 3,
+                                        child: Text(
+                                          rows[r].label,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey.shade700,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        flex: 2,
+                                        child: Center(
+                                          child: rows[r].revNo == '–'
+                                              ? Text(
+                                                  '–',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color: Colors.grey.shade400,
+                                                  ),
+                                                )
+                                              : Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 2,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.primary
+                                                        .withValues(alpha: 0.1),
+                                                    borderRadius:
+                                                        BorderRadius.circular(6),
+                                                  ),
+                                                  child: Text(
+                                                    rows[r].revNo,
+                                                    style: const TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight: FontWeight.w800,
+                                                      color: AppColors.primary,
+                                                    ),
+                                                  ),
+                                                ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            ),
                           ],
                         ),
-                        if (perSource.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 22),
-                            child: Wrap(
-                              spacing: 4,
-                              runSpacing: 4,
-                              children: [
-                                for (final entry in perSource.entries)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey.shade200,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(
-                                      '${entry.key} ${entry.value}',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.grey.shade700,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
