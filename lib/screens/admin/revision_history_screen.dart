@@ -49,7 +49,9 @@ String _setSourceLabel(DataService data, InspectionTemplateSet s) {
   if (s.customerId == null) {
     if (qualifier != null) return qualifier;
     final commonCustomer = _commonDocCustomerCode(data, s);
-    return commonCustomer == null ? '공통' : '$commonCustomer 공통';
+    // [요청 반영: "SEC 공통"에서 "공통" 제거] 기준 고객사를 알 수 있으면
+    // "공통"을 더 붙이지 않고 고객사명만 표시한다.
+    return commonCustomer ?? '공통';
   }
   if (qualifier != null) return qualifier;
   final customer = data.customerById(s.customerId!);

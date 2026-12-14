@@ -898,11 +898,13 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
     // 괄호와 함께 반복해서 보여주던 것을, 그냥 고객사명만 쓰도록 바꾼다
     // (예: "SEC 공통", "SKH"). 탭 바는 이미 설비군 화면 안에 있으므로
     // 설비군코드를 다시 적을 필요가 없다.
+    // [요청 반영: "SEC 공통"에서 "공통" 제거] 기준 고객사를 알 수 있을
+    // 때는 "공통"을 더 붙이지 않고 고객사명만 표시한다(예: "SEC").
     final qualifier = _tabQualifierFromSetName(s);
     if (s.customerId == null) {
       if (qualifier != null) return qualifier;
       final commonCustomer = _commonDocCustomerCode(data, s);
-      return commonCustomer == null ? '공통' : '$commonCustomer 공통';
+      return commonCustomer ?? '공통';
     }
     if (qualifier != null) return qualifier;
     final customer = data.customerById(s.customerId!);
@@ -1815,14 +1817,16 @@ class _GroupItemsPanelState extends State<_GroupItemsPanel> {
         ? widget.group.code.trim()
         : widget.group.name;
     // [요청 반영] "공통"이 실제로는 특정 고객사(대부분 SEC) 기준 양식일
-    // 때, 테이블 배지에서도 "MP(SEC) 공통"처럼 그 고객사를 함께 밝힌다.
+    // 때, 테이블 배지에서도 그 고객사를 함께 밝힌다. [요청 반영: "공통"
+    // 글자 제거] 기준 고객사를 알 수 있으면 "MP(SEC)"처럼 고객사만
+    // 표시하고 "공통"은 더 붙이지 않는다.
     final commonCustomer = isCommon
         ? _commonDocCustomerCode(data, m.set)
         : null;
     final label = isCommon
         ? (commonCustomer == null
               ? '$groupCode 공통'
-              : '$groupCode($commonCustomer) 공통')
+              : '$groupCode($commonCustomer)')
         : '${customerName ?? '-'} 전용';
     final color = isCommon ? AppColors.ok : AppColors.accentDark;
     return Container(
