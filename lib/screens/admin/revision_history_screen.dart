@@ -27,6 +27,10 @@ String? _qualifierFromSetName(InspectionTemplateSet s) {
   return null;
 }
 
+// [요청 반영: "LPRR도 SEC로"] 공통(기본) 문서는 실제 사용 고객사가
+// SEC가 아니어도(LPRR처럼 CXMT/JHICC/ATST만 쓰는 설비군이어도) 항상
+// SEC 원본 기준으로 표기한다. group_list_screen._commonDocCustomerCode()
+// 와 동일한 규칙.
 String? _commonDocCustomerCode(DataService data, InspectionTemplateSet s) {
   if (s.customerId != null) return null;
   final codes = data.customers
@@ -40,8 +44,7 @@ String? _commonDocCustomerCode(DataService data, InspectionTemplateSet s) {
     );
     if (pattern.hasMatch(s.name)) return code;
   }
-  final usingSec = data.customersForGroup(s.groupId).any((c) => c.code == 'SEC');
-  return usingSec ? 'SEC' : null;
+  return 'SEC';
 }
 
 String _setSourceLabel(DataService data, InspectionTemplateSet s) {
