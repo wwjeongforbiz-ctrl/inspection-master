@@ -9,6 +9,20 @@ import '../../utils/group_order.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/responsive_layout.dart';
 
+/// [버그 수정: 개정 이력 출처 표기 혼동] 고객사 전용 양식의 출처 라벨에
+/// "MP (KORONA RTP-12MP) SKH 검수 양식"처럼 원본 파일명 전체를 그대로
+/// 보여주던 것이, "이 개정 이력이 실제로 어느 문서 것인지 헷갈린다"는
+/// 지적으로 이어졌다(예: 공통 문서 이름에 이미 "SEC"가 들어있어 SKH 전용
+/// 문서의 이력인데도 SEC 문서처럼 보이는 혼동). 양식 관리 화면
+/// (group_list_screen.dart)에서 이미 통일한 "공통"/"{고객사코드}" 짧은
+/// 표기를 이 화면에도 그대로 적용해 출처를 명확히 한다.
+String _setSourceLabel(DataService data, InspectionTemplateSet s) {
+  if (s.customerId == null) return '공통(기본)';
+  final customer = data.customerById(s.customerId!);
+  final code = customer?.code.trim();
+  return (code == null || code.isEmpty) ? (customer?.name ?? s.name) : code;
+}
+
 /// 개정 이력(Revision History) 관리 화면.
 ///
 /// [요청 반영] "원래는 이렇게 양식마다 Revision 관리를 했었다"며 서버의
@@ -110,7 +124,7 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _templateSetTabs(sortedSets),
+                      _templateSetTabs(data, sortedSets),
                       const SizedBox(height: 12),
                       Expanded(
                         child: selectedSet == null
@@ -220,7 +234,7 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
   }
 
   // 공통(기본) / 고객사 전용 양식이 여러 개일 때 고르는 탭.
-  Widget _templateSetTabs(List<InspectionTemplateSet> sets) {
+  Widget _templateSetTabs(DataService data, List<InspectionTemplateSet> sets) {
     if (sets.length <= 1) return const SizedBox.shrink();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -245,7 +259,7 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    s.customerId == null ? '공통(기본)' : s.name,
+                    _setSourceLabel(data, s),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -462,11 +476,11 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
             child: DropdownButtonFormField<String>(
               initialValue: _selectedTemplateSetId,
               decoration: const InputDecoration(labelText: '양식'),
-              items: [
+                items: [
                 for (final s in sortedSets)
                   DropdownMenuItem(
                     value: s.id,
-                    child: Text(s.customerId == null ? '공통(기본)' : s.name),
+                    child: Text(_setSourceLabel(data, s)),
                   ),
               ],
               onChanged: (v) => setState(() => _selectedTemplateSetId = v),
