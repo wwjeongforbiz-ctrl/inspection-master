@@ -367,7 +367,19 @@ class DataService extends ChangeNotifier {
     // 국내판을 써야 한다. InspectionTemplateSet.siteCodes를 추가하고
     // templateSetFor()가 siteId까지 확인하도록 수정했다. seedVersion을
     // 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 52;
+    // v53: [버그 수정] v50에서 RPNA(국내) 9개 항목 "참고 사진 누락"을
+    // 보완한다며 LR/LPRR의 참고 사진을 그대로 가져다 썼으나, 사용자가
+    // 업로드한 실제 PDF(VAC_RPNA(국내) 복사.pdf)를 재확인한 결과 1.1
+    // Sticker, 1.2 I-Mark, 1.3 Cover, 1.4 외관도색, 1.5 Label, 1.6
+    // Cable, 2.22 Maglev Cover, 4.2 RTO Profile 등 약 36장 전체가
+    // RPNA 고유 사진이 아닌 LR/LPRR 사진으로 잘못 들어가 있었다
+    // ("RPNA(국내), RPNA(해외) 내가 보내준 PDF 파일 보고 한번 확인해봐").
+    // PDF 페이지를 300dpi로 렌더링하고 numpy로 표 셀 경계를 분석해
+    // RPNA 고유 참고 사진 36장을 전부 정밀 크롭하여 교체했다(4.2 RTO
+    // Profile은 기존에 전혀 다른 고객사 "CXMT ISSG#1호기" 그래프가 들어가
+    // 있던 것을 "유진 RPNA_Wuxi#2_PM 간 RTO Matching" 실측 그래프로
+    // 교체). seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 53;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
