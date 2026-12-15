@@ -444,30 +444,51 @@ class _MobileHomeBody extends StatelessWidget {
           ),
           onChanged: (_) => onFieldChanged(),
         ),
-        const SizedBox(height: 14),
-        _dropdownLabel('제조 담당자'),
-        TextField(
-          controller: inspectorController,
-          decoration: const InputDecoration(hintText: '제조 담당자 이름을 입력하세요'),
-          onChanged: (_) => onFieldChanged(),
-        ),
         // [담당자 다중화] 원본 문서 표지(Test Engineer)와 Summary 표
         // Inspector 열은 제조/SW/전장 담당자가 구분되어 기재되므로, 여기서
-        // 3명을 모두 입력받는다. SW/전장은 선택 입력(비워두면 제조 담당자로
-        // 자동 대체).
+        // 3명을 모두 입력받는다. 화면 스크롤을 줄이기 위해 세로로 3칸을
+        // 나열하는 대신 "담당자" 라벨 한 줄 아래 3개 입력칸을 가로로 나란히
+        // 배치한다. SW/전장은 선택 입력(비워두면 제조 담당자로 자동 대체).
         const SizedBox(height: 14),
-        _dropdownLabel('SW 담당자 (선택)'),
-        TextField(
-          controller: swInspectorController,
-          decoration: const InputDecoration(hintText: 'SW 담당자 이름을 입력하세요'),
-          onChanged: (_) => onFieldChanged(),
-        ),
-        const SizedBox(height: 14),
-        _dropdownLabel('전장 담당자 (선택)'),
-        TextField(
-          controller: electricInspectorController,
-          decoration: const InputDecoration(hintText: '전장 담당자 이름을 입력하세요'),
-          onChanged: (_) => onFieldChanged(),
+        _dropdownLabel('담당자'),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: inspectorController,
+                decoration: const InputDecoration(
+                  labelText: '제조',
+                  hintText: '이름',
+                  isDense: true,
+                ),
+                onChanged: (_) => onFieldChanged(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: swInspectorController,
+                decoration: const InputDecoration(
+                  labelText: 'SW',
+                  hintText: '이름',
+                  isDense: true,
+                ),
+                onChanged: (_) => onFieldChanged(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: electricInspectorController,
+                decoration: const InputDecoration(
+                  labelText: '전장',
+                  hintText: '이름',
+                  isDense: true,
+                ),
+                onChanged: (_) => onFieldChanged(),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -1119,28 +1140,50 @@ class _DesktopHomeBody extends StatelessWidget {
                   ),
                   onChanged: (_) => onFieldChanged(),
                 ),
+                // [담당자 다중화] 화면 스크롤을 줄이기 위해 세로로 3칸을
+                // 나열하는 대신 "담당자" 라벨 한 줄 아래 3개 입력칸을 가로로
+                // 나란히 배치한다. SW/전장은 선택 입력(비워두면 제조 담당자로
+                // 자동 대체).
                 const SizedBox(height: 12),
-                _fieldLabel('제조 담당자'),
-                TextField(
-                  controller: inspectorController,
-                  decoration: const InputDecoration(hintText: '제조 담당자 이름을 입력하세요'),
-                  onChanged: (_) => onFieldChanged(),
-                ),
-                // [담당자 다중화] SW/전장 담당자(선택 입력, 비워두면 제조
-                // 담당자로 자동 대체).
-                const SizedBox(height: 12),
-                _fieldLabel('SW 담당자 (선택)'),
-                TextField(
-                  controller: swInspectorController,
-                  decoration: const InputDecoration(hintText: 'SW 담당자 이름을 입력하세요'),
-                  onChanged: (_) => onFieldChanged(),
-                ),
-                const SizedBox(height: 12),
-                _fieldLabel('전장 담당자 (선택)'),
-                TextField(
-                  controller: electricInspectorController,
-                  decoration: const InputDecoration(hintText: '전장 담당자 이름을 입력하세요'),
-                  onChanged: (_) => onFieldChanged(),
+                _fieldLabel('담당자'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: inspectorController,
+                        decoration: const InputDecoration(
+                          labelText: '제조',
+                          hintText: '이름',
+                          isDense: true,
+                        ),
+                        onChanged: (_) => onFieldChanged(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: swInspectorController,
+                        decoration: const InputDecoration(
+                          labelText: 'SW',
+                          hintText: '이름',
+                          isDense: true,
+                        ),
+                        onChanged: (_) => onFieldChanged(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: electricInspectorController,
+                        decoration: const InputDecoration(
+                          labelText: '전장',
+                          hintText: '이름',
+                          isDense: true,
+                        ),
+                        onChanged: (_) => onFieldChanged(),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
