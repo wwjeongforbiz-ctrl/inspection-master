@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 
 import 'dart:convert';
 import 'dart:math' as math;
@@ -63,6 +64,47 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   final Map<String, TextEditingController> _measCtrls = {};
   final TextEditingController _ngDetailCtrl = TextEditingController();
 
+  // [수정 이력 추적] 현재 화면에서 이 항목을 작성/수정하고 있는 담당자.
+  // 기본값은 PART(구분)에 따라 자동 매핑된 담당자(inspectorNameForItem)이며,
+  // 드롭다운으로 다른 담당자(제조/SW/전장)로 바꿔 선택할 수도 있다.
+  late String _selectedInspector;
+
+  /// 세션에 입력된 제조/SW/전장 담당자 중 비어있지 않은 이름만 중복 없이
+  /// 나열한 목록(드롭다운 선택지).
+  List<String> get _inspectorOptions {
+    final names = <String>{
+      session.inspectorName,
+      session.engineerSw,
+      session.engineerElectric,
+    }.where((n) => n.trim().isNotEmpty).toList();
+    return names;
+  }
+
+  void _initSelectedInspector() {
+    final auto = session.inspectorNameForItem(item);
+    final current = item.lastEditedBy.isNotEmpty
+        ? item.lastEditedBy
+        : (item.recordedBy.isNotEmpty ? item.recordedBy : auto);
+    _selectedInspector = _inspectorOptions.contains(current)
+        ? current
+        : (auto.isNotEmpty ? auto : (_inspectorOptions.isNotEmpty ? _inspectorOptions.first : ''));
+  }
+
+  /// [수정 이력 추적, 최초/최종 2단계만 기록] 저장 시점마다 호출해 최초
+  /// 작성자(recordedBy/recordedAt, 비어있을 때 1회만 기록)와 최종 수정자
+  /// (lastEditedBy/lastEditedAt, 매번 갱신)를 기록한다.
+  void _recordAuthor() {
+    final name = _selectedInspector.trim();
+    if (name.isEmpty) return;
+    final now = DateTime.now();
+    if (item.recordedBy.isEmpty) {
+      item.recordedBy = name;
+      item.recordedAt = now;
+    }
+    item.lastEditedBy = name;
+    item.lastEditedAt = now;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -70,6 +112,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     session = data.sessionById(widget.sessionId)!;
     item = session.items[widget.itemIndex];
     _ngDetailCtrl.text = item.ngDetail;
+    _initSelectedInspector();
   }
 
   @override
@@ -82,6 +125,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       session = data.sessionById(widget.sessionId)!;
       item = session.items[widget.itemIndex];
       _ngDetailCtrl.text = item.ngDetail;
+      _initSelectedInspector();
       _tabIndex = 0;
       _pmTabIndex = 0;
       _cachedLabelColWidth = null;
@@ -134,6 +178,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Future<void> _save() async {
     item.ngDetail = _ngDetailCtrl.text;
+    _recordAuthor();
     await data.updateSession(session);
     if (mounted) setState(() {});
   }
@@ -143,6 +188,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   /// 현재 화면에 그대로 머무른 채 세션만 저장한다.
   Future<void> _saveDraft() async {
     item.ngDetail = _ngDetailCtrl.text;
+    _recordAuthor();
     await data.updateSession(session);
     if (!mounted) return;
     setState(() {});
@@ -161,6 +207,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   Future<void> _goNext() async {
     item.ngDetail = _ngDetailCtrl.text;
     item.completed = _canComplete;
+    _recordAuthor();
     await data.updateSession(session);
     if (!mounted) return;
     if (widget.itemIndex < session.items.length - 1) {
@@ -320,8 +367,85 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
             ),
           ],
+          const SizedBox(height: 10),
+          _inspectorRow(),
         ],
       ),
+    );
+  }
+
+  // [담당자 다중화 + 수정 이력 추적] 이 항목을 작성/수정하는 담당자를
+  // 선택하는 드롭다운과, 최초 작성자·최종 수정자를 함께 보여준다. 담당자가
+  // 1명만 입력되어 있으면(또는 아직 선택지가 없으면) 드롭다운 대신 이름만
+  // 표시해 불필요한 선택 UI를 줄인다.
+  Widget _inspectorRow() {
+    final options = _inspectorOptions;
+    final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
+    final history = item.recordedBy.isNotEmpty
+        ? (item.lastEditedBy.isNotEmpty && item.lastEditedBy != item.recordedBy
+              ? '최초 작성: ${item.recordedBy}'
+                    '${item.recordedAt != null ? ' (${dateFmt.format(item.recordedAt!)})' : ''}'
+                    '  /  최종 수정: ${item.lastEditedBy}'
+                    '${item.lastEditedAt != null ? ' (${dateFmt.format(item.lastEditedAt!)})' : ''}'
+              : '작성: ${item.recordedBy}'
+                    '${item.recordedAt != null ? ' (${dateFmt.format(item.recordedAt!)})' : ''}')
+        : null;
+
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 10,
+      runSpacing: 4,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.person_outline, size: 14, color: Colors.grey),
+            const SizedBox(width: 4),
+            Text(
+              '담당자',
+              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+            ),
+            const SizedBox(width: 6),
+            if (options.length > 1)
+              DropdownButton<String>(
+                value: options.contains(_selectedInspector)
+                    ? _selectedInspector
+                    : null,
+                hint: const Text('선택', style: TextStyle(fontSize: 12.5)),
+                isDense: true,
+                underline: const SizedBox.shrink(),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+                items: options
+                    .map(
+                      (n) => DropdownMenuItem(value: n, child: Text(n)),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() => _selectedInspector = v);
+                },
+              )
+            else
+              Text(
+                _selectedInspector.isNotEmpty ? _selectedInspector : '-',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+          ],
+        ),
+        if (history != null)
+          Text(
+            history,
+            style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+          ),
+      ],
     );
   }
 

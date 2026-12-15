@@ -712,6 +712,17 @@ class InspectionSession {
   bool get isCompleted => completedAt != null;
   double get progress => totalCount == 0 ? 0 : doneCount / totalCount;
 
+  /// [담당자 자동매핑] 항목의 PART(구분)에 따라 제조/SW/전장 담당자 중
+  /// 알맞은 이름을 반환한다. 표지 Test Engineer, Summary 표 Inspector 열,
+  /// 항목 작성자 기본값에 공통으로 사용된다.
+  String inspectorNameForItem(InspectionItemResult item) =>
+      inspectorNameForTemplateId(
+        item.templateId,
+        manufactureName: inspectorName,
+        swName: engineerSw,
+        electricName: engineerElectric,
+      );
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'customerId': customerId,

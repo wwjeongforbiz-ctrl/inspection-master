@@ -1529,6 +1529,11 @@ class DataService extends ChangeNotifier {
     required EquipUnit unit,
     required InspectionTemplateSet templateSet,
     required String inspectorName,
+    // [담당자 다중화] SW/전장 담당자. 비어있으면 제조 담당자(inspectorName)로
+    // 자동 폴백되므로(inspectorNameForTemplateId), 입력하지 않아도 기존처럼
+    // 동작한다.
+    String swName = '',
+    String electricName = '',
   }) {
     final items = _buildItemResults(templateSet.items);
 
@@ -1544,6 +1549,8 @@ class DataService extends ChangeNotifier {
       equipSerial: unit.serialNo,
       templateSetId: templateSet.id,
       inspectorName: inspectorName,
+      engineerSw: swName,
+      engineerElectric: electricName,
       startedAt: DateTime.now(),
       items: items,
       partLabel: '검사 항목 (PART 1)',

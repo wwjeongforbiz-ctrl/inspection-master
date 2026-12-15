@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/customer.dart';
@@ -15,7 +14,6 @@ import '../utils/group_qualifier.dart';
 import '../utils/item_category.dart';
 import '../utils/session_label.dart';
 import 'checklist_screen.dart';
-import 'complete_screen.dart';
 import 'history_screen.dart';
 import 'admin/admin_home_screen.dart';
 import '../widgets/app_shell.dart';
@@ -72,12 +70,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Site? _selectedSite;
   EquipGroup? _selectedGroup;
   final _inspectorController = TextEditingController();
+  // [담당자 다중화] 제조 담당자(기존 "작업자명")에 더해 SW/전장 담당자를
+  // 추가로 입력받는다. 비워두면 제조 담당자로 자동 대체된다.
+  final _swInspectorController = TextEditingController();
+  final _electricInspectorController = TextEditingController();
   final _serialController = TextEditingController();
   final _locationController = TextEditingController();
 
   @override
   void dispose() {
     _inspectorController.dispose();
+    _swInspectorController.dispose();
+    _electricInspectorController.dispose();
     _serialController.dispose();
     _locationController.dispose();
     super.dispose();
@@ -111,6 +115,8 @@ class _HomeScreenState extends State<HomeScreen> {
       unit: unit,
       templateSet: templateSet,
       inspectorName: _inspectorController.text.trim(),
+      swName: _swInspectorController.text.trim(),
+      electricName: _electricInspectorController.text.trim(),
     );
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => ChecklistScreen(sessionId: session.id)),
@@ -157,6 +163,8 @@ class _HomeScreenState extends State<HomeScreen> {
             templateSet: templateSet,
             canStart: canStart,
             inspectorController: _inspectorController,
+            swInspectorController: _swInspectorController,
+            electricInspectorController: _electricInspectorController,
             serialController: _serialController,
             locationController: _locationController,
             onCustomerChanged: (v) {
@@ -187,6 +195,8 @@ class _HomeScreenState extends State<HomeScreen> {
           templateSet: templateSet,
           canStart: canStart,
           inspectorController: _inspectorController,
+          swInspectorController: _swInspectorController,
+          electricInspectorController: _electricInspectorController,
           serialController: _serialController,
           locationController: _locationController,
           onCustomerChanged: (v) {
@@ -226,6 +236,8 @@ class _MobileHomeBody extends StatelessWidget {
   final InspectionTemplateSet? templateSet;
   final bool canStart;
   final TextEditingController inspectorController;
+  final TextEditingController swInspectorController;
+  final TextEditingController electricInspectorController;
   final TextEditingController serialController;
   final TextEditingController locationController;
   final ValueChanged<Customer?> onCustomerChanged;
@@ -244,6 +256,8 @@ class _MobileHomeBody extends StatelessWidget {
     required this.templateSet,
     required this.canStart,
     required this.inspectorController,
+    required this.swInspectorController,
+    required this.electricInspectorController,
     required this.serialController,
     required this.locationController,
     required this.onCustomerChanged,
@@ -431,10 +445,32 @@ class _MobileHomeBody extends StatelessWidget {
           onChanged: (_) => onFieldChanged(),
         ),
         const SizedBox(height: 14),
-        _dropdownLabel('작업자명'),
+        _dropdownLabel('제조 담당자'),
         TextField(
           controller: inspectorController,
-          decoration: const InputDecoration(hintText: '작업자 이름을 입력하세요'),
+          decoration: const InputDecoration(hintText: '제조 담당자 이름을 입력하세요'),
+          onChanged: (_) => onFieldChanged(),
+        ),
+        // [담당자 다중화] 원본 문서 표지(Test Engineer)와 Summary 표
+        // Inspector 열은 제조/SW/전장 담당자가 구분되어 기재되므로, 여기서
+        // 3명을 모두 입력받는다. SW/전장은 선택 입력(비워두면 제조 담당자로
+        // 자동 대체).
+        const SizedBox(height: 14),
+        _dropdownLabel('SW 담당자 (선택)'),
+        TextField(
+          controller: swInspectorController,
+          decoration: const InputDecoration(
+            hintText: '비워두면 제조 담당자와 동일하게 처리됩니다',
+          ),
+          onChanged: (_) => onFieldChanged(),
+        ),
+        const SizedBox(height: 14),
+        _dropdownLabel('전장 담당자 (선택)'),
+        TextField(
+          controller: electricInspectorController,
+          decoration: const InputDecoration(
+            hintText: '비워두면 제조 담당자와 동일하게 처리됩니다',
+          ),
           onChanged: (_) => onFieldChanged(),
         ),
       ],
@@ -791,6 +827,8 @@ class _DesktopHomeBody extends StatelessWidget {
   final InspectionTemplateSet? templateSet;
   final bool canStart;
   final TextEditingController inspectorController;
+  final TextEditingController swInspectorController;
+  final TextEditingController electricInspectorController;
   final TextEditingController serialController;
   final TextEditingController locationController;
   final ValueChanged<Customer?> onCustomerChanged;
@@ -809,6 +847,8 @@ class _DesktopHomeBody extends StatelessWidget {
     required this.templateSet,
     required this.canStart,
     required this.inspectorController,
+    required this.swInspectorController,
+    required this.electricInspectorController,
     required this.serialController,
     required this.locationController,
     required this.onCustomerChanged,
@@ -1084,10 +1124,30 @@ class _DesktopHomeBody extends StatelessWidget {
                   onChanged: (_) => onFieldChanged(),
                 ),
                 const SizedBox(height: 12),
-                _fieldLabel('작업자명'),
+                _fieldLabel('제조 담당자'),
                 TextField(
                   controller: inspectorController,
-                  decoration: const InputDecoration(hintText: '작업자 이름을 입력하세요'),
+                  decoration: const InputDecoration(hintText: '제조 담당자 이름을 입력하세요'),
+                  onChanged: (_) => onFieldChanged(),
+                ),
+                // [담당자 다중화] SW/전장 담당자(선택 입력, 비워두면 제조
+                // 담당자로 자동 대체).
+                const SizedBox(height: 12),
+                _fieldLabel('SW 담당자 (선택)'),
+                TextField(
+                  controller: swInspectorController,
+                  decoration: const InputDecoration(
+                    hintText: '비워두면 제조 담당자와 동일하게 처리됩니다',
+                  ),
+                  onChanged: (_) => onFieldChanged(),
+                ),
+                const SizedBox(height: 12),
+                _fieldLabel('전장 담당자 (선택)'),
+                TextField(
+                  controller: electricInspectorController,
+                  decoration: const InputDecoration(
+                    hintText: '비워두면 제조 담당자와 동일하게 처리됩니다',
+                  ),
                   onChanged: (_) => onFieldChanged(),
                 ),
               ],
@@ -1208,7 +1268,14 @@ class _DesktopHomeBody extends StatelessWidget {
                 customerName: selectedCustomer?.name ?? '',
                 equipModel: selectedGroup?.name ?? '',
                 equipSerial: serialController.text.trim(),
-                inspectorName: inspectorController.text.trim(),
+                // [담당자 다중화] 실제 표지(Test Engineer)와 동일하게 제조/SW/
+                // 전장 담당자 중 입력된 이름만 콤마로 나열해 미리보기에도
+                // 그대로 반영한다.
+                inspectorName: {
+                  inspectorController.text.trim(),
+                  swInspectorController.text.trim(),
+                  electricInspectorController.text.trim(),
+                }.where((n) => n.isNotEmpty).join(','),
                 // [요청 반영, Rev. 관리 A안] 미리보기도 실제 PDF/Word와 동일하게
                 // 선택된 양식의 최신 개정 이력을 반영한다(없으면 null → 기본값 폴백).
                 revisionLabel: templateSet?.latestRevisionLabel,

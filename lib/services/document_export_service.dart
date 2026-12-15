@@ -528,7 +528,17 @@ class DocumentExportService {
                     ),
                     coverRow('Equipment Number', session.equipSerial),
                     coverRow('Customer Site', session.customerName),
-                    coverRow('Test Engineer', session.inspectorName),
+                    // [담당자 다중화] 원본 문서는 "김기현,이혜린,최우혁"처럼
+                    // 제조/SW/전장 담당자를 콤마로 나열한다. 중복/빈 값은
+                    // 제외하고 입력된 이름만 순서대로 이어붙인다.
+                    coverRow(
+                      'Test Engineer',
+                      {
+                        session.inspectorName,
+                        session.engineerSw,
+                        session.engineerElectric,
+                      }.where((n) => n.trim().isNotEmpty).join(','),
+                    ),
                     coverRow('Fab-In', '', isLast: true),
                   ],
                 ),
@@ -709,7 +719,15 @@ class DocumentExportService {
                 item.completed ? dateFmt.format(reportDate) : '-',
                 fontData,
               ),
-              _cell(item.completed ? session.inspectorName : '-', fontData),
+              _cell(
+                inspectorDisplayText(
+                  completed: item.completed,
+                  recordedBy: item.recordedBy,
+                  lastEditedBy: item.lastEditedBy,
+                  fallbackName: session.inspectorNameForItem(item),
+                ),
+                fontData,
+              ),
             ],
           ),
         );

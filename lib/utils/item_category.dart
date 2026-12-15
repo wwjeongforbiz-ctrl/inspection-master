@@ -195,3 +195,40 @@ InspectorRole inspectorRoleForTemplateId(String id) {
       return InspectorRole.manufacture;
   }
 }
+
+/// 항목 templateId의 담당 역할에 맞는 기본 담당자 이름을 고른다.
+/// SW/전장 담당자 이름이 비어있으면(아직 입력 안 함) 제조 담당자로 폴백한다.
+String inspectorNameForTemplateId(
+  String templateId, {
+  required String manufactureName,
+  required String swName,
+  required String electricName,
+}) {
+  switch (inspectorRoleForTemplateId(templateId)) {
+    case InspectorRole.sw:
+      return swName.isNotEmpty ? swName : manufactureName;
+    case InspectorRole.electric:
+      return electricName.isNotEmpty ? electricName : manufactureName;
+    case InspectorRole.manufacture:
+      return manufactureName;
+  }
+}
+
+/// [수정 이력 표시, 괄호 병기 방식] Summary 표/Word "Inspector" 열에 표시할
+/// 최종 텍스트를 만든다. 최초 작성자와 최종 수정자가 같으면(수정 없음)
+/// 이름 하나만, 다르면 "최초작성자 (수정: 최종수정자)" 형태로 표시한다.
+/// recordedBy/lastEditedBy가 아직 비어있는(과거 세션/구버전 데이터) 경우
+/// fallbackName(역할 기반 기본 담당자)으로 대체한다.
+String inspectorDisplayText({
+  required bool completed,
+  required String recordedBy,
+  required String lastEditedBy,
+  required String fallbackName,
+}) {
+  if (!completed) return '-';
+  final recorded = recordedBy.isNotEmpty ? recordedBy : fallbackName;
+  if (recorded.isEmpty) return '-';
+  final last = lastEditedBy.isNotEmpty ? lastEditedBy : recorded;
+  if (last.isEmpty || last == recorded) return recorded;
+  return '$recorded (수정: $last)';
+}

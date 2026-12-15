@@ -111,6 +111,10 @@ class DocxBuilder {
     if (!itemOnly) {
       bodyXml.write(_coverPage(session, model, coverLabel));
       bodyXml.write(_pageBreak());
+      // 요청: "Acceptance of the Test" 서명 페이지를 표지 바로 다음 장으로
+      // 옮긴다(기존에는 문서 맨 마지막 장이었음). PDF 쪽과 동일한 순서.
+      bodyXml.write(_acceptanceSection(session));
+      bodyXml.write(_pageBreak());
       bodyXml.write(_summarySection(session));
       bodyXml.write(_pageBreak());
     }
@@ -138,13 +142,6 @@ class DocxBuilder {
         bodyXml.write(_pageBreak());
         bodyXml.write(ngHistoryXml);
       }
-
-      // 요청 #3: 원본 문서(orig_lastpage-62.png) 마지막 페이지 "Acceptance
-      // of the Test" 서명 확인 페이지를 본문 마지막에 추가한다. PDF 쪽
-      // (document_export_service.dart의 acceptanceField 등)과 동일한 구성
-      // (회색 배경 타이틀 + 소개 문단 + Date + 6개 서명 필드)으로 재현한다.
-      bodyXml.write(_pageBreak());
-      bodyXml.write(_acceptanceSection(session));
     }
 
     bodyXml.write(_sectPr(withHeaderFooter: true));
@@ -462,7 +459,17 @@ class DocxBuilder {
     );
     buf.write(_coverRow('Equipment Number', s.equipSerial));
     buf.write(_coverRow('Customer Site', s.customerName));
-    buf.write(_coverRow('Test Engineer', s.inspectorName));
+    // [담당자 다중화] 제조/SW/전장 담당자를 콤마로 나열(PDF와 동일 규칙).
+    buf.write(
+      _coverRow(
+        'Test Engineer',
+        {
+          s.inspectorName,
+          s.engineerSw,
+          s.engineerElectric,
+        }.where((n) => n.trim().isNotEmpty).join(','),
+      ),
+    );
     buf.write(_coverRow('Fab-In', ''));
     buf.write('</w:tbl>');
     buf.write('<w:p><w:pPr><w:spacing w:before="1600"/></w:pPr></w:p>');
@@ -630,12 +637,18 @@ class DocxBuilder {
       final categoryCell = partLabel == null
           ? itemCategoryLabel(cat)
           : (isBarePart ? partLabel : '$partLabel ${itemCategoryLabel(cat)}');
+      final inspectorText = inspectorDisplayText(
+        completed: item.completed,
+        recordedBy: item.recordedBy,
+        lastEditedBy: item.lastEditedBy,
+        fallbackName: s.inspectorNameForItem(item),
+      );
       buf.write(
         '<w:tr>${_tcell(categoryCell, widthPct: 800)}'
         '${_tcell(item.title, widthPct: 2300, align: "left")}'
         '${_tcell(resultText, widthPct: 700, color: color)}'
         '${_tcell(item.completed ? dateFmt.format(reportDate) : "-", widthPct: 700)}'
-        '${_tcell(item.completed ? s.inspectorName : "-", widthPct: 500)}</w:tr>',
+        '${_tcell(inspectorText, widthPct: 500)}</w:tr>',
       );
     }
     buf.write('</w:tbl><w:p/>');
