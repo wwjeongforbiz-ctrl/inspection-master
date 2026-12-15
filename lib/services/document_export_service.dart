@@ -689,11 +689,12 @@ class DocumentExportService {
             _cell('구분', fontBold, isHeader: true),
             _cell('Check Point', fontBold, isHeader: true),
             _cell('판정', fontBold, isHeader: true),
-            _cell('Check Date', fontBold, isHeader: true),
-            _cell('Inspector', fontBold, isHeader: true),
+            _cell('검수일/최종 검수일', fontBold, isHeader: true),
+            _cell('검수자/최종 검수자', fontBold, isHeader: true),
           ],
         ),
       ];
+      final summaryDateFmt = DateFormat('yyyy-MM-dd');
       for (final item in session.items) {
         final cat = itemCategoryForTemplateId(item.templateId);
         final partLabel = partLabelForTemplateId(item.templateId);
@@ -709,6 +710,12 @@ class DocumentExportService {
         final color = !item.completed
             ? PdfColors.grey600
             : (item.hasNg ? ngColor : okColor);
+        final recordedDateText = item.recordedAt != null
+            ? summaryDateFmt.format(item.recordedAt!)
+            : (item.completed ? summaryDateFmt.format(reportDate) : '');
+        final lastEditedDateText = item.lastEditedAt != null
+            ? summaryDateFmt.format(item.lastEditedAt!)
+            : '';
         rows.add(
           pw.TableRow(
             children: [
@@ -716,11 +723,15 @@ class DocumentExportService {
               _cell(item.title, fontData, align: pw.TextAlign.left),
               _cell(resultText, fontData, color: color),
               _cell(
-                item.completed ? dateFmt.format(reportDate) : '-',
+                inspectorDateCellText(
+                  completed: item.completed,
+                  recordedDateText: recordedDateText,
+                  lastEditedDateText: lastEditedDateText,
+                ),
                 fontData,
               ),
               _cell(
-                inspectorDisplayText(
+                inspectorNameCellText(
                   completed: item.completed,
                   recordedBy: item.recordedBy,
                   lastEditedBy: item.lastEditedBy,

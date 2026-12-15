@@ -214,12 +214,12 @@ String inspectorNameForTemplateId(
   }
 }
 
-/// [수정 이력 표시, 괄호 병기 방식] Summary 표/Word "Inspector" 열에 표시할
-/// 최종 텍스트를 만든다. 최초 작성자와 최종 수정자가 같으면(수정 없음)
-/// 이름 하나만, 다르면 "최초작성자 (수정: 최종수정자)" 형태로 표시한다.
-/// recordedBy/lastEditedBy가 아직 비어있는(과거 세션/구버전 데이터) 경우
-/// fallbackName(역할 기반 기본 담당자)으로 대체한다.
-String inspectorDisplayText({
+/// [검수자/검수일 표시, 슬래시 병기 방식] Summary 표/Word "검수자/최종
+/// 검수자" 열에 표시할 텍스트를 만든다. 검수자와 최종 검수자가 같으면
+/// (수정 없음) 이름 하나만, 다르면 "검수자/최종검수자" 형태로 둘 다
+/// 표시한다. recordedBy/lastEditedBy가 아직 비어있는(과거 세션/구버전
+/// 데이터) 경우 fallbackName(역할 기반 기본 담당자)으로 대체한다.
+String inspectorNameCellText({
   required bool completed,
   required String recordedBy,
   required String lastEditedBy,
@@ -230,5 +230,22 @@ String inspectorDisplayText({
   if (recorded.isEmpty) return '-';
   final last = lastEditedBy.isNotEmpty ? lastEditedBy : recorded;
   if (last.isEmpty || last == recorded) return recorded;
-  return '$recorded (수정: $last)';
+  return '$recorded/$last';
+}
+
+/// Summary 표/Word "검수일/최종 검수일" 열에 표시할 텍스트를 만든다.
+/// 검수일과 최종 검수일이 같으면 하루만, 다르면 "검수일/최종검수일"
+/// 형태로 둘 다 표시한다. 날짜 문자열은 호출 측에서 원하는 포맷(예:
+/// yyyy-MM-dd)으로 변환해 전달한다.
+String inspectorDateCellText({
+  required bool completed,
+  required String recordedDateText,
+  required String lastEditedDateText,
+}) {
+  if (!completed) return '-';
+  if (recordedDateText.isEmpty) return '-';
+  if (lastEditedDateText.isEmpty || lastEditedDateText == recordedDateText) {
+    return recordedDateText;
+  }
+  return '$recordedDateText/$lastEditedDateText';
 }

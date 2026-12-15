@@ -601,7 +601,6 @@ class DocxBuilder {
 
   // ============================= Summary Page =============================
   static String _summarySection(InspectionSession s) {
-    final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
     final reportDate = s.completedAt ?? s.startedAt;
     final buf = StringBuffer();
     buf.write(
@@ -616,11 +615,12 @@ class DocxBuilder {
     );
     buf.write(
       '<w:tr>${_tcell("구분", header: true, widthPct: 800)}'
-      '${_tcell("Check Point", header: true, widthPct: 2300)}'
-      '${_tcell("판정", header: true, widthPct: 700)}'
-      '${_tcell("Check Date", header: true, widthPct: 700)}'
-      '${_tcell("Inspector", header: true, widthPct: 500)}</w:tr>',
+      '${_tcell("Check Point", header: true, widthPct: 2000)}'
+      '${_tcell("판정", header: true, widthPct: 600)}'
+      '${_tcell("검수일/최종 검수일", header: true, widthPct: 1000)}'
+      '${_tcell("검수자/최종 검수자", header: true, widthPct: 600)}</w:tr>',
     );
+    final summaryDateFmt = DateFormat('yyyy-MM-dd');
     for (final item in s.items) {
       final cat = itemCategoryForTemplateId(item.templateId);
       final resultText = !item.completed ? '미완료' : (item.hasNg ? 'NG' : 'OK');
@@ -637,7 +637,18 @@ class DocxBuilder {
       final categoryCell = partLabel == null
           ? itemCategoryLabel(cat)
           : (isBarePart ? partLabel : '$partLabel ${itemCategoryLabel(cat)}');
-      final inspectorText = inspectorDisplayText(
+      final recordedDateText = item.recordedAt != null
+          ? summaryDateFmt.format(item.recordedAt!)
+          : (item.completed ? summaryDateFmt.format(reportDate) : '');
+      final lastEditedDateText = item.lastEditedAt != null
+          ? summaryDateFmt.format(item.lastEditedAt!)
+          : '';
+      final dateText = inspectorDateCellText(
+        completed: item.completed,
+        recordedDateText: recordedDateText,
+        lastEditedDateText: lastEditedDateText,
+      );
+      final inspectorText = inspectorNameCellText(
         completed: item.completed,
         recordedBy: item.recordedBy,
         lastEditedBy: item.lastEditedBy,
@@ -645,10 +656,10 @@ class DocxBuilder {
       );
       buf.write(
         '<w:tr>${_tcell(categoryCell, widthPct: 800)}'
-        '${_tcell(item.title, widthPct: 2300, align: "left")}'
-        '${_tcell(resultText, widthPct: 700, color: color)}'
-        '${_tcell(item.completed ? dateFmt.format(reportDate) : "-", widthPct: 700)}'
-        '${_tcell(inspectorText, widthPct: 500)}</w:tr>',
+        '${_tcell(item.title, widthPct: 2000, align: "left")}'
+        '${_tcell(resultText, widthPct: 600, color: color)}'
+        '${_tcell(dateText, widthPct: 1000)}'
+        '${_tcell(inspectorText, widthPct: 600)}</w:tr>',
       );
     }
     buf.write('</w:tbl><w:p/>');

@@ -105,6 +105,44 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     item.lastEditedAt = now;
   }
 
+  /// [검수일/최종 검수일 수동 수정] 저장 시 자동으로 찍히는 날짜(지금
+  /// 시각)를 사용자가 직접 원하는 날짜로 고칠 수 있게 한다. isFinal이
+  /// false면 검수일(recordedAt), true면 최종 검수일(lastEditedAt)을 연다.
+  /// 아직 이름이 기록되지 않은 상태에서 날짜부터 먼저 입력하면, 현재
+  /// 선택된 검수자 이름도 함께 채워 넣는다.
+  Future<void> _pickRecordDate({required bool isFinal}) async {
+    final current =
+        (isFinal ? item.lastEditedAt : item.recordedAt) ?? DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    final name = _selectedInspector.trim();
+    final newDate = DateTime(
+      picked.year,
+      picked.month,
+      picked.day,
+      current.hour,
+      current.minute,
+    );
+    if (isFinal) {
+      item.lastEditedAt = newDate;
+      if (item.lastEditedBy.isEmpty && name.isNotEmpty) {
+        item.lastEditedBy = name;
+      }
+    } else {
+      item.recordedAt = newDate;
+      if (item.recordedBy.isEmpty && name.isNotEmpty) {
+        item.recordedBy = name;
+      }
+    }
+    await data.updateSession(session);
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
@@ -374,22 +412,41 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  // [담당자 다중화 + 수정 이력 추적] 이 항목을 작성/수정하는 담당자를
-  // 선택하는 드롭다운과, 최초 작성자·최종 수정자를 함께 보여준다. 담당자가
-  // 1명만 입력되어 있으면(또는 아직 선택지가 없으면) 드롭다운 대신 이름만
-  // 표시해 불필요한 선택 UI를 줄인다.
+  // [검수자/검수일 표시 + 수정 이력 추적] 이 항목을 작성/수정하는
+  // 검수자를 선택하는 드롭다운과 검수일(수동 수정 가능)을 함께 보여준다.
+  // 다른 담당자가 나중에 수정하면 최종 검수자/최종 검수일을 추가로 한
+  // 줄 더 보여준다. 담당자가 1명만 입력되어 있으면(또는 아직 선택지가
+  // 없으면) 드롭다운 대신 이름만 표시해 불필요한 선택 UI를 줄인다.
   Widget _inspectorRow() {
     final options = _inspectorOptions;
-    final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
-    final history = item.recordedBy.isNotEmpty
-        ? (item.lastEditedBy.isNotEmpty && item.lastEditedBy != item.recordedBy
-              ? '최초 작성: ${item.recordedBy}'
-                    '${item.recordedAt != null ? ' (${dateFmt.format(item.recordedAt!)})' : ''}'
-                    '  /  최종 수정: ${item.lastEditedBy}'
-                    '${item.lastEditedAt != null ? ' (${dateFmt.format(item.lastEditedAt!)})' : ''}'
-              : '작성: ${item.recordedBy}'
-                    '${item.recordedAt != null ? ' (${dateFmt.format(item.recordedAt!)})' : ''}')
-        : null;
+    final dateFmt = DateFormat('yyyy-MM-dd');
+    final hasFinal =
+        item.lastEditedBy.isNotEmpty && item.lastEditedBy != item.recordedBy;
+
+    Widget dateChip(DateTime? date, VoidCallback onEdit) {
+      return InkWell(
+        onTap: onEdit,
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                date != null ? dateFmt.format(date) : '미입력',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 2),
+              Icon(Icons.edit_calendar, size: 13, color: Colors.grey.shade500),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -402,7 +459,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             const Icon(Icons.person_outline, size: 14, color: Colors.grey),
             const SizedBox(width: 4),
             Text(
-              '담당자',
+              '검수자',
               style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
             ),
             const SizedBox(width: 6),
@@ -438,12 +495,40 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   color: AppColors.primary,
                 ),
               ),
+            const SizedBox(width: 10),
+            Text(
+              '검수일',
+              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+            ),
+            const SizedBox(width: 2),
+            dateChip(item.recordedAt, () => _pickRecordDate(isFinal: false)),
           ],
         ),
-        if (history != null)
-          Text(
-            history,
-            style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+        if (hasFinal)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '최종 검수자',
+                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                item.lastEditedBy,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                '최종 검수일',
+                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+              ),
+              const SizedBox(width: 2),
+              dateChip(item.lastEditedAt, () => _pickRecordDate(isFinal: true)),
+            ],
           ),
       ],
     );
