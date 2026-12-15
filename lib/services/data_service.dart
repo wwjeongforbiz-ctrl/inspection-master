@@ -361,7 +361,13 @@ class DataService extends ChangeNotifier {
     // seedVersion을 올리지 않아 이미 시딩된 기기/브라우저에는 반영되지 않는
     // 문제가 있었다("RPNA 들어갔는데 사진이 없는데?"). seedVersion을 올려
     // _templatesBox를 재시딩한다.
-    const seedVersion = 51;
+    // v52: [버그 수정] RPNA 해외판(tpl_rpna_os)이 "SKH 고객사 전체"에
+    // 적용되고 있었으나, 실제로는 SKH의 Wuxi 사이트(사이트 코드 'C2'/
+    // 'C2F')에서만 해외판이 맞고 SKH의 다른 사이트(M14/M16/R4/M15X)는
+    // 국내판을 써야 한다. InspectionTemplateSet.siteCodes를 추가하고
+    // templateSetFor()가 siteId까지 확인하도록 수정했다. seedVersion을
+    // 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 52;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -1403,14 +1409,34 @@ class DataService extends ChangeNotifier {
 
   /// (설비군, 고객사) 조합으로 양식을 찾는다. 고객사 전용 양식이 없으면
   /// 해당 설비군의 공통/기본 양식(customerId == null)으로 폴백한다.
-  InspectionTemplateSet? templateSetFor(String groupId, String? customerId) {
+  ///
+  /// [버그 수정: "SKH면 무조건 해외"가 아니다] RPNA처럼 같은 고객사
+  /// (SKH)라도 특정 사이트(Wuxi, 사이트 코드 'C2'/'C2F')에서만 해외판이
+  /// 적용되고 나머지 사이트(M14/M16/R4/M15X 등)는 국내판을 쓰는 경우가
+  /// 있다. 이를 위해 InspectionTemplateSet.siteCodes(해당 전용 양식이
+  /// 적용되는 사이트 코드 제한 목록, null이면 제한 없음)를 함께 확인한다.
+  ///  - siteId를 넘기지 않으면(기존 호출부·관리자 편집 화면과의 호환)
+  ///    사이트 제한을 무시하고 고객사만으로 매칭한다(기존 동작 그대로).
+  ///  - siteId를 넘기면, 그 사이트 코드가 siteCodes에 포함돼야만 전용
+  ///    양식이 매칭되고, 포함되지 않으면 공통(기본) 양식으로 폴백한다.
+  InspectionTemplateSet? templateSetFor(
+    String groupId,
+    String? customerId, {
+    String? siteId,
+  }) {
+    final siteCode = siteId == null ? null : siteById(siteId)?.code;
     if (customerId != null) {
       try {
         return templateSets.firstWhere(
-          (t) => t.groupId == groupId && t.customerId == customerId,
+          (t) =>
+              t.groupId == groupId &&
+              t.customerId == customerId &&
+              (t.siteCodes == null ||
+                  siteCode == null ||
+                  t.siteCodes!.contains(siteCode)),
         );
       } catch (_) {
-        // 고객사 전용 양식이 없으면 공통 양식으로 폴백
+        // 고객사 전용 양식이 없거나(또는 사이트 제한에 걸리면) 공통 양식으로 폴백
       }
     }
     try {

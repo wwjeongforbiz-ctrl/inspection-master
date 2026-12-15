@@ -10946,6 +10946,12 @@ class SeedData {
   /// groupId는 rpnaKrTemplateSet()과 동일한 'grp_rpna'를 쓰고
   /// customerId: 'cust_skh'로 등록해, SKH 설비호기 조회 시 이 양식이
   /// 국내(customerId: null) 양식을 오버라이드하도록 한다.
+  /// [버그 수정: "SKH면 전부 해외"가 아니다] 사용자 확인: RPNA는 SKH
+  /// 고객사 전체가 아니라 SKH의 Wuxi 사이트(사이트 코드 'C2'/'C2F')에서만
+  /// 해외판이 적용되고, SKH의 나머지 사이트(M14/M16/R4/M15X 등)는 국내판을
+  /// 그대로 쓴다. siteCodes를 지정해 DataService.templateSetFor()가 사이트
+  /// 코드까지 확인하도록 한다(siteCodes가 null이면 기존처럼 고객사 전체에
+  /// 적용되는 다른 설비군의 전용 양식 동작은 그대로 유지된다).
   static InspectionTemplateSet rpnaOsTemplateSet() {
     final krItems = rpnaKrTemplateSet().items;
     final items = krItems.map((t) {
@@ -10967,6 +10973,7 @@ class SeedData {
       name: 'RPNA 해외 (KORONA RTP-12RPNA) SKH 검수 양식',
       items: items,
       revisionHistory: _rpnaOsRevisionHistory(),
+      siteCodes: const ['C2', 'C2F'],
     );
   }
 

@@ -39,14 +39,22 @@ String _customerLabel(Customer c) {
 }
 
 /// [요청 반영: "설비군 선택 시 RPNA는 국내/해외 구분이 없다"] RPNA처럼 같은
-/// 설비군(EquipGroup) 안에 고객사에 따라 국내향/해외향으로 내용이 달라지는
-/// 양식이 섞여 있는 경우, 선택된 고객사 기준으로 실제 적용될 양식의
-/// 국내/해외 구분을 괄호로 덧붙인다(예: "RPNA(국내)", "RPNA(해외)").
-/// 구분어가 없는 설비군(LR, MP 등)은 이름을 그대로 보여준다. 관리자
-/// 화면의 양식 탭 라벨(group_list_screen.dart)과 동일한 판정 로직
-/// (group_qualifier.dart)을 공유한다.
-String _groupLabel(DataService data, EquipGroup g, Customer? customer) {
-  final set = data.templateSetFor(g.id, customer?.id);
+/// 설비군(EquipGroup) 안에 고객사/사이트에 따라 국내향/해외향으로 내용이
+/// 달라지는 양식이 섞여 있는 경우, 선택된 고객사+사이트 기준으로 실제
+/// 적용될 양식의 국내/해외 구분을 괄호로 덧붙인다(예: "RPNA(국내)",
+/// "RPNA(해외)"). RPNA는 SKH 고객사 전체가 아니라 SKH의 Wuxi 사이트(사이트
+/// 코드 'C2'/'C2F')에서만 해외판이 적용되므로 siteId도 함께 넘겨
+/// DataService.templateSetFor()의 siteCodes 매칭을 거치게 한다. 구분어가
+/// 없는 설비군(LR, MP 등)은 이름을 그대로 보여준다. 관리자 화면의 양식 탭
+/// 라벨(group_list_screen.dart)과 동일한 판정 로직(group_qualifier.dart)을
+/// 공유한다.
+String _groupLabel(
+  DataService data,
+  EquipGroup g,
+  Customer? customer,
+  Site? site,
+) {
+  final set = data.templateSetFor(g.id, customer?.id, siteId: site?.id);
   if (set == null) return g.name;
   final qualifier = groupQualifierFromSetName(set);
   return qualifier == null ? g.name : '${g.name}($qualifier)';
@@ -123,7 +131,11 @@ class _HomeScreenState extends State<HomeScreen> {
     // 양식은 (설비군, 고객사) 조합으로 결정. 고객사 전용 양식이 없으면 공통 양식으로 폴백.
     final templateSet = (_selectedGroup == null || _selectedCustomer == null)
         ? null
-        : data.templateSetFor(_selectedGroup!.id, _selectedCustomer!.id);
+        : data.templateSetFor(
+            _selectedGroup!.id,
+            _selectedCustomer!.id,
+            siteId: _selectedSite?.id,
+          );
     final canStart =
         _selectedCustomer != null &&
         _selectedSite != null &&
@@ -389,7 +401,7 @@ class _MobileHomeBody extends StatelessWidget {
               .map(
                 (g) => DropdownMenuItem(
                   value: g,
-                  child: Text(_groupLabel(data, g, selectedCustomer)),
+                  child: Text(_groupLabel(data, g, selectedCustomer, selectedSite)),
                 ),
               )
               .toList(),
@@ -1043,7 +1055,7 @@ class _DesktopHomeBody extends StatelessWidget {
                       .map(
                         (g) => DropdownMenuItem(
                           value: g,
-                          child: Text(_groupLabel(data, g, selectedCustomer)),
+                          child: Text(_groupLabel(data, g, selectedCustomer, selectedSite)),
                         ),
                       )
                       .toList(),

@@ -756,6 +756,13 @@ class InspectionTemplateSet {
   // 개정 이력(최신 항목이 리스트 뒤에 오도록 저장). 과거 데이터(이 필드가
   // 없던 버전)는 빈 리스트로 역호환 처리된다.
   final List<RevisionEntry> revisionHistory;
+  // [요청 반영: RPNA 국내/해외는 고객사가 아니라 사이트로 구분] 같은 고객사
+  // (예: SKH)라도 특정 사이트(Site.code, 예: Wuxi의 'C2'/'C2F')에서만 이
+  // 전용 양식이 적용되어야 하는 경우에 사용. null이면 종전처럼 고객사
+  // 전체에 적용되는 전용 양식이다. DataService.templateSetFor()가 siteId를
+  // 함께 받으면 이 목록으로 사이트를 먼저 가려내고, 일치하지 않으면 공통
+  // (customerId==null) 양식으로 폴백한다.
+  final List<String>? siteCodes;
 
   InspectionTemplateSet({
     required this.id,
@@ -764,6 +771,7 @@ class InspectionTemplateSet {
     required this.name,
     required this.items,
     this.revisionHistory = const [],
+    this.siteCodes,
   });
 
   /// [요청 반영: ATM/VAC 공통 항목 Pool 자동 전파] 공통 항목을 연결된 양식에
@@ -776,6 +784,7 @@ class InspectionTemplateSet {
     String? name,
     List<InspectionItemTemplate>? items,
     List<RevisionEntry>? revisionHistory,
+    List<String>? siteCodes,
   }) => InspectionTemplateSet(
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
@@ -783,6 +792,7 @@ class InspectionTemplateSet {
     name: name ?? this.name,
     items: items ?? this.items,
     revisionHistory: revisionHistory ?? this.revisionHistory,
+    siteCodes: siteCodes ?? this.siteCodes,
   );
 
   /// [요청 반영] PDF/Word 바닥글의 "Rev. B01 (2022.10)" 고정 문구를, 이
@@ -810,6 +820,7 @@ class InspectionTemplateSet {
     'name': name,
     'items': items.map((e) => e.toJson()).toList(),
     'revisionHistory': revisionHistory.map((e) => e.toJson()).toList(),
+    'siteCodes': siteCodes,
   };
 
   factory InspectionTemplateSet.fromJson(
@@ -831,5 +842,6 @@ class InspectionTemplateSet {
             ?.map((e) => RevisionEntry.fromJson(Map<dynamic, dynamic>.from(e)))
             .toList() ??
         const [],
+    siteCodes: (j['siteCodes'] as List?)?.map((e) => e as String).toList(),
   );
 }
