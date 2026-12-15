@@ -551,6 +551,125 @@ class DocumentExportService {
         ),
       );
 
+    // ===================== Acceptance of the Test (서명 페이지) =====================
+    // 요청: 원본 문서는 마지막 장이었으나, 사용자 요청에 따라 표지 바로
+    // 다음 장(2번째 페이지)으로 위치를 옮긴다. 표지/본문과 동일한 3행
+    // 머리글 및 바닥글을 사용하고, 중앙에 회색 배경의 타이틀, 소개 문단
+    // (PJT no = equipSerial), Date, 6명의 서명자 필드(모델의 새 필드에서
+    // 값을 가져옴)를 순서대로 배치한다.
+    pw.Widget acceptanceField(String label, String value) => pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 22),
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.SizedBox(
+            width: 170,
+            child: pw.Text(
+              label,
+              style: pw.TextStyle(font: fontBold, fontSize: 11),
+            ),
+          ),
+          pw.SizedBox(
+            width: 14,
+            child: pw.Text(
+              ':',
+              style: pw.TextStyle(font: fontBold, fontSize: 11),
+            ),
+          ),
+          pw.SizedBox(width: 10),
+          pw.Text(
+            value.trim().isEmpty ? '_______________' : '_${value.trim()}_',
+            style: pw.TextStyle(font: fontData, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+
+    if (!itemOnly)
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.fromLTRB(28, 20, 28, 24),
+          build: (context) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              originHeaderBlock(context),
+              pw.SizedBox(height: 40),
+              pw.Container(
+                width: double.infinity,
+                color: PdfColors.grey300,
+                padding: const pw.EdgeInsets.symmetric(vertical: 10),
+                alignment: pw.Alignment.center,
+                child: pw.Text(
+                  'Acceptance of the Test',
+                  style: pw.TextStyle(font: fontData, fontSize: 20),
+                ),
+              ),
+              pw.SizedBox(height: 30),
+              pw.Padding(
+                padding: const pw.EdgeInsets.symmetric(horizontal: 20),
+                child: pw.RichText(
+                  text: pw.TextSpan(
+                    style: pw.TextStyle(font: fontBold, fontSize: 11),
+                    children: [
+                      const pw.TextSpan(
+                        text: 'We confirm that the hardware of the PJT no ',
+                      ),
+                      pw.TextSpan(
+                        text: '_${session.equipSerial}_',
+                        style: pw.TextStyle(
+                          font: fontBold,
+                          fontSize: 11,
+                          color: originBlue,
+                        ),
+                      ),
+                      pw.TextSpan(
+                        text:
+                            '\n(KORONA ${coverLabel.model}) system has passed all tests specified in this document.'
+                            '\nFor installation and set-up details, refer to the remarks on this document.',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              pw.SizedBox(height: 34),
+              pw.Padding(
+                padding: const pw.EdgeInsets.symmetric(horizontal: 20),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    acceptanceField(
+                      'Date',
+                      dateFmt.format(reportDate).substring(0, 10),
+                    ),
+                    acceptanceField(
+                      'Engineer(Manufacture)',
+                      session.engineerManufacture,
+                    ),
+                    acceptanceField(
+                      'Engineer(Electric)',
+                      session.engineerElectric,
+                    ),
+                    acceptanceField('Engineer(S/W)', session.engineerSw),
+                    acceptanceField(
+                      'Engineer(Process)',
+                      session.engineerProcess,
+                    ),
+                    acceptanceField(
+                      '제조 Confirmer',
+                      session.manufactureConfirmer,
+                    ),
+                    acceptanceField('FS Confirmer', session.fsConfirmer),
+                  ],
+                ),
+              ),
+              pw.Spacer(),
+              originFooterBlock(footerModel: coverLabel.fullTitle),
+            ],
+          ),
+        ),
+      );
+
     // ============================= Summary Page =============================
     List<pw.Widget> buildSummaryPage() {
       final rows = <pw.TableRow>[
@@ -1929,117 +2048,6 @@ class DocumentExportService {
         ),
       );
     }
-
-    // ===================== Acceptance of the Test (최종 서명 페이지) =====================
-    // 요청 #3: 원본 문서(orig_lastpage-62.png)의 마지막 페이지를 그대로
-    // 재현한다. 표지/본문과 동일한 3행 머리글 및 바닥글을 사용하고, 중앙에
-    // 회색 배경의 타이틀, 소개 문단(PJT no = equipSerial), Date, 6명의
-    // 서명자 필드(모델의 새 필드에서 값을 가져옴)를 순서대로 배치한다.
-    pw.Widget acceptanceField(String label, String value) => pw.Padding(
-      padding: const pw.EdgeInsets.only(bottom: 22),
-      child: pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.SizedBox(
-            width: 170,
-            child: pw.Text(
-              label,
-              style: pw.TextStyle(font: fontBold, fontSize: 11),
-            ),
-          ),
-          pw.SizedBox(
-            width: 14,
-            child: pw.Text(
-              ':',
-              style: pw.TextStyle(font: fontBold, fontSize: 11),
-            ),
-          ),
-          pw.SizedBox(width: 10),
-          pw.Text(
-            value.trim().isEmpty ? '_______________' : '_${value.trim()}_',
-            style: pw.TextStyle(font: fontData, fontSize: 11),
-          ),
-        ],
-      ),
-    );
-
-    doc.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.fromLTRB(28, 20, 28, 24),
-        build: (context) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            originHeaderBlock(context),
-            pw.SizedBox(height: 40),
-            pw.Container(
-              width: double.infinity,
-              color: PdfColors.grey300,
-              padding: const pw.EdgeInsets.symmetric(vertical: 10),
-              alignment: pw.Alignment.center,
-              child: pw.Text(
-                'Acceptance of the Test',
-                style: pw.TextStyle(font: fontData, fontSize: 20),
-              ),
-            ),
-            pw.SizedBox(height: 30),
-            pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 20),
-              child: pw.RichText(
-                text: pw.TextSpan(
-                  style: pw.TextStyle(font: fontBold, fontSize: 11),
-                  children: [
-                    const pw.TextSpan(
-                      text: 'We confirm that the hardware of the PJT no ',
-                    ),
-                    pw.TextSpan(
-                      text: '_${session.equipSerial}_',
-                      style: pw.TextStyle(
-                        font: fontBold,
-                        fontSize: 11,
-                        color: originBlue,
-                      ),
-                    ),
-                    pw.TextSpan(
-                      text:
-                          '\n(KORONA ${coverLabel.model}) system has passed all tests specified in this document.'
-                          '\nFor installation and set-up details, refer to the remarks on this document.',
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            pw.SizedBox(height: 34),
-            pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 20),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  acceptanceField(
-                    'Date',
-                    dateFmt.format(reportDate).substring(0, 10),
-                  ),
-                  acceptanceField(
-                    'Engineer(Manufacture)',
-                    session.engineerManufacture,
-                  ),
-                  acceptanceField(
-                    'Engineer(Electric)',
-                    session.engineerElectric,
-                  ),
-                  acceptanceField('Engineer(S/W)', session.engineerSw),
-                  acceptanceField('Engineer(Process)', session.engineerProcess),
-                  acceptanceField('제조 Confirmer', session.manufactureConfirmer),
-                  acceptanceField('FS Confirmer', session.fsConfirmer),
-                ],
-              ),
-            ),
-            pw.Spacer(),
-            originFooterBlock(footerModel: coverLabel.fullTitle),
-          ],
-        ),
-      ),
-    );
 
     // 요청: 실제 검사 데이터(60페이지 분량 + 다수의 실제 촬영 사진)처럼
     // 문서가 무거우면 doc.save()의 페이지 렌더링/이미지 디코딩 연산이
