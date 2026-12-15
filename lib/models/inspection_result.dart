@@ -1,3 +1,5 @@
+import '../utils/item_category.dart';
+
 enum JudgeResult { none, ok, ng, na }
 
 String judgeToStr(JudgeResult r) => r.toString().split('.').last;

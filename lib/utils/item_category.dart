@@ -175,3 +175,23 @@ ItemCategory itemCategoryForTemplateId(String id) {
   // 알 수 없는 경우 기본값
   return ItemCategory.hw;
 }
+
+/// [담당자 자동매핑] 원본 PDF 분석 결과(Summary/서명 페이지 Inspector 실명
+/// 패턴), PART1/2/4(외관검사·H/W·Process)는 제조 담당자가, PART3(S/W)는
+/// SW 담당자가, PART5/6(배선·전기 설정)은 전장 담당자가 전담하여 작성한다.
+/// 이 함수는 항목 templateId를 기준으로 어떤 역할의 담당자가 이 항목의
+/// 기본 작성자가 되어야 하는지를 반환한다(세션의 inspectorName/engineerSw/
+/// engineerElectric 중 어느 필드를 쓸지 결정하는 키 역할).
+enum InspectorRole { manufacture, sw, electric }
+
+InspectorRole inspectorRoleForTemplateId(String id) {
+  switch (_partNumberForTemplateId(id)) {
+    case 3:
+      return InspectorRole.sw;
+    case 5:
+    case 6:
+      return InspectorRole.electric;
+    default:
+      return InspectorRole.manufacture;
+  }
+}
