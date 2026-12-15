@@ -11,6 +11,7 @@ import '../services/data_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/customer_order.dart';
 import '../utils/equip_cover_label.dart';
+import '../utils/group_qualifier.dart';
 import '../utils/item_category.dart';
 import '../utils/session_label.dart';
 import 'checklist_screen.dart';
@@ -35,6 +36,20 @@ const double kDesktopBreakpoint = 1000;
 String _customerLabel(Customer c) {
   final n = customerOrderLabelForCode(c.code);
   return n.isEmpty ? c.name : '$n ${c.name}';
+}
+
+/// [요청 반영: "설비군 선택 시 RPNA는 국내/해외 구분이 없다"] RPNA처럼 같은
+/// 설비군(EquipGroup) 안에 고객사에 따라 국내향/해외향으로 내용이 달라지는
+/// 양식이 섞여 있는 경우, 선택된 고객사 기준으로 실제 적용될 양식의
+/// 국내/해외 구분을 괄호로 덧붙인다(예: "RPNA(국내)", "RPNA(해외)").
+/// 구분어가 없는 설비군(LR, MP 등)은 이름을 그대로 보여준다. 관리자
+/// 화면의 양식 탭 라벨(group_list_screen.dart)과 동일한 판정 로직
+/// (group_qualifier.dart)을 공유한다.
+String _groupLabel(DataService data, EquipGroup g, Customer? customer) {
+  final set = data.templateSetFor(g.id, customer?.id);
+  if (set == null) return g.name;
+  final qualifier = groupQualifierFromSetName(set);
+  return qualifier == null ? g.name : '${g.name}($qualifier)';
 }
 
 class HomeScreen extends StatefulWidget {
@@ -371,7 +386,12 @@ class _MobileHomeBody extends StatelessWidget {
           initialValue: selectedGroup,
           hint: Text(selectedSite == null ? '사이트를 먼저 선택하세요' : '설비군을 선택하세요'),
           items: groups
-              .map((g) => DropdownMenuItem(value: g, child: Text(g.name)))
+              .map(
+                (g) => DropdownMenuItem(
+                  value: g,
+                  child: Text(_groupLabel(data, g, selectedCustomer)),
+                ),
+              )
               .toList(),
           onChanged: selectedSite == null ? null : onGroupChanged,
         ),
@@ -1021,7 +1041,10 @@ class _DesktopHomeBody extends StatelessWidget {
                   hint: Text(selectedSite == null ? '사이트 먼저 선택' : '선택하세요'),
                   items: groups
                       .map(
-                        (g) => DropdownMenuItem(value: g, child: Text(g.name)),
+                        (g) => DropdownMenuItem(
+                          value: g,
+                          child: Text(_groupLabel(data, g, selectedCustomer)),
+                        ),
                       )
                       .toList(),
                   onChanged: selectedSite == null ? null : onGroupChanged,

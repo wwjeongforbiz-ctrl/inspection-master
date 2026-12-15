@@ -13,6 +13,7 @@ import '../../utils/common_pool.dart';
 import '../../utils/customer_order.dart';
 import '../../utils/group_order.dart';
 import '../../utils/item_category.dart';
+import '../../utils/group_qualifier.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/responsive_layout.dart';
 import 'item_document_preview_screen.dart';
@@ -52,11 +53,10 @@ String groupsForCommonPool(DataService data, CommonPoolId poolId) {
 /// 구분어가 들어있는 양식(RPNA 등)은 그 단어를 그대로 탭 괄호 안에
 /// 보여준다(예: "RPNA(국내)", "RPNA(해외)"). 그런 구분어가 없는 양식
 /// (LR, LPRR, MP 등)의 공통(기본) 문서는 "LR 공통"처럼 표기한다.
-String? _tabQualifierFromSetName(InspectionTemplateSet s) {
-  if (s.name.contains('국내')) return '국내';
-  if (s.name.contains('해외')) return '해외';
-  return null;
-}
+///
+/// 홈 화면 설비군 드롭다운(group_qualifier.dart)과 동일한 판정을 공유한다.
+String? _tabQualifierFromSetName(InspectionTemplateSet s) =>
+    groupQualifierFromSetName(s);
 
 /// 설비군 하나의 "공통(기본) + 고객사별 전용" 양식에 속한 검사 항목을 모두
 /// 모아 "공통/고유 중복 제거"까지 적용한 최종 목록을 만든다.
