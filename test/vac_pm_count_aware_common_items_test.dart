@@ -171,10 +171,12 @@ void main() {
 
       // --- 검증 6: 5개 양식 전체(제목 교집합 41개)에서 PM 개수 무시 기준으로
       // 완전동일한 항목 수(요청 기준 재검증 결과 고정값).
-      // [업데이트: VAC 설비군 간 참고 사진 누락 보완] RPNA_KR/OS의
-      // "I-Mark 확인"과 "RTO Profile (Zero Offset)"에 LR과 동일한 참고
-      // 사진을 추가하면서 두 항목이 새로 완전동일 판정에 포함되어
-      // 17개 -> 19개로 늘어났다(사진 외 다른 내용은 변경 없음). ---
+      // [업데이트: RPNA 참고 사진 PDF 기준 전면 재작업] 이전에는 RPNA의
+      // "I-Mark 확인"과 "RTO Profile (Zero Offset)"에 LR과 동일한(=LR의)
+      // 참고 사진을 잘못 가져다 써서 19개로 늘어나 있었으나, 사용자가
+      // 제공한 실제 PDF(VAC_RPNA(국내) 복사.pdf) 기준으로 RPNA 고유의
+      // 참고 사진으로 전부 교체하면서 두 항목이 다시 LR과 달라져
+      // 19개 -> 17개로 돌아갔다(사진 외 다른 내용은 변경 없음). ---
       final names = sets.keys.toList();
       var intersection = byTitle[names.first]!.keys.toSet();
       for (final n in names.skip(1)) {
@@ -190,9 +192,9 @@ void main() {
       }).toList();
       expect(
         allExact.length,
-        19,
+        17,
         reason:
-            'PM 개수 차이만 허용하고 나머지는 엄격 비교했을 때 VAC 5개 양식 공통 항목 수는 19개여야 함',
+            'PM 개수 차이만 허용하고 나머지는 엄격 비교했을 때 VAC 5개 양식 공통 항목 수는 17개여야 함',
       );
 
       await dir.delete(recursive: true);
