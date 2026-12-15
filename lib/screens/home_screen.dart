@@ -459,18 +459,14 @@ class _MobileHomeBody extends StatelessWidget {
         _dropdownLabel('SW 담당자 (선택)'),
         TextField(
           controller: swInspectorController,
-          decoration: const InputDecoration(
-            hintText: '비워두면 제조 담당자와 동일하게 처리됩니다',
-          ),
+          decoration: const InputDecoration(hintText: 'SW 담당자 이름을 입력하세요'),
           onChanged: (_) => onFieldChanged(),
         ),
         const SizedBox(height: 14),
         _dropdownLabel('전장 담당자 (선택)'),
         TextField(
           controller: electricInspectorController,
-          decoration: const InputDecoration(
-            hintText: '비워두면 제조 담당자와 동일하게 처리됩니다',
-          ),
+          decoration: const InputDecoration(hintText: '전장 담당자 이름을 입력하세요'),
           onChanged: (_) => onFieldChanged(),
         ),
       ],
@@ -1136,18 +1132,14 @@ class _DesktopHomeBody extends StatelessWidget {
                 _fieldLabel('SW 담당자 (선택)'),
                 TextField(
                   controller: swInspectorController,
-                  decoration: const InputDecoration(
-                    hintText: '비워두면 제조 담당자와 동일하게 처리됩니다',
-                  ),
+                  decoration: const InputDecoration(hintText: 'SW 담당자 이름을 입력하세요'),
                   onChanged: (_) => onFieldChanged(),
                 ),
                 const SizedBox(height: 12),
                 _fieldLabel('전장 담당자 (선택)'),
                 TextField(
                   controller: electricInspectorController,
-                  decoration: const InputDecoration(
-                    hintText: '비워두면 제조 담당자와 동일하게 처리됩니다',
-                  ),
+                  decoration: const InputDecoration(hintText: '전장 담당자 이름을 입력하세요'),
                   onChanged: (_) => onFieldChanged(),
                 ),
               ],
