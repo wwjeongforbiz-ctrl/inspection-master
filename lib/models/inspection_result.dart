@@ -448,6 +448,17 @@ class InspectionItemResult {
   // 화면에서 가스 행을 추가/삭제하고 가스명·Spec을 수정할 수 있다.
   bool gasRowEditable;
   bool completed;
+  // [수정 이력 추적, 최초/최종 2단계만 기록 — 간단한 방식] 이 항목을 맨
+  // 처음 완료 처리한 검수자 이름과 시각. 비어있으면("") 아직 아무도
+  // 완료한 적 없음(최초 작성 전)을 의미한다. 한 번 기록되면 이후
+  // completed=false로 되돌아가도(임시저장 등) 값은 보존한다.
+  String recordedBy;
+  DateTime? recordedAt;
+  // 가장 최근에 이 항목을 저장한 검수자 이름과 시각. 최초 작성자와 같으면
+  // (수정 없음) Summary/PDF에서는 recordedBy 하나만 표시하고, 다르면
+  // "최초→최종" 형태로 둘 다 표시해 다른 사람이 고쳤음을 알 수 있게 한다.
+  String lastEditedBy;
+  DateTime? lastEditedAt;
 
   InspectionItemResult({
     required this.templateId,
@@ -478,6 +489,10 @@ class InspectionItemResult {
     this.referenceImageScale = 1.0,
     this.gasRowEditable = false,
     this.completed = false,
+    this.recordedBy = '',
+    this.recordedAt,
+    this.lastEditedBy = '',
+    this.lastEditedAt,
   });
 
   Map<String, dynamic> toJson() => {
@@ -509,6 +524,10 @@ class InspectionItemResult {
     'referenceImageScale': referenceImageScale,
     'gasRowEditable': gasRowEditable,
     'completed': completed,
+    'recordedBy': recordedBy,
+    'recordedAt': recordedAt?.toIso8601String(),
+    'lastEditedBy': lastEditedBy,
+    'lastEditedAt': lastEditedAt?.toIso8601String(),
   };
 
   factory InspectionItemResult.fromJson(
@@ -585,6 +604,14 @@ class InspectionItemResult {
     referenceImageScale: (j['referenceImageScale'] as num?)?.toDouble() ?? 1.0,
     gasRowEditable: j['gasRowEditable'] as bool? ?? false,
     completed: j['completed'] as bool? ?? false,
+    recordedBy: j['recordedBy'] as String? ?? '',
+    recordedAt: j['recordedAt'] == null
+        ? null
+        : DateTime.tryParse(j['recordedAt'] as String),
+    lastEditedBy: j['lastEditedBy'] as String? ?? '',
+    lastEditedAt: j['lastEditedAt'] == null
+        ? null
+        : DateTime.tryParse(j['lastEditedAt'] as String),
   );
 
   /// 이 항목이 하나라도 NG를 포함하는지
