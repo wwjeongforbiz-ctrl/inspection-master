@@ -119,7 +119,7 @@ class AdminHomeScreen extends StatelessWidget {
                 _menuCard(
                   context,
                   icon: Icons.history_edu,
-                  title: '개정 이력 (Revision)',
+                  title: '제·개정 이력 (Revision)',
                   subtitle: '검사 양식별 개정 내용/일자/담당자 이력 조회·등록',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(

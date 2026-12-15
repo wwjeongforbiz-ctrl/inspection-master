@@ -149,7 +149,14 @@ class _CompleteScreenState extends State<CompleteScreen> {
                       _infoRow('고객사', session.customerName),
                       _infoRow('설비군', session.groupName),
                       _infoRow('설비호기', session.equipSerial),
-                      _infoRow('작업자', session.inspectorName),
+                      _infoRow(
+                        '작업자',
+                        <String>{
+                          session.inspectorName,
+                          session.engineerSw,
+                          session.engineerElectric,
+                        }.where((n) => n.trim().isNotEmpty).join(', '),
+                      ),
                       _infoRow(
                         '검사 일시',
                         DateFormat(

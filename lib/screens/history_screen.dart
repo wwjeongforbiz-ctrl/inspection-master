@@ -149,7 +149,8 @@ class HistoryScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'SN# ${s.equipSerial}   |   작업자: ${s.inspectorName}',
+              'SN# ${s.equipSerial}   |   작업자: '
+              '${<String>{s.inspectorName, s.engineerSw, s.engineerElectric}.where((n) => n.trim().isNotEmpty).join(', ')}',
               style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
             ),
             Text(

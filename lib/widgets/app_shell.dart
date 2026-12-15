@@ -121,7 +121,7 @@ class AppSidebar extends StatelessWidget {
           _navItem(
             context,
             Icons.history_edu,
-            '개정 이력 (Revision)',
+            '제·개정 이력 (Revision)',
             section: AppSection.revision,
           ),
           _navItem(

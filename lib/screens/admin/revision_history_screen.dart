@@ -131,12 +131,12 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
         if (isWide) {
           return DesktopScaffold(
             selected: AppSection.revision,
-            title: '개정 이력 (Revision)',
+            title: '제·개정 이력 (Revision)',
             body: DesktopBody(maxWidth: 1000, child: body),
           );
         }
         return Scaffold(
-          appBar: AppBar(title: const Text('개정 이력 (Revision)')),
+          appBar: AppBar(title: const Text('제·개정 이력 (Revision)')),
           body: SafeArea(child: body),
         );
       },
