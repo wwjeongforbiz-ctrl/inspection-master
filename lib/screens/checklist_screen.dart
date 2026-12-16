@@ -8,10 +8,18 @@ import '../theme/app_theme.dart';
 import '../utils/item_category.dart';
 import 'item_detail_screen.dart';
 import 'complete_screen.dart';
+import 'signature_screen.dart';
+import 'summary_screen.dart';
 
 /// 태블릿 가로/넓은 화면 판단 기준폭. 이 값 이상이면 목록+상세를 한 화면에
 /// 나란히 보여주는 master-detail 분할 레이아웃을 사용한다.
 const double kTabletBreakpoint = 780;
+
+/// [서명/Summary 메뉴 요청 반영] 태블릿 분할 화면(_wideLayout)에서 현재
+/// 선택된 항목이 일반 검수 항목이 아니라 "서명"/"Summary" 메뉴임을 나타내는
+/// 음수 sentinel 값. 실제 항목 인덱스(0 이상)와 절대 겹치지 않는다.
+const int kSignatureEntryIndex = -1;
+const int kSummaryEntryIndex = -2;
 
 class ChecklistScreen extends StatefulWidget {
   final String sessionId;
@@ -29,15 +37,36 @@ class ChecklistScreen extends StatefulWidget {
   State<ChecklistScreen> createState() => _ChecklistScreenState();
 }
 
-/// 목록 렌더링용 엔트리: 섹션 구분 헤더 또는 실제 항목 인덱스.
-/// [headerTemplateId]는 헤더가 대표하는 첫 항목의 templateId로, 이를 통해
-/// PART 라벨/부제목/색상을 결정한다 (원본 문서 기반 항목은 PART I~VI,
-/// 그 외 간이 데모 템플릿은 기존 4-카테고리로 표시).
+/// 목록 렌더링용 엔트리: 섹션 구분 헤더 / 실제 항목 인덱스 / 서명·Summary
+/// 가상 메뉴 항목. [headerTemplateId]는 헤더가 대표하는 첫 항목의
+/// templateId로, 이를 통해 PART 라벨/부제목/색상을 결정한다 (원본 문서
+/// 기반 항목은 PART I~VI, 그 외 간이 데모 템플릿은 기존 4-카테고리로 표시).
+/// [isSignature]/[isSummary]가 true면 session.items와 무관한 고정 메뉴
+/// (서명/Summary)이며, "PART I 외관검사" 등 실제 검수 항목 목록보다 항상
+/// 앞에 표시된다(요청 반영).
 class _ListEntry {
   final String? headerTemplateId; // null이면 헤더가 아니라 항목
   final int? itemIndex;
-  const _ListEntry.header(this.headerTemplateId) : itemIndex = null;
-  const _ListEntry.item(this.itemIndex) : headerTemplateId = null;
+  final bool isSignature;
+  final bool isSummary;
+  const _ListEntry.header(this.headerTemplateId)
+    : itemIndex = null,
+      isSignature = false,
+      isSummary = false;
+  const _ListEntry.item(this.itemIndex)
+    : headerTemplateId = null,
+      isSignature = false,
+      isSummary = false;
+  const _ListEntry.signature()
+    : headerTemplateId = null,
+      itemIndex = null,
+      isSignature = true,
+      isSummary = false;
+  const _ListEntry.summary()
+    : headerTemplateId = null,
+      itemIndex = null,
+      isSignature = false,
+      isSummary = true;
 }
 
 class _ChecklistScreenState extends State<ChecklistScreen> {
@@ -176,7 +205,12 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   /// 지점에 구분 헤더를 삽입한다. (요청 c: 원본 문서 기반 항목은 PART 단위로
   /// 그룹핑하여 원본 문서의 목차 구조와 일치시킨다)
   List<_ListEntry> _groupedEntries(InspectionSession session) {
-    final entries = <_ListEntry>[];
+    // [요청 반영] "PART I 외관검사"보다 앞에 서명/Summary 메뉴를 고정으로
+    // 보여준다.
+    final entries = <_ListEntry>[
+      const _ListEntry.signature(),
+      const _ListEntry.summary(),
+    ];
     String? lastGroupKey;
     for (var i = 0; i < session.items.length; i++) {
       final templateId = session.items[i].templateId;
@@ -244,6 +278,39 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             itemCount: entries.length,
             itemBuilder: (context, i) {
               final entry = entries[i];
+              if (entry.isSignature) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 9),
+                  child: _menuTile(
+                    icon: Icons.edit_document,
+                    label: '서명',
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              SignatureScreen(sessionId: session.id),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              }
+              if (entry.isSummary) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 9),
+                  child: _menuTile(
+                    icon: Icons.fact_check_outlined,
+                    label: 'Summary',
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => SummaryScreen(sessionId: session.id),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              }
               if (entry.headerTemplateId != null) {
                 return _categoryHeader(
                   entry.headerTemplateId!,
@@ -349,6 +416,68 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     );
   }
 
+  /// [서명/Summary 메뉴 요청 반영] "PART I 외관검사"보다 앞에 보이는 고정
+  /// 메뉴(서명/Summary) 타일. 번호 배지/OK·NG 상태 표시가 있는 일반
+  /// 검수 항목 타일(_itemTile)과 달리, 완료 여부 개념이 없는 메뉴이므로
+  /// 아이콘 + 라벨만 간결하게 보여준다. [dark]가 true면 태블릿 다크
+  /// 사이드바 배경에 맞춘 색상을 사용한다.
+  Widget _menuTile({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool selected = false,
+    bool dark = false,
+  }) {
+    final Color tileBg;
+    final Color borderColor;
+    if (selected) {
+      tileBg = dark
+          ? AppColors.accent.withValues(alpha: 0.14)
+          : AppColors.primary.withValues(alpha: 0.08);
+      borderColor = dark ? AppColors.accent : AppColors.primary;
+    } else {
+      tileBg = dark ? Colors.transparent : Colors.white;
+      borderColor = dark ? AppColors.darkBorder : AppColors.cardBorder;
+    }
+    final fgColor = dark ? AppColors.accent : AppColors.primary;
+    return Material(
+      color: tileBg,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: borderColor, width: selected ? 1.6 : 1),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: fgColor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: dark ? Colors.white : Colors.black87,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: dark ? AppColors.darkTextSecondary : Colors.grey,
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // ---- 넓은 화면(태블릿 가로): 좌측 다크 패널 목록 + 우측 상세 분할 뷰 ----
   // 태블릿 버전은 모바일과 시각적으로 구분되는 프리미엄 다크 사이드바를 사용한다.
   Widget _wideLayout(
@@ -357,10 +486,16 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     DataService data,
     int activeIndex,
   ) {
-    final selected = (_selectedIndex ?? activeIndex).clamp(
-      0,
-      session.items.length - 1,
-    );
+    // [서명/Summary 메뉴 요청 반영] _selectedIndex가 kSignatureEntryIndex/
+    // kSummaryEntryIndex(음수 sentinel)이면 서명/Summary 화면을 그대로
+    // 선택 유지하고, 그 외(null 또는 일반 항목 인덱스)에는 기존처럼 실제
+    // 항목 범위로 clamp한다.
+    final rawSelected = _selectedIndex ?? activeIndex;
+    final selected =
+        (rawSelected == kSignatureEntryIndex ||
+            rawSelected == kSummaryEntryIndex)
+        ? rawSelected
+        : rawSelected.clamp(0, session.items.length - 1);
     final entries = _groupedEntries(session);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -383,6 +518,34 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                     itemCount: entries.length,
                     itemBuilder: (context, i) {
                       final entry = entries[i];
+                      if (entry.isSignature) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 9),
+                          child: _menuTile(
+                            icon: Icons.edit_document,
+                            label: '서명',
+                            dark: true,
+                            selected: selected == kSignatureEntryIndex,
+                            onTap: () => setState(
+                              () => _selectedIndex = kSignatureEntryIndex,
+                            ),
+                          ),
+                        );
+                      }
+                      if (entry.isSummary) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 9),
+                          child: _menuTile(
+                            icon: Icons.fact_check_outlined,
+                            label: 'Summary',
+                            dark: true,
+                            selected: selected == kSummaryEntryIndex,
+                            onTap: () => setState(
+                              () => _selectedIndex = kSummaryEntryIndex,
+                            ),
+                          ),
+                        );
+                      }
                       if (entry.headerTemplateId != null) {
                         return _categoryHeader(
                           entry.headerTemplateId!,
@@ -414,16 +577,34 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             ),
           ),
         ),
-        Expanded(
-          child: ItemDetailScreen(
-            key: ValueKey('detail_$selected'),
-            sessionId: session.id,
-            itemIndex: selected,
-            embedded: true,
-            onIndexChanged: (i) => setState(() => _selectedIndex = i),
-          ),
-        ),
+        Expanded(child: _wideDetailPanel(session, selected)),
       ],
+    );
+  }
+
+  /// 태블릿 분할 화면 우측 패널. 선택된 엔트리가 서명/Summary 메뉴면 해당
+  /// 화면을, 일반 항목이면 기존처럼 ItemDetailScreen을 embedded로 보여준다.
+  Widget _wideDetailPanel(InspectionSession session, int selected) {
+    if (selected == kSignatureEntryIndex) {
+      return SignatureScreen(
+        key: const ValueKey('detail_signature'),
+        sessionId: session.id,
+        embedded: true,
+      );
+    }
+    if (selected == kSummaryEntryIndex) {
+      return SummaryScreen(
+        key: const ValueKey('detail_summary'),
+        sessionId: session.id,
+        embedded: true,
+      );
+    }
+    return ItemDetailScreen(
+      key: ValueKey('detail_$selected'),
+      sessionId: session.id,
+      itemIndex: selected,
+      embedded: true,
+      onIndexChanged: (i) => setState(() => _selectedIndex = i),
     );
   }
 

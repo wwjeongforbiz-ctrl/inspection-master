@@ -9,6 +9,7 @@ import '../services/data_service.dart';
 import '../services/document_export_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/item_category.dart';
+import '../widgets/acceptance_signature_section.dart';
 import '../widgets/reference_image_thumb.dart';
 import '../widgets/result_charts.dart';
 import '../widgets/rto_profile_chart.dart';
@@ -28,62 +29,12 @@ class _CompleteScreenState extends State<CompleteScreen> {
   bool _exportingPdf = false;
   bool _exportingWord = false;
 
-  late final TextEditingController _engineerManufactureCtrl;
-  late final TextEditingController _engineerElectricCtrl;
-  late final TextEditingController _engineerSwCtrl;
-  late final TextEditingController _engineerProcessCtrl;
-  late final TextEditingController _manufactureConfirmerCtrl;
-  late final TextEditingController _fsConfirmerCtrl;
-  bool _signaturesInit = false;
-
-  @override
-  void dispose() {
-    _engineerManufactureCtrl.dispose();
-    _engineerElectricCtrl.dispose();
-    _engineerSwCtrl.dispose();
-    _engineerProcessCtrl.dispose();
-    _manufactureConfirmerCtrl.dispose();
-    _fsConfirmerCtrl.dispose();
-    super.dispose();
-  }
-
-  void _saveSignatures(DataService data, dynamic session) {
-    session.engineerManufacture = _engineerManufactureCtrl.text;
-    session.engineerElectric = _engineerElectricCtrl.text;
-    session.engineerSw = _engineerSwCtrl.text;
-    session.engineerProcess = _engineerProcessCtrl.text;
-    session.manufactureConfirmer = _manufactureConfirmerCtrl.text;
-    session.fsConfirmer = _fsConfirmerCtrl.text;
-    // [버그 수정] notify: false로 저장만 하고 전체 화면 리빌드는 하지 않는다.
-    // 매 키 입력마다 context.watch<DataService>()가 걸린 이 화면 전체가
-    // 다시 그려지면서 텍스트필드 포커스가 끊기고 AppBar 아래 레이아웃이
-    // 순간적으로 깨져 보이는 문제(요청 반영)가 있었다.
-    data.updateSession(session, notify: false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final data = context.watch<DataService>();
     final session = data.sessionById(widget.sessionId);
     if (session == null) {
       return const Scaffold(body: Center(child: Text('세션을 찾을 수 없습니다.')));
-    }
-    if (!_signaturesInit) {
-      _engineerManufactureCtrl = TextEditingController(
-        text: session.engineerManufacture,
-      );
-      _engineerElectricCtrl = TextEditingController(
-        text: session.engineerElectric,
-      );
-      _engineerSwCtrl = TextEditingController(text: session.engineerSw);
-      _engineerProcessCtrl = TextEditingController(
-        text: session.engineerProcess,
-      );
-      _manufactureConfirmerCtrl = TextEditingController(
-        text: session.manufactureConfirmer,
-      );
-      _fsConfirmerCtrl = TextEditingController(text: session.fsConfirmer);
-      _signaturesInit = true;
     }
     final equipModel = data.unitById(session.equipUnitId)?.customerModel;
 
@@ -179,59 +130,9 @@ class _CompleteScreenState extends State<CompleteScreen> {
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Acceptance of the Test 서명',
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '문서 마지막 페이지에 표기될 서명자 이름을 입력하세요.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      // [레이아웃 개선] 6개 서명란을 세로로 쭉 나열하던 것을
-                      // 넓은 화면에서는 2열 그리드로 배치해 스크롤 범위를
-                      // 줄이고 한눈에 보기 좋게 정리한다(좁은 화면은 자동으로
-                      // 1열로 접힘).
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final twoCol = constraints.maxWidth >= 420;
-                          final fieldWidth = twoCol
-                              ? (constraints.maxWidth - 12) / 2
-                              : constraints.maxWidth;
-                          final fields = [
-                            ('Engineer(Manufacture)', _engineerManufactureCtrl),
-                            ('Engineer(Electric)', _engineerElectricCtrl),
-                            ('Engineer(S/W)', _engineerSwCtrl),
-                            ('Engineer(Process)', _engineerProcessCtrl),
-                            ('제조 Confirmer', _manufactureConfirmerCtrl),
-                            ('FS Confirmer', _fsConfirmerCtrl),
-                          ];
-                          return Wrap(
-                            spacing: 12,
-                            runSpacing: 4,
-                            children: [
-                              for (final f in fields)
-                                SizedBox(
-                                  width: fieldWidth,
-                                  child: _signatureField(
-                                    f.$1,
-                                    f.$2,
-                                    data,
-                                    session,
-                                  ),
-                                ),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
+                  child: AcceptanceSignatureSection(
+                    session: session,
+                    data: data,
                   ),
                 ),
               ),
@@ -723,30 +624,6 @@ class _CompleteScreenState extends State<CompleteScreen> {
               const SizedBox(width: 4),
               const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _signatureField(
-    String label,
-    TextEditingController controller,
-    DataService data,
-    dynamic session,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: TextField(
-        controller: controller,
-        onChanged: (_) => _saveSignatures(data, session),
-        decoration: InputDecoration(
-          labelText: label,
-          isDense: true,
-          border: const OutlineInputBorder(),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 10,
           ),
         ),
       ),

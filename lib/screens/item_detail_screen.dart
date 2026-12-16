@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 
 import 'dart:convert';
 import 'dart:math' as math;
@@ -21,6 +20,8 @@ import '../services/chart_image_generator.dart';
 import '../data/rto_profile_data.dart';
 import '../utils/spec_red_text.dart';
 import '../utils/rto_chart_title.dart';
+import '../utils/inspector_record.dart';
+import '../widgets/inspector_row.dart';
 
 class ItemDetailScreen extends StatefulWidget {
   final String sessionId;
@@ -71,38 +72,21 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   /// 세션에 입력된 제조/SW/전장 담당자 중 비어있지 않은 이름만 중복 없이
   /// 나열한 목록(드롭다운 선택지).
-  List<String> get _inspectorOptions {
-    final names = <String>{
-      session.inspectorName,
-      session.engineerSw,
-      session.engineerElectric,
-    }.where((n) => n.trim().isNotEmpty).toList();
-    return names;
-  }
+  List<String> get _inspectorOptions => inspectorOptionsForSession(session);
 
   void _initSelectedInspector() {
-    final auto = session.inspectorNameForItem(item);
-    final current = item.lastEditedBy.isNotEmpty
-        ? item.lastEditedBy
-        : (item.recordedBy.isNotEmpty ? item.recordedBy : auto);
-    _selectedInspector = _inspectorOptions.contains(current)
-        ? current
-        : (auto.isNotEmpty ? auto : (_inspectorOptions.isNotEmpty ? _inspectorOptions.first : ''));
+    _selectedInspector = initialSelectedInspector(
+      session,
+      item,
+      _inspectorOptions,
+    );
   }
 
   /// [수정 이력 추적, 최초/최종 2단계만 기록] 저장 시점마다 호출해 최초
   /// 작성자(recordedBy/recordedAt, 비어있을 때 1회만 기록)와 최종 수정자
   /// (lastEditedBy/lastEditedAt, 매번 갱신)를 기록한다.
   void _recordAuthor() {
-    final name = _selectedInspector.trim();
-    if (name.isEmpty) return;
-    final now = DateTime.now();
-    if (item.recordedBy.isEmpty) {
-      item.recordedBy = name;
-      item.recordedAt = now;
-    }
-    item.lastEditedBy = name;
-    item.lastEditedAt = now;
+    recordInspectorName(item, _selectedInspector);
   }
 
   /// [검수일/최종 검수일 수동 수정] 저장 시 자동으로 찍히는 날짜(지금
@@ -120,25 +104,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       lastDate: DateTime(2100),
     );
     if (picked == null) return;
-    final name = _selectedInspector.trim();
-    final newDate = DateTime(
-      picked.year,
-      picked.month,
-      picked.day,
-      current.hour,
-      current.minute,
+    setInspectorDate(
+      item,
+      isFinal: isFinal,
+      date: picked,
+      fallbackName: _selectedInspector,
     );
-    if (isFinal) {
-      item.lastEditedAt = newDate;
-      if (item.lastEditedBy.isEmpty && name.isNotEmpty) {
-        item.lastEditedBy = name;
-      }
-    } else {
-      item.recordedAt = newDate;
-      if (item.recordedBy.isEmpty && name.isNotEmpty) {
-        item.recordedBy = name;
-      }
-    }
     await data.updateSession(session);
     if (mounted) setState(() {});
   }
@@ -418,119 +389,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 줄 더 보여준다. 담당자가 1명만 입력되어 있으면(또는 아직 선택지가
   // 없으면) 드롭다운 대신 이름만 표시해 불필요한 선택 UI를 줄인다.
   Widget _inspectorRow() {
-    final options = _inspectorOptions;
-    final dateFmt = DateFormat('yyyy-MM-dd');
-    final hasFinal =
-        item.lastEditedBy.isNotEmpty && item.lastEditedBy != item.recordedBy;
-
-    Widget dateChip(DateTime? date, VoidCallback onEdit) {
-      return InkWell(
-        onTap: onEdit,
-        borderRadius: BorderRadius.circular(4),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                date != null ? dateFmt.format(date) : '미입력',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(width: 2),
-              Icon(Icons.edit_calendar, size: 13, color: Colors.grey.shade500),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 10,
-      runSpacing: 4,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.person_outline, size: 14, color: Colors.grey),
-            const SizedBox(width: 4),
-            Text(
-              '검수자',
-              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-            ),
-            const SizedBox(width: 6),
-            if (options.length > 1)
-              DropdownButton<String>(
-                value: options.contains(_selectedInspector)
-                    ? _selectedInspector
-                    : null,
-                hint: const Text('선택', style: TextStyle(fontSize: 12.5)),
-                isDense: true,
-                underline: const SizedBox.shrink(),
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-                items: options
-                    .map(
-                      (n) => DropdownMenuItem(value: n, child: Text(n)),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v == null) return;
-                  setState(() => _selectedInspector = v);
-                },
-              )
-            else
-              Text(
-                _selectedInspector.isNotEmpty ? _selectedInspector : '-',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-            const SizedBox(width: 10),
-            Text(
-              '검수일',
-              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-            ),
-            const SizedBox(width: 2),
-            dateChip(item.recordedAt, () => _pickRecordDate(isFinal: false)),
-          ],
-        ),
-        if (hasFinal)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '최종 검수자',
-                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                item.lastEditedBy,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                '최종 검수일',
-                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-              ),
-              const SizedBox(width: 2),
-              dateChip(item.lastEditedAt, () => _pickRecordDate(isFinal: true)),
-            ],
-          ),
-      ],
+    return InspectorRow(
+      item: item,
+      options: _inspectorOptions,
+      selectedInspector: _selectedInspector,
+      onInspectorChanged: (v) => setState(() => _selectedInspector = v),
+      onPickDate: (isFinal) => _pickRecordDate(isFinal: isFinal),
     );
   }
 
