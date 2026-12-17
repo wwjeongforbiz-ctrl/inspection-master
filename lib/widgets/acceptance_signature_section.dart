@@ -38,15 +38,24 @@ class _AcceptanceSignatureSectionState
     super.initState();
     final session = widget.session;
     _acceptanceDate = session.acceptanceDisplayDate;
+    // [요청 반영] Engineer(Manufacture)/Engineer(Process)는 SW/전장 담당자와
+    // 동일한 방식으로, 처음 화면(홈 화면)에서 입력한 제조 담당자 이름
+    // (inspectorName)이 이미 "적혀 있는" 상태로 보여야 한다(힌트가 아니라
+    // 실제 입력값). 아직 한 번도 수정한 적이 없을 때만 자동으로 채우고,
+    // 이후 사용자가 직접 비우거나 수정하면 그 값을 그대로 유지한다.
     _engineerManufactureCtrl = TextEditingController(
-      text: session.engineerManufacture,
+      text: session.engineerManufacture.isNotEmpty
+          ? session.engineerManufacture
+          : session.inspectorName,
     );
     _engineerElectricCtrl = TextEditingController(
       text: session.engineerElectric,
     );
     _engineerSwCtrl = TextEditingController(text: session.engineerSw);
     _engineerProcessCtrl = TextEditingController(
-      text: session.engineerProcess,
+      text: session.engineerProcess.isNotEmpty
+          ? session.engineerProcess
+          : session.inspectorName,
     );
     _manufactureConfirmerCtrl = TextEditingController(
       text: session.manufactureConfirmer,
