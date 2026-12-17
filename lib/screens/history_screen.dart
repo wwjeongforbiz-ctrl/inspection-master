@@ -75,7 +75,7 @@ class HistoryScreen extends StatelessWidget {
             ? ResponsiveCardWrap(
                 idealCardWidth: 380,
                 children: sessions
-                    .map((s) => _sessionCard(context, s, data))
+                    .map((s) => _SessionCard(session: s, data: data))
                     .toList(),
               )
             : ListView.separated(
@@ -83,7 +83,7 @@ class HistoryScreen extends StatelessWidget {
                 itemCount: sessions.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, index) =>
-                    _sessionCard(context, sessions[index], data),
+                    _SessionCard(session: sessions[index], data: data),
               );
 
         if (isWide) {
@@ -118,11 +118,34 @@ class HistoryScreen extends StatelessWidget {
     );
   }
 
-  Widget _sessionCard(
-    BuildContext context,
-    InspectionSession s,
-    DataService data,
-  ) {
+}
+
+/// [버그 수정: PDF/Word 출력 버튼에 로딩 표시 없음] 기존에는 이 카드가
+/// StatelessWidget(HistoryScreen) 안의 메서드로 그려져 PDF/Word 생성 중
+/// 로딩 상태를 표시할 수 없었다. 51개 항목 + 이미지가 포함된 문서는 생성에
+/// 몇 초가 걸리는데, 버튼을 눌러도 화면이 전혀 반응하지 않아 "눌리지 않은
+/// 줄" 알고 여러 번 누르거나 한참 기다리게 되는 문제(요청 반영)가 있었다.
+/// 체크리스트/완료 화면과 동일하게 _exportingPdf/_exportingWord/
+/// _exportingJson 상태를 두어, 누른 즉시 스피너로 바뀌고 버튼이
+/// 비활성화되도록 StatefulWidget으로 분리했다.
+class _SessionCard extends StatefulWidget {
+  final InspectionSession session;
+  final DataService data;
+  const _SessionCard({required this.session, required this.data});
+
+  @override
+  State<_SessionCard> createState() => _SessionCardState();
+}
+
+class _SessionCardState extends State<_SessionCard> {
+  bool _exportingPdf = false;
+  bool _exportingWord = false;
+  bool _exportingJson = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.session;
+    final data = widget.data;
     final completed = s.isCompleted;
     return Card(
       child: Padding(
@@ -199,64 +222,110 @@ class HistoryScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 IconButton(
                   tooltip: 'PDF 출력',
-                  icon: const Icon(
-                    Icons.picture_as_pdf,
-                    color: AppColors.primary,
-                  ),
-                  onPressed: () async {
-                    try {
-                      await DocumentExportService.exportAndSharePdf(
-                        s,
-                        equipModel: data.unitById(s.equipUnitId)?.customerModel,
-                        // [요청 반영, Rev. 관리 A안]
-                        revisionLabel: data
-                            .templateSetById(s.templateSetId)
-                            ?.latestRevisionLabel,
-                      );
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('PDF 출력 실패: $e')),
-                        );
-                      }
-                    }
-                  },
+                  icon: _exportingPdf
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(
+                          Icons.picture_as_pdf,
+                          color: AppColors.primary,
+                        ),
+                  onPressed: _exportingPdf
+                      ? null
+                      : () async {
+                          setState(() => _exportingPdf = true);
+                          try {
+                            await DocumentExportService.exportAndSharePdf(
+                              s,
+                              equipModel: data
+                                  .unitById(s.equipUnitId)
+                                  ?.customerModel,
+                              // [요청 반영, Rev. 관리 A안]
+                              revisionLabel: data
+                                  .templateSetById(s.templateSetId)
+                                  ?.latestRevisionLabel,
+                            );
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('PDF 출력 실패: $e')),
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _exportingPdf = false);
+                          }
+                        },
                 ),
                 IconButton(
                   tooltip: 'Word 출력',
-                  icon: const Icon(Icons.description, color: AppColors.primary),
-                  onPressed: () async {
-                    try {
-                      await DocumentExportService.exportAndShareWord(
-                        s,
-                        equipModel: data.unitById(s.equipUnitId)?.customerModel,
-                        revisionLabel: data
-                            .templateSetById(s.templateSetId)
-                            ?.latestRevisionLabel,
-                      );
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Word 출력 실패: $e')),
-                        );
-                      }
-                    }
-                  },
+                  icon: _exportingWord
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(
+                          Icons.description,
+                          color: AppColors.primary,
+                        ),
+                  onPressed: _exportingWord
+                      ? null
+                      : () async {
+                          setState(() => _exportingWord = true);
+                          try {
+                            await DocumentExportService.exportAndShareWord(
+                              s,
+                              equipModel: data
+                                  .unitById(s.equipUnitId)
+                                  ?.customerModel,
+                              revisionLabel: data
+                                  .templateSetById(s.templateSetId)
+                                  ?.latestRevisionLabel,
+                            );
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Word 출력 실패: $e')),
+                              );
+                            }
+                          } finally {
+                            if (mounted) {
+                              setState(() => _exportingWord = false);
+                            }
+                          }
+                        },
                 ),
                 IconButton(
                   tooltip: '다른 컴퓨터로 옮기기 (JSON 내보내기)',
-                  icon: const Icon(Icons.ios_share, color: AppColors.primary),
-                  onPressed: () async {
-                    try {
-                      await DocumentExportService.exportAndShareSessionJson(s);
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('JSON 내보내기 실패: $e')),
-                        );
-                      }
-                    }
-                  },
+                  icon: _exportingJson
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.ios_share, color: AppColors.primary),
+                  onPressed: _exportingJson
+                      ? null
+                      : () async {
+                          setState(() => _exportingJson = true);
+                          try {
+                            await DocumentExportService.exportAndShareSessionJson(
+                              s,
+                            );
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('JSON 내보내기 실패: $e')),
+                              );
+                            }
+                          } finally {
+                            if (mounted) {
+                              setState(() => _exportingJson = false);
+                            }
+                          }
+                        },
                 ),
                 IconButton(
                   tooltip: '삭제',
