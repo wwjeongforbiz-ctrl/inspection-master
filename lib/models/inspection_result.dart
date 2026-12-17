@@ -726,6 +726,17 @@ class InspectionSession {
   DateTime get acceptanceDisplayDate =>
       acceptanceDate ?? completedAt ?? startedAt;
 
+  /// [요청 반영] "Acceptance of the Test" 서명 페이지의 Engineer(Manufacture)
+  /// / Engineer(Process) 두 칸은 별도로 입력하지 않으면 제조 담당자
+  /// (inspectorName, 검사 시작 시 입력한 "작업자명")를 자동으로 채운다.
+  /// 사용자가 서명 화면에서 직접 값을 입력하면 그 값이 우선한다.
+  String get engineerManufactureDisplay =>
+      engineerManufacture.trim().isNotEmpty
+      ? engineerManufacture
+      : inspectorName;
+  String get engineerProcessDisplay =>
+      engineerProcess.trim().isNotEmpty ? engineerProcess : inspectorName;
+
   /// [담당자 자동매핑] 항목의 PART(구분)에 따라 제조/SW/전장 담당자 중
   /// 알맞은 이름을 반환한다. 표지 Test Engineer, Summary 표 Inspector 열,
   /// 항목 작성자 기본값에 공통으로 사용된다.

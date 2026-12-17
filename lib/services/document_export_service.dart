@@ -656,7 +656,7 @@ class DocumentExportService {
                     ),
                     acceptanceField(
                       'Engineer(Manufacture)',
-                      session.engineerManufacture,
+                      session.engineerManufactureDisplay,
                     ),
                     acceptanceField(
                       'Engineer(Electric)',
@@ -665,7 +665,7 @@ class DocumentExportService {
                     acceptanceField('Engineer(S/W)', session.engineerSw),
                     acceptanceField(
                       'Engineer(Process)',
-                      session.engineerProcess,
+                      session.engineerProcessDisplay,
                     ),
                     acceptanceField(
                       '제조 Confirmer',

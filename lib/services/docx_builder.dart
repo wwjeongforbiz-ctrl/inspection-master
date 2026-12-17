@@ -807,10 +807,14 @@ class DocxBuilder {
       '</w:p>',
     );
     buf.write(_acceptanceField('Date', dateFmt.format(reportDate)));
-    buf.write(_acceptanceField('Engineer(Manufacture)', s.engineerManufacture));
+    buf.write(
+      _acceptanceField('Engineer(Manufacture)', s.engineerManufactureDisplay),
+    );
     buf.write(_acceptanceField('Engineer(Electric)', s.engineerElectric));
     buf.write(_acceptanceField('Engineer(S/W)', s.engineerSw));
-    buf.write(_acceptanceField('Engineer(Process)', s.engineerProcess));
+    buf.write(
+      _acceptanceField('Engineer(Process)', s.engineerProcessDisplay),
+    );
     buf.write(_acceptanceField('제조 Confirmer', s.manufactureConfirmer));
     buf.write(_acceptanceField('FS Confirmer', s.fsConfirmer));
     return buf.toString();
