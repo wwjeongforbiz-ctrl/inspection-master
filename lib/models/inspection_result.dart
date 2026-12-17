@@ -681,6 +681,13 @@ class InspectionSession {
   String manufactureConfirmer;
   String fsConfirmer;
 
+  // [서명지 Date 수정 요청 반영] 기존에는 "Acceptance of the Test"
+  // 문서의 Date 칸이 항상 completedAt(또는 startedAt)을 그대로 표시해
+  // 직접 수정할 수 없었다. 이 필드를 사용자가 서명 화면에서 직접
+  // 선택/수정할 수 있게 하고, 값이 없을 때만 기존처럼 completedAt/
+  // startedAt으로 자동 대체한다(기존 세션과의 하위 호환 유지).
+  DateTime? acceptanceDate;
+
   InspectionSession({
     required this.id,
     required this.customerId,
@@ -703,6 +710,7 @@ class InspectionSession {
     this.engineerProcess = '',
     this.manufactureConfirmer = '',
     this.fsConfirmer = '',
+    this.acceptanceDate,
   });
 
   int get totalCount => items.length;
@@ -711,6 +719,12 @@ class InspectionSession {
   int get ngCount => items.where((e) => e.completed && e.hasNg).length;
   bool get isCompleted => completedAt != null;
   double get progress => totalCount == 0 ? 0 : doneCount / totalCount;
+
+  /// "Acceptance of the Test" 문서(PDF/Word/서명 화면 미리보기)에 표시할
+  /// Date. 사용자가 서명 화면에서 직접 지정했으면 그 값을, 아니면 기존
+  /// 동작대로 완료일(또는 시작일)을 사용한다.
+  DateTime get acceptanceDisplayDate =>
+      acceptanceDate ?? completedAt ?? startedAt;
 
   /// [담당자 자동매핑] 항목의 PART(구분)에 따라 제조/SW/전장 담당자 중
   /// 알맞은 이름을 반환한다. 표지 Test Engineer, Summary 표 Inspector 열,
@@ -745,6 +759,7 @@ class InspectionSession {
     'engineerProcess': engineerProcess,
     'manufactureConfirmer': manufactureConfirmer,
     'fsConfirmer': fsConfirmer,
+    'acceptanceDate': acceptanceDate?.toIso8601String(),
   };
 
   factory InspectionSession.fromJson(Map<dynamic, dynamic> j) =>
@@ -778,5 +793,8 @@ class InspectionSession {
         engineerProcess: j['engineerProcess'] as String? ?? '',
         manufactureConfirmer: j['manufactureConfirmer'] as String? ?? '',
         fsConfirmer: j['fsConfirmer'] as String? ?? '',
+        acceptanceDate: j['acceptanceDate'] == null
+            ? null
+            : DateTime.parse(j['acceptanceDate'] as String),
       );
 }

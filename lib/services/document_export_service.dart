@@ -160,8 +160,10 @@ class DocumentExportService {
     final revLabel = (revisionLabel != null && revisionLabel.isNotEmpty)
         ? revisionLabel
         : kDefaultRevisionLabel;
-    final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
     final reportDate = session.completedAt ?? session.startedAt;
+    // [서명지 Date 수정 요청 반영] "Acceptance of the Test" 서명 페이지의
+    // Date 칸은 사용자가 서명 화면에서 직접 지정했으면 그 값을 쓴다.
+    final acceptanceDate = session.acceptanceDisplayDate;
 
     // dataTable 행에 첨부된 "참고 사진"(예: SPEC이 숫자가 아니라 "사진 참조"인 경우)을
     // 모두 미리 로드해둔다. asset 경로/네트워크 URL 모두 지원하며, 실패한 항목은
@@ -650,7 +652,7 @@ class DocumentExportService {
                   children: [
                     acceptanceField(
                       'Date',
-                      dateFmt.format(reportDate).substring(0, 10),
+                      DateFormat('yyyy-MM-dd').format(acceptanceDate),
                     ),
                     acceptanceField(
                       'Engineer(Manufacture)',

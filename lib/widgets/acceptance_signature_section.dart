@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../models/inspection_result.dart';
 import '../services/data_service.dart';
@@ -30,11 +31,13 @@ class _AcceptanceSignatureSectionState
   late final TextEditingController _engineerProcessCtrl;
   late final TextEditingController _manufactureConfirmerCtrl;
   late final TextEditingController _fsConfirmerCtrl;
+  late DateTime _acceptanceDate;
 
   @override
   void initState() {
     super.initState();
     final session = widget.session;
+    _acceptanceDate = session.acceptanceDisplayDate;
     _engineerManufactureCtrl = TextEditingController(
       text: session.engineerManufacture,
     );
@@ -75,6 +78,55 @@ class _AcceptanceSignatureSectionState
     widget.data.updateSession(session, notify: false);
   }
 
+  Future<void> _pickAcceptanceDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _acceptanceDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    setState(() => _acceptanceDate = picked);
+    widget.session.acceptanceDate = picked;
+    // 날짜 변경은 자주 일어나지 않으므로 notify: true로 다른 화면(개별
+    // 검수 항목의 서명지 미리보기 등)에도 즉시 반영되게 한다.
+    widget.data.updateSession(widget.session);
+  }
+
+  Widget _dateField() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: InkWell(
+        onTap: _pickAcceptanceDate,
+        child: InputDecorator(
+          decoration: const InputDecoration(
+            labelText: 'Date',
+            isDense: true,
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 10,
+            ),
+          ),
+          child: Row(
+            children: [
+              Text(
+                DateFormat('yyyy-MM-dd').format(_acceptanceDate),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const Spacer(),
+              Icon(
+                Icons.edit_calendar,
+                size: 16,
+                color: Colors.grey.shade500,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _field(String label, TextEditingController controller) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -105,10 +157,19 @@ class _AcceptanceSignatureSectionState
         ),
         const SizedBox(height: 4),
         Text(
-          '문서 마지막 페이지에 표기될 서명자 이름을 입력하세요.',
+          '문서 마지막 페이지에 표기될 서명자 이름과 날짜를 입력하세요.',
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
         const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final twoCol = constraints.maxWidth >= 420;
+            final fieldWidth = twoCol
+                ? (constraints.maxWidth - 12) / 2
+                : constraints.maxWidth;
+            return SizedBox(width: fieldWidth, child: _dateField());
+          },
+        ),
         LayoutBuilder(
           builder: (context, constraints) {
             final twoCol = constraints.maxWidth >= 420;

@@ -19,8 +19,9 @@ class AcceptanceDocumentPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final coverLabel = resolveEquipCoverLabel(session.groupName);
-    final reportDate = session.completedAt ?? session.startedAt;
-    final dateStr = DateFormat('yyyy-MM-dd').format(reportDate);
+    final dateStr = DateFormat('yyyy-MM-dd').format(
+      session.acceptanceDisplayDate,
+    );
 
     Widget field(String label, String value) {
       final v = value.trim();

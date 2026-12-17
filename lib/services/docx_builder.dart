@@ -774,7 +774,9 @@ class DocxBuilder {
 
   static String _acceptanceSection(InspectionSession s) {
     final dateFmt = DateFormat('yyyy-MM-dd');
-    final reportDate = s.completedAt ?? s.startedAt;
+    // [서명지 Date 수정 요청 반영] 사용자가 서명 화면에서 직접 지정한
+    // 날짜가 있으면 그 값을, 없으면 기존처럼 완료일/시작일을 사용한다.
+    final reportDate = s.acceptanceDisplayDate;
     final buf = StringBuffer();
     buf.write('<w:p><w:pPr><w:spacing w:before="400"/></w:pPr></w:p>');
     buf.write(
