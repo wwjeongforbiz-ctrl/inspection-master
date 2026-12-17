@@ -44,18 +44,14 @@ class _AcceptanceSignatureSectionState
     // 실제 입력값). 아직 한 번도 수정한 적이 없을 때만 자동으로 채우고,
     // 이후 사용자가 직접 비우거나 수정하면 그 값을 그대로 유지한다.
     _engineerManufactureCtrl = TextEditingController(
-      text: session.engineerManufacture.isNotEmpty
-          ? session.engineerManufacture
-          : session.inspectorName,
+      text: session.engineerManufactureDisplay,
     );
     _engineerElectricCtrl = TextEditingController(
-      text: session.engineerElectric,
+      text: session.engineerElectricDisplay,
     );
-    _engineerSwCtrl = TextEditingController(text: session.engineerSw);
+    _engineerSwCtrl = TextEditingController(text: session.engineerSwDisplay);
     _engineerProcessCtrl = TextEditingController(
-      text: session.engineerProcess.isNotEmpty
-          ? session.engineerProcess
-          : session.inspectorName,
+      text: session.engineerProcessDisplay,
     );
     _manufactureConfirmerCtrl = TextEditingController(
       text: session.manufactureConfirmer,
@@ -172,9 +168,8 @@ class _AcceptanceSignatureSectionState
         const SizedBox(height: 4),
         Text(
           '문서 마지막 페이지에 표기될 서명자 이름과 날짜를 입력하세요. '
-          'Engineer(Manufacture)/Engineer(Process)는 비워두면 제조 담당자'
-          '(${widget.session.inspectorName.isNotEmpty ? widget.session.inspectorName : "작업자명"})'
-          '로 자동 채워집니다.',
+          '검사 시작 화면에서 입력한 담당자 이름이 미리 채워져 있으며, '
+          '필요하면 직접 수정할 수 있습니다.',
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
         const SizedBox(height: 12),
@@ -193,24 +188,20 @@ class _AcceptanceSignatureSectionState
             final fieldWidth = twoCol
                 ? (constraints.maxWidth - 12) / 2
                 : constraints.maxWidth;
-            final autoName = widget.session.inspectorName;
             final fields = [
-              ('Engineer(Manufacture)', _engineerManufactureCtrl, autoName),
-              ('Engineer(Electric)', _engineerElectricCtrl, null),
-              ('Engineer(S/W)', _engineerSwCtrl, null),
-              ('Engineer(Process)', _engineerProcessCtrl, autoName),
-              ('제조 Confirmer', _manufactureConfirmerCtrl, null),
-              ('FS Confirmer', _fsConfirmerCtrl, null),
+              ('Engineer(Manufacture)', _engineerManufactureCtrl),
+              ('Engineer(Electric)', _engineerElectricCtrl),
+              ('Engineer(S/W)', _engineerSwCtrl),
+              ('Engineer(Process)', _engineerProcessCtrl),
+              ('제조 Confirmer', _manufactureConfirmerCtrl),
+              ('FS Confirmer', _fsConfirmerCtrl),
             ];
             return Wrap(
               spacing: 12,
               runSpacing: 4,
               children: [
                 for (final f in fields)
-                  SizedBox(
-                    width: fieldWidth,
-                    child: _field(f.$1, f.$2, hintText: f.$3),
-                  ),
+                  SizedBox(width: fieldWidth, child: _field(f.$1, f.$2)),
               ],
             );
           },

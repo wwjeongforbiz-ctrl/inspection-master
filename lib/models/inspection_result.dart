@@ -726,14 +726,21 @@ class InspectionSession {
   DateTime get acceptanceDisplayDate =>
       acceptanceDate ?? completedAt ?? startedAt;
 
-  /// [요청 반영] "Acceptance of the Test" 서명 페이지의 Engineer(Manufacture)
-  /// / Engineer(Process) 두 칸은 별도로 입력하지 않으면 제조 담당자
-  /// (inspectorName, 검사 시작 시 입력한 "작업자명")를 자동으로 채운다.
-  /// 사용자가 서명 화면에서 직접 값을 입력하면 그 값이 우선한다.
+  /// [요청 반영] "Acceptance of the Test" 서명 페이지의 4개 Engineer 칸은
+  /// 검사 시작 화면(홈 화면)에서 입력한 담당자 이름이 그대로 보여야 한다.
+  /// 홈 화면 설계(담당자 입력란 주석) 그대로: 제조 담당자(inspectorName)는
+  /// 항상 채워지고, SW/전장은 입력했으면 그 이름을, 비워뒀으면 제조
+  /// 담당자로 자동 대체한다. Process는 별도 입력란이 없으므로 제조
+  /// 담당자를 그대로 쓴다. 서명 화면에서 직접 값을 수정하면 그 값이
+  /// 우선한다(engineerXxx 필드에 값이 있으면 그 값을 그대로 사용).
   String get engineerManufactureDisplay =>
       engineerManufacture.trim().isNotEmpty
       ? engineerManufacture
       : inspectorName;
+  String get engineerElectricDisplay =>
+      engineerElectric.trim().isNotEmpty ? engineerElectric : inspectorName;
+  String get engineerSwDisplay =>
+      engineerSw.trim().isNotEmpty ? engineerSw : inspectorName;
   String get engineerProcessDisplay =>
       engineerProcess.trim().isNotEmpty ? engineerProcess : inspectorName;
 
