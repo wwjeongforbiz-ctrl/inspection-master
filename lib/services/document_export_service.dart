@@ -660,9 +660,9 @@ class DocumentExportService {
                     ),
                     acceptanceField(
                       'Engineer(Electric)',
-                      session.engineerElectricDisplay,
+                      session.engineerElectric,
                     ),
-                    acceptanceField('Engineer(S/W)', session.engineerSwDisplay),
+                    acceptanceField('Engineer(S/W)', session.engineerSw),
                     acceptanceField(
                       'Engineer(Process)',
                       session.engineerProcessDisplay,

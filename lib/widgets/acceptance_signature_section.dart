@@ -47,9 +47,9 @@ class _AcceptanceSignatureSectionState
       text: session.engineerManufactureDisplay,
     );
     _engineerElectricCtrl = TextEditingController(
-      text: session.engineerElectricDisplay,
+      text: session.engineerElectric,
     );
-    _engineerSwCtrl = TextEditingController(text: session.engineerSwDisplay);
+    _engineerSwCtrl = TextEditingController(text: session.engineerSw);
     _engineerProcessCtrl = TextEditingController(
       text: session.engineerProcessDisplay,
     );

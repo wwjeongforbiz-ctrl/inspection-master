@@ -810,10 +810,8 @@ class DocxBuilder {
     buf.write(
       _acceptanceField('Engineer(Manufacture)', s.engineerManufactureDisplay),
     );
-    buf.write(
-      _acceptanceField('Engineer(Electric)', s.engineerElectricDisplay),
-    );
-    buf.write(_acceptanceField('Engineer(S/W)', s.engineerSwDisplay));
+    buf.write(_acceptanceField('Engineer(Electric)', s.engineerElectric));
+    buf.write(_acceptanceField('Engineer(S/W)', s.engineerSw));
     buf.write(
       _acceptanceField('Engineer(Process)', s.engineerProcessDisplay),
     );
