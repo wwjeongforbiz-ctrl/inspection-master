@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../services/data_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/acceptance_document_preview.dart';
 import '../widgets/acceptance_signature_section.dart';
 
 /// [서명 메뉴 요청 반영] 체크리스트 사이드바에서 "PART I 외관검사"보다
@@ -29,11 +30,21 @@ class SignatureScreen extends StatelessWidget {
     }
     final body = SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: AcceptanceSignatureSection(session: session, data: data),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: AcceptanceSignatureSection(session: session, data: data),
+            ),
+          ),
+          const SizedBox(height: 16),
+          // [요청 반영] 입력란 아래에 실제 PDF/Word 서명 페이지와 동일한
+          // 모습의 문서 미리보기를 보여줘, 입력한 이름이 문서에 어떻게
+          // 반영되는지 바로 확인할 수 있게 한다.
+          AcceptanceDocumentPreview(session: session),
+        ],
       ),
     );
     if (embedded) {

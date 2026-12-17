@@ -21,6 +21,7 @@ import '../data/rto_profile_data.dart';
 import '../utils/spec_red_text.dart';
 import '../utils/rto_chart_title.dart';
 import '../utils/inspector_record.dart';
+import '../widgets/acceptance_document_preview.dart';
 import '../widgets/inspector_row.dart';
 
 class ItemDetailScreen extends StatefulWidget {
@@ -378,6 +379,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ],
           const SizedBox(height: 10),
           _inspectorRow(),
+          const SizedBox(height: 6),
+          _signatureSheetButton(),
         ],
       ),
     );
@@ -395,6 +398,51 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       selectedInspector: _selectedInspector,
       onInspectorChanged: (v) => setState(() => _selectedInspector = v),
       onPickDate: (isFinal) => _pickRecordDate(isFinal: isFinal),
+    );
+  }
+
+  // [서명지 화면 요청 반영] 검수자/검수일 바로 아래에 작은 버튼을 두어,
+  // 항목 화면을 벗어나지 않고도 최종 PDF/Word에 들어갈 "Acceptance of the
+  // Test" 서명 페이지 모습을 바로 확인할 수 있게 한다.
+  Widget _signatureSheetButton() {
+    return InkWell(
+      onTap: () {
+        showDialog(
+          context: context,
+          builder: (_) => Dialog(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: SingleChildScrollView(
+                  child: AcceptanceDocumentPreview(session: session),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.description_outlined,
+            size: 14,
+            color: Colors.grey.shade600,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '서명지 보기',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey.shade600,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
