@@ -182,7 +182,7 @@ void main() {
       for (final n in names.skip(1)) {
         intersection = intersection.intersection(byTitle[n]!.keys.toSet());
       }
-      expect(intersection.length, 41, reason: '5개 양식 제목 교집합 수가 달라짐(시드 데이터 변경?)');
+      expect(intersection.length, 42, reason: '5개 양식 제목 교집합 수가 달라짐(시드 데이터 변경?)');
 
       final allExact = intersection.where((t) {
         final base = byTitle[names.first]![t]!;

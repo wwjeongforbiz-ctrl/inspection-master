@@ -379,7 +379,14 @@ class DataService extends ChangeNotifier {
     // Profile은 기존에 전혀 다른 고객사 "CXMT ISSG#1호기" 그래프가 들어가
     // 있던 것을 "유진 RPNA_Wuxi#2_PM 간 RTO Matching" 실측 그래프로
     // 교체). seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 53;
+    // v54: [기능 보완] 1) ATM 계열 5개 양식(MP/MP_SKH/MPn/LPO/LPO_SKH)의
+    // 1.7 Process Kit 항목에 원본 PDF(ATM_MP 등 15페이지)에서 정밀 크롭한
+    // Edge Ring PM1/PM2 참고 사진을 추가(VAC 계열은 기존에 이미 있었음).
+    // 2) RPNA(국내/해외) 1.8 Heater Block, 1.9 Clamp Ring을 LR/LPRR과
+    // 동일하게 단순 OK/NG dataTable에서 measurement 타입(PM1/PM2 각
+    // 12포인트 실측 입력, Spec 범위 판정)으로 전환(RPNA는 2챔버 설비라
+    // PM3 없음). seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 54;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

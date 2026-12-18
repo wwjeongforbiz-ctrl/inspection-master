@@ -2409,6 +2409,11 @@ class SeedData {
           _okRow('Quartz Plate', '파손 / Scratch / 오염'),
           _okRow('Quartz Cover', '파손 / Scratch / 오염'),
         ],
+        // 고정 참고사진(Edge Ring PM1/PM2) - 원본 문서 그대로 삽입
+        referenceImageUrls: const [
+          'assets/reference/atm_edge_ring_pm1.jpg',
+          'assets/reference/atm_edge_ring_pm2.jpg',
+        ],
         referenceImageLabels: const ['Edge Ring PM1', 'Edge Ring PM2'],
         photos: const ['Edge Ring PM1', 'Edge Ring PM2'],
       ),
@@ -10145,23 +10150,60 @@ class SeedData {
         order: 7,
         title: '1.7 Process Kit 육안 확인 (OK / NG)',
       ),
-      _tableItem(
+      InspectionItemTemplate(
         id: 'rpna_kr_1_8_heaterblock',
         order: 8,
         title: '1.8 Heater Block 가공 측정 확인 (OK / NG)',
         shortTitle: 'Heater Block',
-        description: 'H/B 가공 B 부위 Spec : 15.8-0.05mm',
-        columns: pmCols2,
-        rows: [_okRow('H/B 가공 B 부위', '15.8-0.05 mm')],
+        type: InspectionItemType.measurement,
+        description:
+            '①~⑫ 12개 포인트를 순서대로 측정하여 입력하세요. '
+            '측정 결과지를 사진으로 첨부하면 숫자를 자동으로 인식하여 '
+            '입력을 도와줍니다 (모바일 앱에서만 지원, Web 미리보기는 미지원).',
+        measurementTabs: [
+          MeasurementTabTemplate(
+            tabName: 'PM1',
+            pointCount: 12,
+            specMin: 15.75,
+            specMax: 15.80,
+            specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
+            referenceImageUrl: 'assets/reference/heater_block_pm1.jpg',
+          ),
+          MeasurementTabTemplate(
+            tabName: 'PM2',
+            pointCount: 12,
+            specMin: 15.75,
+            specMax: 15.80,
+            specLabel: 'Spec : 15.8mm (0/-0.05mm) (15.75mm~15.80mm)',
+            referenceImageUrl: 'assets/reference/heater_block_pm2.jpg',
+          ),
+        ],
       ),
-      _tableItem(
+      InspectionItemTemplate(
         id: 'rpna_kr_1_9_clampring',
         order: 9,
-        title: '1.9 Clamp Ring 가공 측정 확인 (OK / NG)',
+        title: '1.9 Clamp Ring 가공 측정 확인 (OK/NG)',
         shortTitle: 'Clamp Ring 측정',
-        description: 'Clamp Ring 가공 Spec : 14.9(+0.05,0.10mm)',
-        columns: pmCols2,
-        rows: [_okRow('Clamp Ring 가공', '14.9(+0.05,0.10 mm)')],
+        type: InspectionItemType.measurement,
+        description: '①~⑫ 12개 포인트를 순서대로 측정하여 입력하세요.',
+        measurementTabs: [
+          MeasurementTabTemplate(
+            tabName: 'PM1',
+            pointCount: 12,
+            specMin: 14.95,
+            specMax: 15.00,
+            specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
+            referenceImageUrl: 'assets/reference/clampring_pm1.jpg',
+          ),
+          MeasurementTabTemplate(
+            tabName: 'PM2',
+            pointCount: 12,
+            specMin: 14.95,
+            specMax: 15.00,
+            specLabel: 'Spec : 14.9mm +0.1 +0.05 (14.95mm~15.00mm)',
+            referenceImageUrl: 'assets/reference/clampring_pm2.jpg',
+          ),
+        ],
       ),
       _tableItem(
         id: 'rpna_kr_1_10_photo5d',
