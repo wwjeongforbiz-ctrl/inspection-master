@@ -72,7 +72,7 @@ class _PhotoSlotWidgetState extends State<PhotoSlotWidget> {
 
   Future<void> _pick(BuildContext context) async {
     final picker = ImagePicker();
-    final source = await showModalBottomSheet<ImageSource>(
+    final action = await showModalBottomSheet<_PickAction>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Wrap(
@@ -89,29 +89,34 @@ class _PhotoSlotWidgetState extends State<PhotoSlotWidget> {
             ListTile(
               leading: const Icon(Icons.photo_camera),
               title: const Text('카메라로 촬영'),
-              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              onTap: () => Navigator.pop(ctx, _PickAction.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library),
               title: const Text('갤러리에서 선택'),
-              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              onTap: () => Navigator.pop(ctx, _PickAction.gallery),
             ),
             if (widget.base64Data != null)
               ListTile(
                 leading: const Icon(Icons.delete, color: Colors.red),
                 title: const Text('사진 삭제', style: TextStyle(color: Colors.red)),
-                onTap: () => Navigator.pop(ctx, null),
+                onTap: () => Navigator.pop(ctx, _PickAction.delete),
               ),
           ],
         ),
       ),
     );
-    if (source == null) {
-      if (widget.base64Data != null) {
-        widget.onChanged(null);
-      }
+    // 바깥을 탭하거나 뒤로가기로 그냥 닫은 경우(action == null)는 아무
+    // 것도 하지 않고 기존 사진을 그대로 둔다. "사진 삭제"를 명시적으로
+    // 선택했을 때만 삭제한다.
+    if (action == null) return;
+    if (action == _PickAction.delete) {
+      widget.onChanged(null);
       return;
     }
+    final source = action == _PickAction.camera
+        ? ImageSource.camera
+        : ImageSource.gallery;
     try {
       final file = await picker.pickImage(
         source: source,
