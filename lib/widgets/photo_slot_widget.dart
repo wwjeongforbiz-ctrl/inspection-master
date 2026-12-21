@@ -69,6 +69,15 @@ class _PhotoSlotWidgetState extends State<PhotoSlotWidget> {
       builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
+            if (kIsWeb)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(
+                  '보안 정책으로 아래 선택창이 차단된다면, 화면 캡처(Win+Shift+S 등) 후 '
+                  '이 사진 칸에 마우스를 올리고 Ctrl+V를 눌러도 바로 첨부됩니다.',
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ),
             ListTile(
               leading: const Icon(Icons.photo_camera),
               title: const Text('카메라로 촬영'),
@@ -145,10 +154,39 @@ class _PhotoSlotWidgetState extends State<PhotoSlotWidget> {
       ),
       clipBehavior: Clip.hardEdge,
       child: widget.base64Data == null
-          ? Icon(
-              _dragHovering ? Icons.file_download : Icons.add_a_photo,
-              color: _dragHovering ? AppColors.primary : Colors.grey,
-            )
+          ? (kIsWeb
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _dragHovering
+                              ? Icons.file_download
+                              : Icons.content_paste,
+                          size: 20,
+                          color: _dragHovering
+                              ? AppColors.primary
+                              : Colors.grey,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          // 요청(보안 정책으로 파일 선택창이 막힌 PC): 화면
+                          // 캡처(Win+Shift+S 등)로 사진을 복사한 뒤 이
+                          // 슬롯에 마우스를 올리고 Ctrl+V 하면, 파일 선택
+                          // 다이얼로그 없이 바로 첨부된다는 것을 안내한다.
+                          'Ctrl+V\n붙여넣기',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            color: Colors.grey.shade600,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const Icon(Icons.add_a_photo, color: Colors.grey))
           : Image.memory(
               base64Decode(widget.base64Data!),
               fit: BoxFit.cover,
