@@ -95,6 +95,25 @@ class TableRowTemplate {
   // 표 셀 안에 바로 여러 줄 입력 가능한 TextField를 배치해 그 자리에서
   // 바로 입력할 수 있게 한다.
   final bool inlineTextEdit;
+  // 요청(4.4 Process Profile Check, CXMT LPRR): graphInput 행 중 "목표
+  // 두께(Å)가 고정 상수인 공정 Profile"(예: 113Å/64Å/50Å/35Å/24.5Å)은
+  // RTO Profile(4.2)처럼 굴곡진 Reference 곡선이 아니라, 목표값 ± 허용오차의
+  // 평평한(flat) 상하한만 있으면 된다. 이 필드가 null이 아니면 그래프 입력
+  // 패널이 "타겟값 기반" 단순 모드로 동작한다(null이면 기존 RTO Profile
+  // 방식 그대로 동작, 하위 호환).
+  final double? graphTargetValue;
+  // graphTargetValue 모드에서 그래프 입력 패널에 기본으로 채워지는 허용오차
+  // 폭(예: 113Å Flat RTO Tuning은 ±0.5Å). null이면 입력란이 비어있는 채로
+  // 시작하여, 검사자가 값을 넣기 전까지는 상하한선을 그리지 않는다(요청:
+  // "나머지 4개는 상하한 표시하지 말고 데이터만... 상하한 적으면 그래프도
+  // 보이게, 사용 안 하면 안 보이게").
+  final double? graphDefaultTolerance;
+  // graphTargetValue 모드에서 사용하는 고정 그래프 제목(예: "PM1,2,3_113Å
+  // Flat RTO", "64Å Target"). RTO Profile(4.2)의 제목처럼 세션(고객사/
+  // 공정명/호기명)에 따라 동적으로 바뀌지 않고 항상 이 문구를 기본으로
+  // 쓰되, 검사자가 직접 수정할 수 있다.
+  final String graphTitle;
+
 
   TableRowTemplate({
     required this.label,
@@ -124,6 +143,9 @@ class TableRowTemplate {
     this.noOutOfSpecColoring = false,
     this.bulkFillRow = false,
     this.inlineTextEdit = false,
+    this.graphTargetValue,
+    this.graphDefaultTolerance,
+    this.graphTitle = '',
   });
 
   /// [요청 반영] 설비군 내 고객사 오버라이드 양식(예: MP SEC → MP SKH)을
@@ -157,6 +179,9 @@ class TableRowTemplate {
     bool? noOutOfSpecColoring,
     bool? bulkFillRow,
     bool? inlineTextEdit,
+    double? graphTargetValue,
+    double? graphDefaultTolerance,
+    String? graphTitle,
   }) => TableRowTemplate(
     label: label ?? this.label,
     specText: specText ?? this.specText,
@@ -185,6 +210,9 @@ class TableRowTemplate {
     noOutOfSpecColoring: noOutOfSpecColoring ?? this.noOutOfSpecColoring,
     bulkFillRow: bulkFillRow ?? this.bulkFillRow,
     inlineTextEdit: inlineTextEdit ?? this.inlineTextEdit,
+    graphTargetValue: graphTargetValue ?? this.graphTargetValue,
+    graphDefaultTolerance: graphDefaultTolerance ?? this.graphDefaultTolerance,
+    graphTitle: graphTitle ?? this.graphTitle,
   );
 
   /// [요청 반영: VAC 설비군 간 "PM 챔버 개수 차이"만 예외 처리] LR은
@@ -229,6 +257,9 @@ class TableRowTemplate {
     if (noOutOfSpecColoring != other.noOutOfSpecColoring) return false;
     if (bulkFillRow != other.bulkFillRow) return false;
     if (inlineTextEdit != other.inlineTextEdit) return false;
+    if (graphTargetValue != other.graphTargetValue) return false;
+    if (graphDefaultTolerance != other.graphDefaultTolerance) return false;
+    if (graphTitle != other.graphTitle) return false;
 
     // cellSpecMin/cellSpecMax만 PM 개수 차이로 길이가 다를 수 있으므로
     // 짧은 쪽 길이만큼(prefix)만 비교한다. 그 구간 안에서 값이 다르면
@@ -277,6 +308,9 @@ class TableRowTemplate {
     'noOutOfSpecColoring': noOutOfSpecColoring,
     'bulkFillRow': bulkFillRow,
     'inlineTextEdit': inlineTextEdit,
+    'graphTargetValue': graphTargetValue,
+    'graphDefaultTolerance': graphDefaultTolerance,
+    'graphTitle': graphTitle,
   };
 
   factory TableRowTemplate.fromJson(
@@ -323,6 +357,9 @@ class TableRowTemplate {
     noOutOfSpecColoring: j['noOutOfSpecColoring'] as bool? ?? false,
     bulkFillRow: j['bulkFillRow'] as bool? ?? false,
     inlineTextEdit: j['inlineTextEdit'] as bool? ?? false,
+    graphTargetValue: (j['graphTargetValue'] as num?)?.toDouble(),
+    graphDefaultTolerance: (j['graphDefaultTolerance'] as num?)?.toDouble(),
+    graphTitle: j['graphTitle'] as String? ?? '',
   );
 }
 

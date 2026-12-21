@@ -159,6 +159,11 @@ class TableRowResult {
   // 요청(2.18 Lamp Check Lot Number/개수 확인): 팝업 대신 표 셀 안에서 바로
   // 여러 줄 입력이 가능한 text 셀로 렌더링한다.
   bool inlineTextEdit;
+  // 요청(4.4 Process Profile Check): null이 아니면 이 graphInput 행은
+  // "타겟값 ± 허용오차" 평평한 상하한 방식(템플릿의 graphTargetValue 참조).
+  double? graphTargetValue;
+  double? graphDefaultTolerance;
+  String graphTitle;
 
   TableRowResult({
     required this.label,
@@ -194,6 +199,9 @@ class TableRowResult {
     this.noOutOfSpecColoring = false,
     this.bulkFillRow = false,
     this.inlineTextEdit = false,
+    this.graphTargetValue,
+    this.graphDefaultTolerance,
+    this.graphTitle = '',
   });
 
   double? _minFor(int ci) => specMinFor(ci);
@@ -272,6 +280,9 @@ class TableRowResult {
     'noOutOfSpecColoring': noOutOfSpecColoring,
     'bulkFillRow': bulkFillRow,
     'inlineTextEdit': inlineTextEdit,
+    'graphTargetValue': graphTargetValue,
+    'graphDefaultTolerance': graphDefaultTolerance,
+    'graphTitle': graphTitle,
   };
 
   factory TableRowResult.fromJson(Map<dynamic, dynamic> j) => TableRowResult(
@@ -337,6 +348,9 @@ class TableRowResult {
     noOutOfSpecColoring: j['noOutOfSpecColoring'] as bool? ?? false,
     bulkFillRow: j['bulkFillRow'] as bool? ?? false,
     inlineTextEdit: j['inlineTextEdit'] as bool? ?? false,
+    graphTargetValue: (j['graphTargetValue'] as num?)?.toDouble(),
+    graphDefaultTolerance: (j['graphDefaultTolerance'] as num?)?.toDouble(),
+    graphTitle: j['graphTitle'] as String? ?? '',
   );
 }
 

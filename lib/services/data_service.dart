@@ -1397,6 +1397,22 @@ class DataService extends ChangeNotifier {
               r.pmIndex = tr.pmIndex;
               changed = true;
             }
+            // v59: 4.4 Process Profile Check(CXMT LPRR) 타겟값 기반 Flat
+            // 그래프 지원. graphTargetValue/graphTitle이 바뀌면 최신
+            // 템플릿 값으로 동기화한다(그래프 기본 틀/제목에 쓰이는
+            // 참고용 값이므로 이미 입력된 chartDataJson은 건드리지 않음).
+            if (r.graphTargetValue != tr.graphTargetValue) {
+              r.graphTargetValue = tr.graphTargetValue;
+              changed = true;
+            }
+            if (r.graphDefaultTolerance != tr.graphDefaultTolerance) {
+              r.graphDefaultTolerance = tr.graphDefaultTolerance;
+              changed = true;
+            }
+            if (r.graphTitle != tr.graphTitle) {
+              r.graphTitle = tr.graphTitle;
+              changed = true;
+            }
           }
         }
       }
@@ -1694,6 +1710,9 @@ class DataService extends ChangeNotifier {
                     noOutOfSpecColoring: r.noOutOfSpecColoring,
                     bulkFillRow: r.bulkFillRow,
                     inlineTextEdit: r.inlineTextEdit,
+                    graphTargetValue: r.graphTargetValue,
+                    graphDefaultTolerance: r.graphDefaultTolerance,
+                    graphTitle: r.graphTitle,
                     cells: List.generate(
                       r.merged ? 1 : t.tableColumns.length,
                       (_) => TableCellResult(),
