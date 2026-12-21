@@ -1880,7 +1880,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   double get _specColWidth => 90 * item.specColumnScale;
-  double get _dataColWidth => 96 * item.dataColumnScale;
+  // 요청(mTorr/min 등 긴 단위 값이 캡슐 안에서 겹쳐 보임): 숫자 셀
+  // (_numberCell)이 단위 길이에 비례해 자신의 폭을 넓히는 것과 동일한
+  // 기준으로 열 슬롯 폭도 함께 넓혀야, 넓어진 캡슐이 옆 PM 열을 침범하지
+  // 않고 깔끔하게 가운데 정렬된다. 단위가 짧은 대다수 항목은 변화 없음.
+  double get _dataColWidth {
+    final longestUnit = item.tableRows.fold<int>(
+      0,
+      (m, r) => r.unit.length > m ? r.unit.length : m,
+    );
+    final base = longestUnit > 3 ? 96.0 + (longestUnit - 3) * 6.5 : 96.0;
+    return base * item.dataColumnScale;
+  }
 
   // 요청(스크롤 최소화): dataTable의 행(체크포인트) 그룹 수가 이 값 이상이면
   // 표가 1열로는 지나치게 길어진다고 판단해 2~3열 가로 배치로 전환한다.
@@ -2276,6 +2287,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             width: _labelColWidth,
             child: Text(
               item.checkPointColumnHeader,
+              textAlign: TextAlign.center,
               style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -2288,6 +2300,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               width: _specColWidth,
               child: Text(
                 item.specColumnHeader,
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
@@ -2300,6 +2313,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               width: _extraSpecColWidth,
               child: const Text(
                 'Spec',
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
@@ -4389,8 +4403,17 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       _save();
     }
 
+    // 요청(단위가 긴 항목, 예: mTorr/min에서 "4.5mTorr/min" 같은 값이
+    // 캡슐 안에서 서로 겹쳐 보임): 기존 고정폭(86)은 "sec"처럼 짧은 단위
+    // 기준이었다. 단위 문자열 길이에 비례해 셀 폭을 넉넉히 넓혀 숫자와
+    // 단위가 겹치지 않고 또렷하게 보이도록 한다. 단위가 없거나 짧은
+    // 항목(기존 대다수)은 그대로 86을 유지해 시각적 변화가 없다.
+    final cellWidth = row.unit.length > 3
+        ? 86.0 + (row.unit.length - 3) * 6.5
+        : 86.0;
+
     return SizedBox(
-      width: 86,
+      width: cellWidth,
       height: 40,
       child: TextField(
         controller: ctrl,

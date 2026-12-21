@@ -386,7 +386,11 @@ class DataService extends ChangeNotifier {
     // 동일하게 단순 OK/NG dataTable에서 measurement 타입(PM1/PM2 각
     // 12포인트 실측 입력, Spec 범위 판정)으로 전환(RPNA는 2챔버 설비라
     // PM3 없음). seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 54;
+    // v55: [오타 수정] LPRR(CXMT) 전용 "2.7 Gas Rear Time Flow Test" 항목
+    // 제목의 오타(Rear → Real)를 수정했으나 seedVersion을 올리지 않아
+    // 기존에 이미 시딩된 기기/브라우저에는 반영되지 않는 문제가 있었다.
+    // seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 55;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
