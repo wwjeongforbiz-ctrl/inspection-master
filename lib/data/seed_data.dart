@@ -1525,12 +1525,12 @@ class SeedData {
         rows: [
           _okRow('EFEM 내부 형광등 색상', 'YELLOW : 300~380LUX 준수'),
           _okRow('Protection Bar 치수 확인', '510mm, 920mm, 825mm'),
-          TableRowTemplate(
-            label: '형광등',
-            specText: '사진 참조',
-            referenceImageUrls: const ['assets/reference/efem_fluorescent.jpg'],
-          ),
         ],
+        // 요청("표 아래에 보면 빨간 박스 이거도 없애줘"): "형광등 | 사진
+        // 참조 | -" 비활성 더미 행을 표에서 제거하되, 하단 참고 사진은
+        // item-level referenceImageUrls로 이전해 그대로 유지한다.
+        referenceImageLabels: const ['형광등'],
+        referenceImageUrls: const ['assets/reference/efem_fluorescent.jpg'],
       ),
       _tableItem(
         id: 'lr_2_22_tm_robot_sn',
@@ -8798,14 +8798,12 @@ class SeedData {
         title: '2.24 EFEM 형광등 Type 확인',
         shortTitle: 'EFEM 형광등',
         columns: const ['결과'],
-        rows: [
-          _okRow('EFEM 내부 형광등 색상', 'YELLOW : 300~380LUX 준수'),
-          TableRowTemplate(
-            label: '형광등',
-            specText: '사진 참조',
-            referenceImageUrls: const ['assets/reference/efem_fluorescent.jpg'],
-          ),
-        ],
+        rows: [_okRow('EFEM 내부 형광등 색상', 'YELLOW : 300~380LUX 준수')],
+        // 요청("표 아래에 보면 빨간 박스 이거도 없애줘"): "형광등 | 사진
+        // 참조 | -" 비활성 더미 행을 표에서 제거하되, 하단 참고 사진은
+        // item-level referenceImageUrls로 이전해 그대로 유지한다.
+        referenceImageLabels: const ['형광등'],
+        referenceImageUrls: const ['assets/reference/efem_fluorescent.jpg'],
       ),
       _tableItem(
         id: 'rtp_2_22_tm_robot_sn',

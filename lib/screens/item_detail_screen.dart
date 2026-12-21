@@ -1676,12 +1676,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         helpText: '위에서 PM을 선택한 뒤 Pyro No.1~5 Reflection 값을 입력하세요.',
       );
     }
-    if (item.templateId == 'rtp_2_24_teaching_tm') {
-      return _pmRowsTabbedBody(
-        pmLabels: const ['PM1', 'PM2', 'PM3'],
-        helpText: '위에서 PM을 선택한 뒤 A/B arm Teaching 값을 입력하세요. LLA/LLB는 항상 표시됩니다.',
-      );
-    }
+    // 요청("그냥 원본처럼 표 하나로 다 보이게 수정해줘"): Teaching Data -
+    // Brooks Robot (TM)은 행이 10개뿐으로 원본 문서처럼 표 하나에 전부
+    // 표시해도 스크롤 부담이 크지 않으므로, PM1/PM2/PM3 탭 분리를 제거하고
+    // 기본 단일 표 렌더링(아래 return Column)으로 되돌린다.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2140,36 +2138,75 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
         const SizedBox(height: 10),
-        if (commonRows.isNotEmpty) ...[
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                _dataTableHeaderRow(cols),
-                const Divider(height: 1),
-                for (var i = 0; i < commonRows.length; i++) ...[
-                  _dataTableRow(commonRows[i], cols, showLabel: true),
-                  if (i != commonRows.length - 1) const Divider(height: 1),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        _pmTabBar(pmLabels),
-        const SizedBox(height: 12),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              _dataTableHeaderRow(cols),
-              const Divider(height: 1),
-              for (var i = 0; i < pmRows.length; i++) ...[
-                _dataTableRow(pmRows[i], cols, showLabel: true),
-                if (i != pmRows.length - 1) const Divider(height: 1),
-              ],
-            ],
-          ),
+        // 요청("내용이 다 좌측으로 치우쳐 있어 중앙 정렬해줘"): 탭 전용
+        // 표(Card)는 폭 제약 없는 Column(start 정렬) 안에 바로 들어가 화면이
+        // 넓을 때 왼쪽에 붙어 보였다. 단일 표(_dataTableSingleColumnCard)와
+        // 동일하게 LayoutBuilder + Center로 감싸 표 내용 폭만큼만 가운데
+        // 정렬되게 한다.
+        LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                child: Center(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (commonRows.isNotEmpty) ...[
+                        Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              _dataTableHeaderRow(cols),
+                              const Divider(height: 1),
+                              for (
+                                var i = 0;
+                                i < commonRows.length;
+                                i++
+                              ) ...[
+                                _dataTableRow(
+                                  commonRows[i],
+                                  cols,
+                                  showLabel: true,
+                                ),
+                                if (i != commonRows.length - 1)
+                                  const Divider(height: 1),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      _pmTabBar(pmLabels),
+                      const SizedBox(height: 12),
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            _dataTableHeaderRow(cols),
+                            const Divider(height: 1),
+                            for (var i = 0; i < pmRows.length; i++) ...[
+                              _dataTableRow(
+                                pmRows[i],
+                                cols,
+                                showLabel:
+                                    i == 0 ||
+                                    pmRows[i - 1].label != pmRows[i].label,
+                              ),
+                              if (i != pmRows.length - 1)
+                                const Divider(height: 1),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
         ..._referenceImageBlocks(),
         ..._itemReferenceImageBlock(),
@@ -2217,40 +2254,75 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
         const SizedBox(height: 10),
-        if (commonRows.isNotEmpty) ...[
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                _dataTableHeaderRow(cols),
-                const Divider(height: 1),
-                for (var i = 0; i < commonRows.length; i++) ...[
-                  _dataTableRow(commonRows[i], cols, showLabel: true),
-                  if (i != commonRows.length - 1) const Divider(height: 1),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        _pmTabBar(pmLabels),
-        const SizedBox(height: 12),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              _dataTableHeaderRow(cols),
-              const Divider(height: 1),
-              for (var i = 0; i < pmRows.length; i++) ...[
-                _dataTableRow(
-                  pmRows[i],
-                  cols,
-                  showLabel: i == 0 || pmRows[i - 1].label != pmRows[i].label,
+        // 요청("내용이 다 좌측으로 치우쳐 있어 중앙 정렬해줘"): 탭 전용
+        // 표(Card)는 폭 제약 없는 Column(start 정렬) 안에 바로 들어가 화면이
+        // 넓을 때 왼쪽에 붙어 보였다. 단일 표(_dataTableSingleColumnCard)와
+        // 동일하게 LayoutBuilder + Center로 감싸 표 내용 폭만큼만 가운데
+        // 정렬되게 한다.
+        LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                child: Center(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (commonRows.isNotEmpty) ...[
+                        Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              _dataTableHeaderRow(cols),
+                              const Divider(height: 1),
+                              for (
+                                var i = 0;
+                                i < commonRows.length;
+                                i++
+                              ) ...[
+                                _dataTableRow(
+                                  commonRows[i],
+                                  cols,
+                                  showLabel: true,
+                                ),
+                                if (i != commonRows.length - 1)
+                                  const Divider(height: 1),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      _pmTabBar(pmLabels),
+                      const SizedBox(height: 12),
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            _dataTableHeaderRow(cols),
+                            const Divider(height: 1),
+                            for (var i = 0; i < pmRows.length; i++) ...[
+                              _dataTableRow(
+                                pmRows[i],
+                                cols,
+                                showLabel:
+                                    i == 0 ||
+                                    pmRows[i - 1].label != pmRows[i].label,
+                              ),
+                              if (i != pmRows.length - 1)
+                                const Divider(height: 1),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                if (i != pmRows.length - 1) const Divider(height: 1),
-              ],
-            ],
-          ),
+              ),
+            );
+          },
         ),
         ..._referenceImageBlocks(),
         ..._itemReferenceImageBlock(),

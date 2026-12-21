@@ -395,7 +395,12 @@ class DataService extends ChangeNotifier {
     // 라벨)을 제거했다. seedVersion을 올려 재시딩한다.
     // v57: LR/LPRR/RTP/CXMT 계열 "Pyrometer Setting Check" 항목에서 불필요한
     // "Cavity Factor Table"/"Gain Options" 사진 참조 행을 제거했다.
-    const seedVersion = 57;
+    // v58: 1) Pyrometer S/N Check 라벨 매칭 버그 수정(큐 방식) +
+    // '4(5)&5(7)' 표기 통일, 2) 탭 전용 표(_pmRowsTabbedBody/
+    // _mfcSnTabbedBody) 좌측 정렬 버그 수정(가운데 정렬), 3) Teaching Data
+    // - Brooks Robot (TM) 탭 분리 제거(단일 표로 복원), 4) EFEM 형광등
+    // Type 확인 "형광등" 더미 행 제거(참고 사진은 유지)
+    const seedVersion = 58;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -756,6 +761,10 @@ class DataService extends ChangeNotifier {
     // v32: 2.19 Mux Board Power Set Check의 "Power Control Boards
     // Information" 참고사진 안내 행도 동일 방식으로 제거.
     'rtp_2_19_mux_power': {'Power Control Boards Information'},
+    // v58: EFEM 형광등 Type 확인의 "형광등 | 사진 참조 | -" 더미 행 제거
+    // (참고 사진은 item-level referenceImageUrls로 이전되어 그대로 유지됨).
+    'lr_2_21_efem_fluorescent': {'형광등'},
+    'rtp_2_21_efem_fluorescent': {'형광등'},
   };
 
   void _removeMaglevStatorScbRows() {
