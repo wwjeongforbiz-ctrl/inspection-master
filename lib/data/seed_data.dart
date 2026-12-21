@@ -1728,15 +1728,17 @@ class SeedData {
         shortTitle: 'DSP Firmware',
         specColumnHeader: 'Firmware Version',
         columns: const ['결과'],
-        // 요청: OK/NG 버튼 대신 실제 Firmware Version 값을 직접 입력하도록
-        // 수기 기입(text) 방식으로 변경. Spec 열에는 기준값을 참고용으로
-        // 계속 표시한다. cellKind가 okNg→text로 바뀌므로
-        // _resyncItemTextFromTemplates()가 기존 세션의 입력값도 동일 라벨
-        // 기준으로 자동 동기화한다(2.31 Blade Type 등과 동일 패턴).
+        // 버그 수정("DSP Firmware version 은 OK, NG, N/A로 적혀야 돼"):
+        // 원본 문서는 Firmware Version(Spec 열, 기준값 참고용)과 별개로
+        // Check Result 열에 OK/NG(/N/A)만 기록한다. 자유 텍스트 입력이
+        // 아니라 OK/NG/N/A 중 선택하는 choice 셀로 전환한다.
+        // cellKindStr이 바뀌므로 _resyncItemTextFromTemplates()가 기존
+        // 세션에도 동일 라벨 기준으로 자동 동기화한다(기존 입력값은 선택지
+        // 불일치 가능성 때문에 안전하게 초기화됨).
         rows: [
-          _textRow('PM1', '33220320.0'),
-          _textRow('PM2', '33220320.0'),
-          _textRow('PM3', '33220320.0'),
+          _choiceRow('PM1', const ['OK', 'NG', 'N/A'], '33220320.0'),
+          _choiceRow('PM2', const ['OK', 'NG', 'N/A'], '33220320.0'),
+          _choiceRow('PM3', const ['OK', 'NG', 'N/A'], '33220320.0'),
         ],
       ),
       _tableItem(
@@ -8974,15 +8976,14 @@ class SeedData {
         shortTitle: 'DSP Firmware',
         specColumnHeader: 'Firmware Version',
         columns: const ['결과'],
-        // 요청: OK/NG 버튼 대신 실제 Firmware Version 값을 직접 입력하도록
-        // 수기 기입(text) 방식으로 변경. Spec 열에는 기준값을 참고용으로
-        // 계속 표시한다. cellKind가 okNg→text로 바뀌므로
-        // _resyncItemTextFromTemplates()가 기존 세션의 입력값도 동일 라벨
-        // 기준으로 자동 동기화한다(2.31 Blade Type 등과 동일 패턴).
+        // 버그 수정("DSP Firmware version 은 OK, NG, N/A로 적혀야 돼"):
+        // 원본 문서는 Firmware Version(Spec 열, 기준값 참고용)과 별개로
+        // Check Result 열에 OK/NG(/N/A)만 기록한다. 자유 텍스트 입력이
+        // 아니라 OK/NG/N/A 중 선택하는 choice 셀로 전환한다.
         rows: [
-          _textRow('PM1', '33220320.0'),
-          _textRow('PM2', '33220320.0'),
-          _textRow('PM3', '33220320.0'),
+          _choiceRow('PM1', const ['OK', 'NG', 'N/A'], '33220320.0'),
+          _choiceRow('PM2', const ['OK', 'NG', 'N/A'], '33220320.0'),
+          _choiceRow('PM3', const ['OK', 'NG', 'N/A'], '33220320.0'),
         ],
       ),
       _tableItem(
