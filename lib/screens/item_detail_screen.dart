@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard;
 import 'package:provider/provider.dart';
 
 import 'dart:convert';
@@ -1346,6 +1347,25 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           },
         ),
         const SizedBox(height: 14),
+        // 요청(PPT/엑셀 표 Ctrl+C → Ctrl+V 붙여넣기): PPT 체크시트 표의
+        // 측정값 열(또는 "측정 번호/측정값" 2개 열)을 그대로 복사해서 이
+        // 버튼으로 붙여넣으면 ①~⑫ 포인트에 순서대로 자동 입력된다. 값을
+        // 하나씩 타이핑할 필요가 없어진다.
+        OutlinedButton.icon(
+          onPressed: () => _pasteMeasurementValues(tab),
+          icon: const Icon(Icons.content_paste, size: 18),
+          label: const Text('표 붙여넣기 (Ctrl+V)'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            side: const BorderSide(color: AppColors.primary),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'PPT/엑셀 표에서 측정값(또는 측정 번호+측정값) 영역을 복사한 뒤 눌러주세요.',
+          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+        ),
+        const SizedBox(height: 10),
         Card(
           child: Column(
             children: [
@@ -1524,6 +1544,79 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         _photoSlotWrap(item.photoSlots),
       ],
     );
+  }
+
+  // 요청(PPT/엑셀 표 Ctrl+C → Ctrl+V 붙여넣기): 클립보드에 복사된 측정값
+  // 표를 파싱해 ①~⑫(n개) 포인트에 순서대로 채워 넣는다. "측정값"만 1열
+  // 복사하거나, "측정 번호 + 측정값" 2열을 함께 복사해도(헤더 행이
+  // 섞여 있어도) 자동으로 숫자만 추출해 인식한다. 각 줄(행)에서 숫자가
+  // 2개 이상 발견되면 마지막 숫자(측정값 열)를 사용한다.
+  Future<void> _pasteMeasurementValues(MeasurementTabResult tab) async {
+    final clip = await Clipboard.getData('text/plain');
+    final text = clip?.text;
+    if (text == null || text.trim().isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('클립보드가 비어 있습니다. 먼저 표 내용을 복사(Ctrl+C)해주세요.')),
+      );
+      return;
+    }
+    final lines = text
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    final numberPattern = RegExp(r'-?\d+(?:\.\d+)?');
+    final parsed = <double>[];
+    for (final line in lines) {
+      final cells = line
+          .split(RegExp(r'\t|,|\s{2,}'))
+          .map((c) => c.trim())
+          .where((c) => c.isNotEmpty)
+          .toList();
+      final cellNumbers = <double>[];
+      for (final c in cells) {
+        final m = numberPattern.firstMatch(c);
+        if (m != null) {
+          final v = double.tryParse(m.group(0)!);
+          if (v != null) cellNumbers.add(v);
+        }
+      }
+      if (cellNumbers.isEmpty) continue; // 헤더 행(측정 번호/측정값 등) 건너뜀
+      // "측정 번호 | 측정값" 2열 구성이면 마지막 열(측정값)을 사용.
+      parsed.add(cellNumbers.last);
+    }
+    if (!mounted) return;
+    if (parsed.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('붙여넣은 데이터에서 숫자를 찾을 수 없습니다.')),
+      );
+      return;
+    }
+    final n = tab.values.length;
+    if (parsed.length != n) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '붙여넣은 값 개수(${parsed.length}개)가 측정 포인트 수($n개)와 다릅니다. '
+            '①~$n까지 $n개 값만 포함된 표를 복사해서 다시 시도해주세요.',
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      for (var i = 0; i < n; i++) {
+        tab.values[i] = parsed[i];
+        final key = '${tab.tabName}_$i';
+        _measCtrls[key]?.text = parsed[i].toString();
+      }
+    });
+    _save();
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$n개 측정값을 붙여넣었습니다.')));
   }
 
   // 측정(measurement) 탭 스크린샷에서 OCR로 숫자를 인식해 미입력 포인트에
