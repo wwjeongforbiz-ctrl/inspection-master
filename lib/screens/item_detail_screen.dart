@@ -24,6 +24,53 @@ import '../utils/rto_chart_title.dart';
 import '../utils/inspector_record.dart';
 import '../widgets/inspector_row.dart';
 
+// 요청(모든 수기 입력 팝업 제거): RTO Profile 그래프 값 입력 다이얼로그에서
+// 쓰이던 지역 변수(컨트롤러/리스트/에러 메시지)들을 팝업이 닫혀도(=애초에
+// 팝업 없이) 상태가 유지되도록 행(row)별 캐시 객체로 승격한 것.
+class _RtoEditState {
+  final ChartInputData chart;
+  final String titlePrefix;
+  final String? unitLocation;
+  final TextEditingController suffix1Ctrl;
+  final TextEditingController suffix2Ctrl;
+  final TextEditingController pasteCtrl;
+  final TextEditingController refPasteCtrl;
+  final TextEditingController toleranceCtrl;
+  String? errorMsg;
+  String? refErrorMsg;
+  List<String> refValues;
+  List<String> pm1;
+  List<String> pm2;
+  List<String> pm3;
+  bool saving = false;
+
+  _RtoEditState({
+    required this.chart,
+    required this.titlePrefix,
+    required this.unitLocation,
+  }) : suffix1Ctrl = TextEditingController(text: chart.titleSuffix1),
+       suffix2Ctrl = TextEditingController(text: chart.titleSuffix2),
+       pasteCtrl = TextEditingController(),
+       refPasteCtrl = TextEditingController(),
+       toleranceCtrl = TextEditingController(
+         text: (chart.toleranceMargin ?? 3.0).toString(),
+       ),
+       refValues = (chart.series['Reference'] ?? [])
+           .map((v) => v?.toString() ?? '')
+           .toList(),
+       pm1 = (chart.series['PM1'] ?? []).map((v) => v?.toString() ?? '').toList(),
+       pm2 = (chart.series['PM2'] ?? []).map((v) => v?.toString() ?? '').toList(),
+       pm3 = (chart.series['PM3'] ?? []).map((v) => v?.toString() ?? '').toList();
+
+  void dispose() {
+    suffix1Ctrl.dispose();
+    suffix2Ctrl.dispose();
+    pasteCtrl.dispose();
+    refPasteCtrl.dispose();
+    toleranceCtrl.dispose();
+  }
+}
+
 class ItemDetailScreen extends StatefulWidget {
   final String sessionId;
   final int itemIndex;
@@ -64,7 +111,33 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // measurementTabs 전용)와 별도로 관리한다.
   int _pmTabIndex = 0;
   final Map<String, TextEditingController> _measCtrls = {};
+  // 요청(모든 수기 입력 팝업 제거): 다이어그램의 포인트를 탭하면 팝업 대신
+  // 이미 표에 있는 해당 포인트의 인라인 입력칸으로 포커스를 옮기고
+  // 화면을 스크롤해 보여준다(중복 입력 경로 제거).
+  final Map<String, FocusNode> _measFocusNodes = {};
+  final Map<String, GlobalKey> _measFieldKeys = {};
   final TextEditingController _ngDetailCtrl = TextEditingController();
+  // 요청(모든 수기 입력에서 팝업 제거): 숫자 입력(_numberCell)/자유 텍스트
+  // 입력(_textCell) 셀도 Maker/P·N/S·N처럼 팝업(AlertDialog) 대신 표 셀
+  // 안에 바로 TextField로 입력할 수 있게 컨트롤러를 캐싱한다.
+  final Map<TableCellResult, TextEditingController> _numberCtrls = {};
+  final Map<TableCellResult, TextEditingController> _textCtrls = {};
+  // 요청(펜 수기 입력도 팝업 없이): 연필 아이콘을 누르면 다이얼로그 대신
+  // 해당 입력칸 바로 아래에 손글씨 패드를 펼쳐서 보여준다. 어떤 칸의
+  // 패드가 펼쳐져 있는지는 고유 문자열 key로 관리한다(예: 'meas_탭명_0',
+  // 'maker_<cell해시>' 등).
+  final Set<String> _penOpenKeys = {};
+  // 요청(RTO Profile 그래프 값 입력 팝업 제거): 행(row)별로 입력 중인 값을
+  // 팝업이 닫혀도 잃지 않도록 상태를 보존해야 하므로, 다이얼로그 안에서만
+  // 쓰이던 지역 변수들을 행별 캐시 객체로 승격한다.
+  final Map<TableRowResult, _RtoEditState> _rtoEditStates = {};
+  final Set<TableRowResult> _graphEditorOpenRows = {};
+  // 요청: "가스 종류 수정"도 팝업 대신 버튼 아래에 바로 펼쳐지는 패널로.
+  bool _gasEditorOpen = false;
+  // 요청: "붙여넣기로 일괄 입력"도 팝업 대신 버튼 아래에 바로 펼쳐지는
+  // 텍스트 입력 영역으로 대체한다.
+  bool _bulkPasteOpen = false;
+  TextEditingController? _bulkPasteCtrl;
 
   // [수정 이력 추적] 현재 화면에서 이 항목을 작성/수정하고 있는 담당자.
   // 기본값은 PART(구분)에 따라 자동 매핑된 담당자(inspectorNameForItem)이며,
@@ -143,6 +216,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         c.dispose();
       }
       _measCtrls.clear();
+      for (final f in _measFocusNodes.values) {
+        f.dispose();
+      }
+      _measFocusNodes.clear();
+      _measFieldKeys.clear();
       for (final c in _makerCtrls.values) {
         c.dispose();
       }
@@ -159,6 +237,22 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         c.dispose();
       }
       _inlineTextCtrls.clear();
+      for (final c in _numberCtrls.values) {
+        c.dispose();
+      }
+      _numberCtrls.clear();
+      for (final c in _textCtrls.values) {
+        c.dispose();
+      }
+      _textCtrls.clear();
+      _penOpenKeys.clear();
+      for (final st in _rtoEditStates.values) {
+        st.dispose();
+      }
+      _rtoEditStates.clear();
+      _graphEditorOpenRows.clear();
+      _gasEditorOpen = false;
+      _bulkPasteOpen = false;
     }
   }
 
@@ -167,6 +261,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     _ngDetailCtrl.dispose();
     for (final c in _measCtrls.values) {
       c.dispose();
+    }
+    for (final f in _measFocusNodes.values) {
+      f.dispose();
     }
     for (final c in _rowNgCtrls.values) {
       c.dispose();
@@ -182,6 +279,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     }
     for (final c in _inlineTextCtrls.values) {
       c.dispose();
+    }
+    for (final c in _numberCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _textCtrls.values) {
+      c.dispose();
+    }
+    _bulkPasteCtrl?.dispose();
+    for (final st in _rtoEditStates.values) {
+      st.dispose();
     }
     super.dispose();
   }
@@ -989,190 +1096,6 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  Future<void> _showPointInputDialog(
-    MeasurementTabResult tab,
-    int i,
-    TextEditingController ctrl,
-  ) async {
-    final tempCtrl = TextEditingController(text: ctrl.text);
-    // 손글씨(펜) 입력은 Android/iOS 앱에서만 지원되므로, 지원되는 플랫폼에서만
-    // 키보드/펜 입력 전환 탭을 노출한다. (Web/Surface 등은 키보드 입력만 표시)
-    bool usePen = false;
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('${tab.tabName} - P${i + 1} 측정값'),
-          content: SizedBox(
-            width: 320,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (DigitalInkService.isSupported)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(
-                          value: false,
-                          label: Text('키보드'),
-                          icon: Icon(Icons.keyboard, size: 16),
-                        ),
-                        ButtonSegment(
-                          value: true,
-                          label: Text('펜으로 쓰기'),
-                          icon: Icon(Icons.edit, size: 16),
-                        ),
-                      ],
-                      selected: {usePen},
-                      onSelectionChanged: (s) =>
-                          setDialogState(() => usePen = s.first),
-                    ),
-                  ),
-                if (usePen)
-                  HandwritingPad(
-                    onRecognized: (value) {
-                      tempCtrl.text = value.toString();
-                      setDialogState(() {});
-                    },
-                  )
-                else
-                  TextField(
-                    controller: tempCtrl,
-                    autofocus: true,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      suffixText: tab.unit,
-                      hintText: 'Spec ${tab.specMin}~${tab.specMax}${tab.unit}',
-                    ),
-                  ),
-                if (usePen && tempCtrl.text.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    '입력값: ${tempCtrl.text}${tab.unit}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('취소'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(tempCtrl.text),
-              child: const Text('확인'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (result != null && result.isNotEmpty) {
-      ctrl.text = result;
-      final parsed = double.tryParse(result);
-      setState(() => tab.values[i] = parsed);
-      _save();
-    }
-  }
-
-  // [요청 반영] MFC P/N·S/N, Lot Number 등 "영문+숫자가 섞인 긴 텍스트"
-  // 항목도 태블릿 펜으로 직접 써서 자동 입력할 수 있도록 하는 공용 다이얼로그.
-  // 측정값 입력(_showPointInputDialog)과 동일한 "키보드 / 펜으로 쓰기" 토글
-  // 패턴을 재사용하되, 숫자가 아닌 전체 문자열(firstTextFrom)을 그대로 받는다.
-  // 펜으로 쓴 결과는 입력칸에 바로 반영되며, 길게 써야 할 경우 지우고 이어서
-  // 쓰면 기존 값 뒤에 이어붙는다(한 번에 다 쓰기 어려운 P/N 등을 고려).
-  Future<String?> _showTextInputDialog({
-    required String title,
-    required String initialText,
-  }) async {
-    final tempCtrl = TextEditingController(text: initialText);
-    bool usePen = false;
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(title),
-          content: SizedBox(
-            width: 340,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (DigitalInkService.isSupported)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(
-                          value: false,
-                          label: Text('키보드'),
-                          icon: Icon(Icons.keyboard, size: 16),
-                        ),
-                        ButtonSegment(
-                          value: true,
-                          label: Text('펜으로 쓰기'),
-                          icon: Icon(Icons.edit, size: 16),
-                        ),
-                      ],
-                      selected: {usePen},
-                      onSelectionChanged: (s) =>
-                          setDialogState(() => usePen = s.first),
-                    ),
-                  ),
-                if (usePen)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      HandwritingPad(
-                        isTextMode: true,
-                        onTextRecognized: (text) {
-                          // 긴 P/N·S/N은 한 번에 다 쓰기 어려우므로, 이미
-                          // 입력된 값이 있으면 이어붙이고 없으면 그대로 채운다.
-                          tempCtrl.text = tempCtrl.text.isEmpty
-                              ? text
-                              : '${tempCtrl.text} $text';
-                          setDialogState(() {});
-                        },
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: tempCtrl,
-                        decoration: const InputDecoration(
-                          labelText: '인식된 값 (직접 수정 가능)',
-                          isDense: true,
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  TextField(controller: tempCtrl, autofocus: true),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('취소'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(tempCtrl.text),
-              child: const Text('확인'),
-            ),
-          ],
-        ),
-      ),
-    );
-    return result;
-  }
-
   // 참조 이미지(Heater Block / Clamp Ring 실측 양식)에 표시된 "Exhaust"
   // (①번 부근, 상단) / "Gate"(⑦번 부근, 하단) 위치 라벨을 항목에 맞게 반환.
   // - Heater Block: Exhaust가 ① 바로 위, Gate가 ⑦ 바로 아래
@@ -1289,12 +1212,27 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             rotationOffset: _diagramRotationOffset(),
             polygonVertexAngles: _diagramPolygonVertexAngles(),
             onTapPoint: (i) {
-              FocusScope.of(context).requestFocus(FocusNode());
+              // 요청(모든 수기 입력 팝업 제거): 다이어그램 포인트를 탭하면
+              // 팝업을 띄우는 대신, 아래 표에 이미 있는 해당 포인트의
+              // 인라인 입력칸으로 포커스를 옮기고 화면을 스크롤해 보여준다.
               final key = '${tab.tabName}_$i';
-              final ctrl = _measCtrls[key];
-              if (ctrl != null) {
-                _showPointInputDialog(tab, i, ctrl);
+              final focusNode = _measFocusNodes.putIfAbsent(
+                key,
+                () => FocusNode(),
+              );
+              final fieldKey = _measFieldKeys.putIfAbsent(
+                key,
+                () => GlobalKey(),
+              );
+              final fieldCtx = fieldKey.currentContext;
+              if (fieldCtx != null) {
+                Scrollable.ensureVisible(
+                  fieldCtx,
+                  duration: const Duration(milliseconds: 250),
+                  alignment: 0.3,
+                );
               }
+              FocusScope.of(context).requestFocus(focusNode);
             },
           ),
         ),
@@ -1407,6 +1345,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     text: tab.values[i]?.toString() ?? '',
                   ),
                 );
+                final focusNode = _measFocusNodes.putIfAbsent(
+                  key,
+                  () => FocusNode(),
+                );
+                final fieldKey = _measFieldKeys.putIfAbsent(
+                  key,
+                  () => GlobalKey(),
+                );
                 final val = tab.values[i];
                 final outOfSpec =
                     val != null && (val < tab.specMin || val > tab.specMax);
@@ -1427,7 +1373,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                           ),
                           Expanded(
                             child: TextField(
+                              key: fieldKey,
                               controller: _measCtrls[key],
+                              focusNode: focusNode,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
@@ -2907,17 +2855,31 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           if (row.graphInput)
             Padding(
               padding: const EdgeInsets.only(top: 4, bottom: 10),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () => _openGraphInputDialog(row),
-                  icon: const Icon(Icons.show_chart, size: 18),
-                  label: Text(
-                    row.chartDataJson == null
-                        ? '사진 보고 그래프 값 입력하기'
-                        : '그래프 값 다시 입력/수정',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _toggleGraphEditor(row),
+                      icon: Icon(
+                        _graphEditorOpenRows.contains(row)
+                            ? Icons.close
+                            : Icons.show_chart,
+                        size: 18,
+                      ),
+                      label: Text(
+                        _graphEditorOpenRows.contains(row)
+                            ? '그래프 입력 닫기'
+                            : (row.chartDataJson == null
+                                  ? '사진 보고 그래프 값 입력하기'
+                                  : '그래프 값 다시 입력/수정'),
+                      ),
+                    ),
                   ),
-                ),
+                  if (_graphEditorOpenRows.contains(row))
+                    _graphEditorPanel(row),
+                ],
               ),
             ),
         ],
@@ -3052,492 +3014,402 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 복사하여 붙여넣으면(탭 또는 줄바꿈 구분) 자동으로 파싱되어, 원본과 동일한
   // 스타일의 그래프 이미지를 앱이 직접 그려서 row.referenceImageUrls에 저장한다
   // (사진을 그대로 첨부하는 대신, 값으로부터 재생성된 이미지).
-  Future<void> _openGraphInputDialog(TableRowResult row) async {
-    // 요청: 제목 맨 앞 3단어(고객사/공정명/호기명)는 검수자가 이 검수를
-    // 시작할 때 선택한 값(session)으로부터 항상 자동으로 반영되어야 하므로
-    // 하드코딩하지 않는다. "Pyro1~5번"/"Measured" 같은 나머지 부분만 기본값
-    // (최초 1회)으로 채워두고, 검수자가 아래 다이얼로그에서 직접 수정할 수
-    // 있게 한다. 빈 틀 생성 로직은 rto_chart_title.dart의
-    // emptyRtoProfileChart()를 공유한다(화면 미리보기 빈 상태와 동일한
-    // 기본값, 중복 로직 없음).
-    final unitLocationForNew = data.unitById(session.equipUnitId)?.location;
-    ChartInputData newChart() =>
-        emptyRtoProfileChart(session, unitLocation: unitLocationForNew);
-
-    ChartInputData chart;
-    if (row.chartDataJson != null) {
-      try {
-        chart = ChartInputData.fromJson(
-          Map<dynamic, dynamic>.from(jsonDecode(row.chartDataJson!) as Map),
-        );
-        // 포인트 개수가 다르면(구버전 데이터 등) 새 고정 데이터로 초기화
-        if (chart.xValues.length != RtoProfileData.pointCount) {
+  // 요청(모든 수기 입력 팝업 제거): 버튼을 누르면 팝업 대신 버튼 바로
+  // 아래에 입력 패널을 펼친다/접는다. 상태(_RtoEditState)는 패널이 접혀도
+  // 입력값을 잃지 않도록 row별로 보존된다.
+  void _toggleGraphEditor(TableRowResult row) {
+    setState(() {
+      if (_graphEditorOpenRows.contains(row)) {
+        _graphEditorOpenRows.remove(row);
+        return;
+      }
+      _graphEditorOpenRows.add(row);
+      if (!_rtoEditStates.containsKey(row)) {
+        final unitLocationForNew = data.unitById(session.equipUnitId)?.location;
+        ChartInputData newChart() =>
+            emptyRtoProfileChart(session, unitLocation: unitLocationForNew);
+        ChartInputData chart;
+        if (row.chartDataJson != null) {
+          try {
+            chart = ChartInputData.fromJson(
+              Map<dynamic, dynamic>.from(
+                jsonDecode(row.chartDataJson!) as Map,
+              ),
+            );
+            if (chart.xValues.length != RtoProfileData.pointCount) {
+              chart = newChart();
+            }
+          } catch (_) {
+            chart = newChart();
+          }
+        } else {
           chart = newChart();
         }
-      } catch (_) {
-        chart = newChart();
+        final unitLocation = data.unitById(session.equipUnitId)?.location;
+        _rtoEditStates[row] = _RtoEditState(
+          chart: chart,
+          titlePrefix: rtoProfileTitlePrefix(
+            session,
+            unitLocation: unitLocation,
+          ),
+          unitLocation: unitLocation,
+        );
       }
-    } else {
-      chart = newChart();
+    });
+  }
+
+  void _applyPmPaste(_RtoEditState st, String text) {
+    final lines = text
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    if (lines.isEmpty) {
+      setState(() => st.errorMsg = '붙여넣은 데이터가 비어있습니다.');
+      return;
     }
+    var rows = lines
+        .map((l) => l.split(RegExp(r'\t|,|\s{2,}')).map((e) => e.trim()).toList())
+        .toList();
+    final n = RtoProfileData.pointCount;
+    bool isNumericRow(List<String> r) =>
+        r.isNotEmpty && r.every((v) => double.tryParse(v) != null);
+    if (rows.length == n + 1 && !isNumericRow(rows.first)) {
+      rows = rows.sublist(1);
+    }
+    if (rows.length == n + 1 && !isNumericRow(rows.last)) {
+      rows = rows.sublist(0, rows.length - 1);
+    }
+    if (rows.length != n) {
+      setState(() {
+        st.errorMsg =
+            '입력한 행 수(${rows.length})가 X축 포인트 수($n)와 다릅니다. '
+            '엑셀에서 X축 -147~147 전체 구간(PM1/PM2/PM3 3열, 제목 행 제외)을 그대로 복사해서 붙여넣어주세요.';
+      });
+      return;
+    }
+    if (rows.any((r) => r.length < 3)) {
+      setState(() {
+        st.errorMsg = '각 행에 PM1/PM2/PM3 3개 값이 모두 필요합니다. 엑셀에서 3개 열을 함께 복사해주세요.';
+      });
+      return;
+    }
+    final newPm1 = <String>[];
+    final newPm2 = <String>[];
+    final newPm3 = <String>[];
+    for (final r in rows) {
+      newPm1.add(r[0]);
+      newPm2.add(r[1]);
+      newPm3.add(r[2]);
+    }
+    setState(() {
+      st.pm1 = newPm1;
+      st.pm2 = newPm2;
+      st.pm3 = newPm3;
+      st.errorMsg = null;
+    });
+  }
 
-    // 설비호기(location, 예: "1호기")는 unitById에서, 없으면 세션의
-    // equipSerial(일련번호)로 대체한다.
-    final unitLocation = data.unitById(session.equipUnitId)?.location;
-    final titlePrefix = rtoProfileTitlePrefix(
+  void _applyRefPaste(_RtoEditState st, String text) {
+    final lines = text
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    if (lines.isEmpty) {
+      setState(() => st.refErrorMsg = '붙여넣은 데이터가 비어있습니다.');
+      return;
+    }
+    var rows = lines
+        .map((l) => l.split(RegExp(r'\t|,|\s{2,}')).map((e) => e.trim()).toList())
+        .toList();
+    final n = RtoProfileData.pointCount;
+    bool isNumericRow(List<String> r) =>
+        r.isNotEmpty && r.every((v) => double.tryParse(v) != null);
+    if (rows.length == n + 1 && !isNumericRow(rows.first)) {
+      rows = rows.sublist(1);
+    }
+    if (rows.length == n + 1 && !isNumericRow(rows.last)) {
+      rows = rows.sublist(0, rows.length - 1);
+    }
+    if (rows.length != n) {
+      setState(() {
+        st.refErrorMsg = '입력한 행 수(${rows.length})가 X축 포인트 수($n)와 다릅니다.';
+      });
+      return;
+    }
+    setState(() {
+      st.refValues = rows.map((r) => r[0]).toList();
+      st.refErrorMsg = null;
+    });
+  }
+
+  Future<void> _generateRtoChart(TableRowResult row, _RtoEditState st) async {
+    setState(() => st.saving = true);
+    final chart = st.chart;
+    chart.series['PM1'] = st.pm1.map(double.tryParse).toList();
+    chart.series['PM2'] = st.pm2.map(double.tryParse).toList();
+    chart.series['PM3'] = st.pm3.map(double.tryParse).toList();
+    if (st.refValues.any((e) => e.isNotEmpty)) {
+      chart.series['Reference'] = st.refValues.map(double.tryParse).toList();
+    }
+    final margin = double.tryParse(st.toleranceCtrl.text.trim());
+    chart.toleranceMargin = margin;
+    if (margin != null) {
+      chart.tolUpper = chart.series['Reference']!
+          .map((r) => r == null ? null : r + margin)
+          .toList();
+      chart.tolLower = chart.series['Reference']!
+          .map((r) => r == null ? null : r - margin)
+          .toList();
+    }
+    chart.titleSuffix1 = st.suffix1Ctrl.text.trim();
+    chart.titleSuffix2 = st.suffix2Ctrl.text.trim();
+    chart.title = buildRtoProfileTitle(
       session,
-      unitLocation: unitLocation,
+      chart.titleSuffix1,
+      chart.titleSuffix2,
+      unitLocation: st.unitLocation,
     );
-    final suffix1Ctrl = TextEditingController(text: chart.titleSuffix1);
-    final suffix2Ctrl = TextEditingController(text: chart.titleSuffix2);
+    final dataUrl = await ChartImageGenerator.generateDataUrl(chart);
+    row.referenceImageUrls = [dataUrl];
+    row.chartDataJson = jsonEncode(chart.toJson());
+    await _save();
+    if (!mounted) return;
+    setState(() {
+      st.saving = false;
+      _graphEditorOpenRows.remove(row);
+    });
+  }
 
-    final pasteCtrl = TextEditingController();
-    String? errorMsg;
-
-    // 요청(레퍼런스/허용오차 직접 입력): Reference(기준) 곡선도 PM1/2/3처럼
-    // 엑셀에서 붙여넣어 직접 수정할 수 있게 하고, 상한/하한선은 "레퍼런스 ±
-    // 허용오차" 숫자 하나로 계산해서 매번 자동 반영한다(기본값은 원본
-    // 엑셀 고정값 그대로이므로 수정하지 않으면 기존과 동일하게 동작).
-    final refPasteCtrl = TextEditingController();
-    String? refErrorMsg;
-    List<String> refValues = (chart.series['Reference'] ?? [])
-        .map((v) => v?.toString() ?? '')
-        .toList();
-    final toleranceCtrl = TextEditingController(
-      text: (chart.toleranceMargin ?? 3.0).toString(),
-    );
-
-    List<String> pm1 = (chart.series['PM1'] ?? [])
-        .map((v) => v?.toString() ?? '')
-        .toList();
-    List<String> pm2 = (chart.series['PM2'] ?? [])
-        .map((v) => v?.toString() ?? '')
-        .toList();
-    List<String> pm3 = (chart.series['PM3'] ?? [])
-        .map((v) => v?.toString() ?? '')
-        .toList();
-
-    bool saving = false;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDlgState) {
-          void applyPaste(String text) {
-            // 엑셀에서 복사한 PM1/PM2/PM3 3열을 붙여넣기: 행은 줄바꿈,
-            // 열은 탭(또는 콤마/공백 여러 개)으로 구분된다고 가정한다.
-            final lines = text
-                .split(RegExp(r'\r?\n'))
-                .map((l) => l.trim())
-                .where((l) => l.isNotEmpty)
-                .toList();
-            if (lines.isEmpty) {
-              setDlgState(() => errorMsg = '붙여넣은 데이터가 비어있습니다.');
-              return;
-            }
-            var rows = lines
-                .map(
-                  (l) => l
-                      .split(RegExp(r'\t|,|\s{2,}'))
-                      .map((e) => e.trim())
-                      .toList(),
-                )
-                .toList();
-            final n = RtoProfileData.pointCount;
-            // 엑셀에서 "PM1  PM2  PM3" 같은 헤더 행까지 함께 복사해서 붙여넣는
-            // 경우가 흔하므로, 첫 행의 값이 숫자로 해석되지 않으면 헤더로 보고
-            // 자동으로 한 줄 제거한다(행 수가 n+1일 때만 적용).
-            bool isNumericRow(List<String> r) =>
-                r.isNotEmpty && r.every((v) => double.tryParse(v) != null);
-            if (rows.length == n + 1 && !isNumericRow(rows.first)) {
-              rows = rows.sublist(1);
-            }
-            // 반대로 맨 끝에 합계/평균 등 요약 행이 붙어 n+1행이 된 경우도
-            // 마지막 행이 숫자가 아니면 제거한다.
-            if (rows.length == n + 1 && !isNumericRow(rows.last)) {
-              rows = rows.sublist(0, rows.length - 1);
-            }
-            if (rows.length != n) {
-              setDlgState(() {
-                errorMsg =
-                    '입력한 행 수(${rows.length})가 X축 포인트 수($n)와 다릅니다. '
-                    '엑셀에서 X축 -147~147 전체 구간(PM1/PM2/PM3 3열, 제목 행 제외)을 그대로 복사해서 붙여넣어주세요.';
-              });
-              return;
-            }
-            if (rows.any((r) => r.length < 3)) {
-              setDlgState(() {
-                errorMsg =
-                    '각 행에 PM1/PM2/PM3 3개 값이 모두 필요합니다. 엑셀에서 3개 열을 함께 복사해주세요.';
-              });
-              return;
-            }
-            final newPm1 = <String>[];
-            final newPm2 = <String>[];
-            final newPm3 = <String>[];
-            for (final r in rows) {
-              newPm1.add(r[0]);
-              newPm2.add(r[1]);
-              newPm3.add(r[2]);
-            }
-            setDlgState(() {
-              pm1 = newPm1;
-              pm2 = newPm2;
-              pm3 = newPm3;
-              errorMsg = null;
-            });
-          }
-
-          void applyRefPaste(String text) {
-            // Reference는 1개 열(숫자 하나씩 줄바꿈)만 붙여넣으면 된다. 엑셀에서
-            // 여러 열을 함께 복사한 경우에도 각 줄의 첫 번째 숫자만 사용한다.
-            final lines = text
-                .split(RegExp(r'\r?\n'))
-                .map((l) => l.trim())
-                .where((l) => l.isNotEmpty)
-                .toList();
-            if (lines.isEmpty) {
-              setDlgState(() => refErrorMsg = '붙여넣은 데이터가 비어있습니다.');
-              return;
-            }
-            var rows = lines
-                .map(
-                  (l) => l
-                      .split(RegExp(r'\t|,|\s{2,}'))
-                      .map((e) => e.trim())
-                      .toList(),
-                )
-                .toList();
-            final n = RtoProfileData.pointCount;
-            bool isNumericRow(List<String> r) =>
-                r.isNotEmpty && r.every((v) => double.tryParse(v) != null);
-            if (rows.length == n + 1 && !isNumericRow(rows.first)) {
-              rows = rows.sublist(1);
-            }
-            if (rows.length == n + 1 && !isNumericRow(rows.last)) {
-              rows = rows.sublist(0, rows.length - 1);
-            }
-            if (rows.length != n) {
-              setDlgState(() {
-                refErrorMsg = '입력한 행 수(${rows.length})가 X축 포인트 수($n)와 다릅니다.';
-              });
-              return;
-            }
-            setDlgState(() {
-              refValues = rows.map((r) => r[0]).toList();
-              refErrorMsg = null;
-            });
-          }
-
-          return AlertDialog(
-            title: const Text('RTO Profile 그래프 값 입력'),
-            content: SizedBox(
-              width: 560,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 요청: 제목 맨 앞 3단어(고객사/공정명/호기명)는 이 검수를
-                    // 시작할 때 선택한 값 그대로 자동 반영되므로 수정 불가(읽기
-                    // 전용 표시). "Pyro1~5번"/"Measured"에 해당하는 나머지
-                    // 부분만 검수자가 이 화면에서 자유롭게 입력한다.
-                    const Text(
-                      '그래프 제목',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        titlePrefix,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade700,
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2, bottom: 4),
-                      child: Text(
-                        '↑ 고객사·공정명·호기명은 이 검수에서 선택한 정보로 자동 반영됩니다 (수정 불가)',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: Colors.grey.shade500,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: suffix1Ctrl,
-                            style: const TextStyle(fontSize: 12.5),
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                              labelText: '예: Pyro1~5번',
-                            ),
-                            onChanged: (_) => setDlgState(() {}),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: suffix2Ctrl,
-                            style: const TextStyle(fontSize: 12.5),
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                              labelText: '예: Measured',
-                            ),
-                            onChanged: (_) => setDlgState(() {}),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '최종 제목: $titlePrefix${suffix1Ctrl.text} ${suffix2Ctrl.text}설정',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontStyle: FontStyle.italic,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                    const Divider(height: 24),
-                    // 요청: 레퍼런스(기준) 데이터와 상한/하한(허용오차) 값도
-                    // 화면에서 직접 입력/수정할 수 있어야 한다. 기본값은 원본
-                    // 엑셀 고정 데이터로 이미 채워져 있으므로, 수정하지 않으면
-                    // 기존과 동일하게 동작한다.
-                    const Text(
-                      '레퍼런스(기준) 데이터 & 허용오차',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '기본적으로 원본 엑셀 Reference 고정값이 반영되어 있습니다. 다른 '
-                      '레퍼런스 데이터를 쓰려면 엑셀에서 1개 열(${RtoProfileData.pointCount}행)을 '
-                      '복사해 아래 칸에 붙여넣으세요.',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Colors.grey,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: refPasteCtrl,
-                      maxLines: 3,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                      ),
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        border: OutlineInputBorder(),
-                        hintText: '여기에 엑셀 Reference 1열 데이터를 붙여넣으세요 (선택)',
-                      ),
-                      onChanged: applyRefPaste,
-                    ),
-                    if (refErrorMsg != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        refErrorMsg!,
-                        style: const TextStyle(fontSize: 12, color: Colors.red),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const Text(
-                          '상한/하한 = 레퍼런스 ±',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 90,
-                          child: TextField(
-                            controller: toleranceCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                              signed: false,
-                            ),
-                            style: const TextStyle(fontSize: 12.5),
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                            onChanged: (_) => setDlgState(() {}),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          chart.yLabel.contains('(')
-                              ? chart.yLabel.substring(
-                                  chart.yLabel.indexOf('(') + 1,
-                                  chart.yLabel.indexOf(')'),
-                                )
-                              : '',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '예: 3.0 입력 시 상한선 = 레퍼런스 + 3.0, 하한선 = 레퍼런스 − 3.0',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                    const Divider(height: 24),
-                    Text(
-                      'X축(${RtoProfileData.pointCount}개 포인트, -147~147mm)은 고정값으로 '
-                      '이미 반영되어 있습니다. 엑셀에서 PM1/PM2/PM3 3개 열'
-                      '(${RtoProfileData.pointCount}행)을 그대로 복사(Ctrl+C)한 뒤, 아래 칸에 붙여넣으세요(Ctrl+V).',
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: pasteCtrl,
-                      maxLines: 6,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                      ),
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        border: OutlineInputBorder(),
-                        hintText: '여기에 엑셀 PM1\\tPM2\\tPM3 3열 데이터를 붙여넣으세요',
-                      ),
-                      onChanged: applyPaste,
-                    ),
-                    if (errorMsg != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        errorMsg!,
-                        style: const TextStyle(fontSize: 12, color: Colors.red),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    if (pm1.any((e) => e.isNotEmpty)) ...[
-                      const Text(
-                        '인식된 값 미리보기 (앞 5개)',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      ...List.generate(
-                        pm1.length < 5 ? pm1.length : 5,
-                        (i) => Text(
-                          '${RtoProfileData.xValues[i].toStringAsFixed(0)}mm : '
-                          'PM1=${pm1[i]}  PM2=${pm2[i]}  PM3=${pm3[i]}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ),
-                      if (pm1.length > 5)
-                        Text(
-                          '... 외 ${pm1.length - 5}개 행',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                    ],
-                  ],
+  // 요청: 제목 맨 앞 3단어(고객사/공정명/호기명)는 검수자가 이 검수를
+  // 시작할 때 선택한 값(session)으로부터 항상 자동으로 반영되어야 하므로
+  // 하드코딩하지 않는다. "Pyro1~5번"/"Measured" 같은 나머지 부분만 기본값
+  // (최초 1회)으로 채워두고, 검수자가 아래 패널에서 직접 수정할 수 있다.
+  // 빈 틀 생성 로직은 rto_chart_title.dart의 emptyRtoProfileChart()를
+  // 공유한다(화면 미리보기 빈 상태와 동일한 기본값, 중복 로직 없음).
+  // 엑셀 그래프처럼 X축(49개 포인트)/Reference/상한/하한은 항상 고정값을
+  // 사용하고, 검사할 때마다 달라지는 PM1/PM2/PM3 값만 엑셀에서 3열을 그대로
+  // 복사하여 붙여넣으면(탭 또는 줄바꿈 구분) 자동으로 파싱되어, 원본과 동일한
+  // 스타일의 그래프 이미지를 앱이 직접 그려서 row.referenceImageUrls에 저장한다
+  // (사진을 그대로 첨부하는 대신, 값으로부터 재생성된 이미지).
+  Widget _graphEditorPanel(TableRowResult row) {
+    final st = _rtoEditStates[row];
+    if (st == null) return const SizedBox.shrink();
+    final chart = st.chart;
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.selectedBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '그래프 제목',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              st.titlePrefix,
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 4),
+            child: Text(
+              '↑ 고객사·공정명·호기명은 이 검수에서 선택한 정보로 자동 반영됩니다 (수정 불가)',
+              style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: st.suffix1Ctrl,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                    labelText: '예: Pyro1~5번',
+                  ),
+                  onChanged: (_) => setState(() {}),
                 ),
               ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('취소'),
-              ),
-              ElevatedButton(
-                onPressed: saving || !pm1.any((e) => e.isNotEmpty)
-                    ? null
-                    : () async {
-                        setDlgState(() => saving = true);
-                        chart.series['PM1'] = pm1.map(double.tryParse).toList();
-                        chart.series['PM2'] = pm2.map(double.tryParse).toList();
-                        chart.series['PM3'] = pm3.map(double.tryParse).toList();
-                        if (refValues.any((e) => e.isNotEmpty)) {
-                          chart.series['Reference'] = refValues
-                              .map(double.tryParse)
-                              .toList();
-                        }
-                        final margin = double.tryParse(
-                          toleranceCtrl.text.trim(),
-                        );
-                        chart.toleranceMargin = margin;
-                        if (margin != null) {
-                          chart.tolUpper = chart.series['Reference']!
-                              .map((r) => r == null ? null : r + margin)
-                              .toList();
-                          chart.tolLower = chart.series['Reference']!
-                              .map((r) => r == null ? null : r - margin)
-                              .toList();
-                        }
-                        chart.titleSuffix1 = suffix1Ctrl.text.trim();
-                        chart.titleSuffix2 = suffix2Ctrl.text.trim();
-                        chart.title = buildRtoProfileTitle(
-                          session,
-                          chart.titleSuffix1,
-                          chart.titleSuffix2,
-                          unitLocation: unitLocation,
-                        );
-                        final dataUrl =
-                            await ChartImageGenerator.generateDataUrl(chart);
-                        row.referenceImageUrls = [dataUrl];
-                        row.chartDataJson = jsonEncode(chart.toJson());
-                        await _save();
-                        if (ctx.mounted) Navigator.pop(ctx);
-                      },
-                child: saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text('그래프 생성'),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: st.suffix2Ctrl,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                    labelText: '예: Measured',
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
               ),
             ],
-          );
-        },
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '최종 제목: ${st.titlePrefix}${st.suffix1Ctrl.text} ${st.suffix2Ctrl.text}설정',
+            style: TextStyle(
+              fontSize: 11,
+              fontStyle: FontStyle.italic,
+              color: Colors.grey.shade600,
+            ),
+          ),
+          const Divider(height: 24),
+          const Text(
+            '레퍼런스(기준) 데이터 & 허용오차',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '기본적으로 원본 엑셀 Reference 고정값이 반영되어 있습니다. 다른 '
+            '레퍼런스 데이터를 쓰려면 엑셀에서 1개 열(${RtoProfileData.pointCount}행)을 '
+            '복사해 아래 칸에 붙여넣으세요.',
+            style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: st.refPasteCtrl,
+            maxLines: 3,
+            style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+            decoration: const InputDecoration(
+              isDense: true,
+              border: OutlineInputBorder(),
+              hintText: '여기에 엑셀 Reference 1열 데이터를 붙여넣으세요 (선택)',
+            ),
+            onChanged: (v) => _applyRefPaste(st, v),
+          ),
+          if (st.refErrorMsg != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              st.refErrorMsg!,
+              style: const TextStyle(fontSize: 12, color: Colors.red),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Text('상한/하한 = 레퍼런스 ±', style: TextStyle(fontSize: 12.5)),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 90,
+                child: TextField(
+                  controller: st.toleranceCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: false,
+                  ),
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                chart.yLabel.contains('(')
+                    ? chart.yLabel.substring(
+                        chart.yLabel.indexOf('(') + 1,
+                        chart.yLabel.indexOf(')'),
+                      )
+                    : '',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '예: 3.0 입력 시 상한선 = 레퍼런스 + 3.0, 하한선 = 레퍼런스 − 3.0',
+            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500),
+          ),
+          const Divider(height: 24),
+          Text(
+            'X축(${RtoProfileData.pointCount}개 포인트, -147~147mm)은 고정값으로 '
+            '이미 반영되어 있습니다. 엑셀에서 PM1/PM2/PM3 3개 열'
+            '(${RtoProfileData.pointCount}행)을 그대로 복사(Ctrl+C)한 뒤, 아래 칸에 붙여넣으세요(Ctrl+V).',
+            style: const TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: st.pasteCtrl,
+            maxLines: 6,
+            style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+            decoration: const InputDecoration(
+              isDense: true,
+              border: OutlineInputBorder(),
+              hintText: '여기에 엑셀 PM1\\tPM2\\tPM3 3열 데이터를 붙여넣으세요',
+            ),
+            onChanged: (v) => _applyPmPaste(st, v),
+          ),
+          if (st.errorMsg != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              st.errorMsg!,
+              style: const TextStyle(fontSize: 12, color: Colors.red),
+            ),
+          ],
+          const SizedBox(height: 12),
+          if (st.pm1.any((e) => e.isNotEmpty)) ...[
+            const Text(
+              '인식된 값 미리보기 (앞 5개)',
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            ...List.generate(
+              st.pm1.length < 5 ? st.pm1.length : 5,
+              (i) => Text(
+                '${RtoProfileData.xValues[i].toStringAsFixed(0)}mm : '
+                'PM1=${st.pm1[i]}  PM2=${st.pm2[i]}  PM3=${st.pm3[i]}',
+                style: const TextStyle(fontSize: 11, color: Colors.black87),
+              ),
+            ),
+            if (st.pm1.length > 5)
+              Text(
+                '... 외 ${st.pm1.length - 5}개 행',
+                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+              ),
+          ],
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: ElevatedButton(
+              onPressed: st.saving || !st.pm1.any((e) => e.isNotEmpty)
+                  ? null
+                  : () => _generateRtoChart(row, st),
+              child: st.saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('그래프 생성'),
+            ),
+          ),
+        ],
       ),
     );
-    pasteCtrl.dispose();
-    refPasteCtrl.dispose();
-    toleranceCtrl.dispose();
-    suffix1Ctrl.dispose();
-    suffix2Ctrl.dispose();
-    if (mounted) setState(() {});
   }
 
   Widget _rowNgPanel(TableRowResult row) {
@@ -3666,73 +3538,67 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 나열되는 항목)에 한해, 현장 검수자가 이 세션의 tableRows만(템플릿/다른
   // 세션에는 영향 없음) 직접 추가/삭제하고 가스명·Spec을 수정할 수 있는
   // 버튼 + 다이얼로그.
+  // 요청(모든 수기 입력 팝업 제거): 가스 종류 수정도 팝업 대신 버튼 아래에
+  // 바로 펼쳐지는 인라인 패널로 표시한다.
   Widget _gasRowEditBar() {
     if (!item.gasRowEditable) return const SizedBox.shrink();
+    void refresh() {
+      setState(() {});
+      _save();
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: OutlinedButton.icon(
-          onPressed: _openGasRowEditor,
-          icon: const Icon(Icons.science_outlined, size: 18),
-          label: const Text('가스 종류 수정 (추가 / 삭제)'),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openGasRowEditor() async {
-    await showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (dialogCtx, setDialogState) {
-          void refresh() {
-            setDialogState(() {});
-            setState(() {});
-            _save();
-          }
-
-          return AlertDialog(
-            title: const Text('가스 종류 수정'),
-            content: SizedBox(
-              width: 480,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '양식에 정의된 가스 종류는 기본으로 표시되며, 설비 사양에 맞게 '
-                      '이름·Spec을 수정하거나 행을 추가/삭제할 수 있습니다.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 12),
-                    for (var i = 0; i < item.tableRows.length; i++)
-                      _gasRowEditorTile(i, refresh),
-                    const SizedBox(height: 4),
-                    TextButton.icon(
-                      onPressed: () {
-                        final template = item.tableRows.isNotEmpty
-                            ? item.tableRows.last
-                            : null;
-                        item.tableRows.add(_duplicateGasRow(template, '새 가스'));
-                        refresh();
-                      },
-                      icon: const Icon(Icons.add),
-                      label: const Text('가스 행 추가 (마지막 행과 동일 Spec)'),
-                    ),
-                  ],
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => setState(() => _gasEditorOpen = !_gasEditorOpen),
+              icon: Icon(
+                _gasEditorOpen ? Icons.close : Icons.science_outlined,
+                size: 18,
+              ),
+              label: Text(_gasEditorOpen ? '가스 종류 수정 닫기' : '가스 종류 수정 (추가 / 삭제)'),
+            ),
+          ),
+          if (_gasEditorOpen)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.selectedBg,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '양식에 정의된 가스 종류는 기본으로 표시되며, 설비 사양에 맞게 '
+                    '이름·Spec을 수정하거나 행을 추가/삭제할 수 있습니다.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < item.tableRows.length; i++)
+                    _gasRowEditorTile(i, refresh),
+                  const SizedBox(height: 4),
+                  TextButton.icon(
+                    onPressed: () {
+                      final template = item.tableRows.isNotEmpty
+                          ? item.tableRows.last
+                          : null;
+                      item.tableRows.add(_duplicateGasRow(template, '새 가스'));
+                      refresh();
+                    },
+                    icon: const Icon(Icons.add),
+                    label: const Text('가스 행 추가 (마지막 행과 동일 Spec)'),
+                  ),
+                ],
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogCtx).pop(),
-                child: const Text('닫기'),
-              ),
-            ],
-          );
-        },
+        ],
       ),
     );
   }
@@ -3954,21 +3820,82 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (okNgRows.isEmpty && textRows.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (okNgRows.isNotEmpty)
-            OutlinedButton.icon(
-              onPressed: () => _confirmBulkOk(okNgRows),
-              icon: const Icon(Icons.done_all, size: 18),
-              label: Text('전체 OK 일괄 적용 (${okNgRows.length}건)'),
-            ),
-          if (textRows.isNotEmpty)
-            OutlinedButton.icon(
-              onPressed: () => _openBulkPasteDialog(textRows),
-              icon: const Icon(Icons.content_paste, size: 18),
-              label: Text('붙여넣기로 일괄 입력 (${textRows.length}건)'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (okNgRows.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => _confirmBulkOk(okNgRows),
+                  icon: const Icon(Icons.done_all, size: 18),
+                  label: Text('전체 OK 일괄 적용 (${okNgRows.length}건)'),
+                ),
+              if (textRows.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => setState(() {
+                    _bulkPasteOpen = !_bulkPasteOpen;
+                    if (_bulkPasteOpen) {
+                      _bulkPasteCtrl ??= TextEditingController();
+                      _bulkPasteCtrl!.text = textRows
+                          .map((r) => r.cells.isNotEmpty
+                              ? r.cells.first.textValue
+                              : '')
+                          .join('\n');
+                    }
+                  }),
+                  icon: Icon(
+                    _bulkPasteOpen ? Icons.close : Icons.content_paste,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _bulkPasteOpen
+                        ? '붙여넣기 닫기'
+                        : '붙여넣기로 일괄 입력 (${textRows.length}건)',
+                  ),
+                ),
+            ],
+          ),
+          if (_bulkPasteOpen && textRows.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.selectedBg,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '엑셀 등에서 값을 복사해 한 줄에 하나씩 붙여넣으세요. '
+                    '총 ${textRows.length}행이 순서대로(위에서 아래) 매칭됩니다.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _bulkPasteCtrl,
+                    maxLines: 8,
+                    minLines: 4,
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      hintText: '1행 값\n2행 값\n3행 값 ...',
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ElevatedButton(
+                      onPressed: () => _applyBulkPaste(textRows),
+                      child: const Text('적용'),
+                    ),
+                  ),
+                ],
+              ),
             ),
         ],
       ),
@@ -4014,55 +3941,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  Future<void> _openBulkPasteDialog(List<TableRowResult> rows) async {
-    final ctrl = TextEditingController(
-      text: rows
-          .map((r) => r.cells.isNotEmpty ? r.cells.first.textValue : '')
-          .join('\n'),
-    );
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('붙여넣기로 일괄 입력'),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '엑셀 등에서 값을 복사해 한 줄에 하나씩 붙여넣으세요. '
-                '총 ${rows.length}행이 순서대로(위에서 아래) 매칭됩니다.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: ctrl,
-                maxLines: 12,
-                minLines: 4,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  hintText: '1행 값\n2행 값\n3행 값 ...',
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('취소'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(ctrl.text),
-            child: const Text('적용'),
-          ),
-        ],
-      ),
-    );
-    if (result == null) return;
-    final lines = result.split('\n');
+  // 요청(모든 수기 입력 팝업 제거): 붙여넣기 일괄 입력도 팝업 대신 버튼
+  // 아래 펼쳐진 인라인 텍스트 영역(_bulkApplyBar)의 내용을 그대로 적용한다.
+  void _applyBulkPaste(List<TableRowResult> rows) {
+    final text = _bulkPasteCtrl?.text ?? '';
+    final lines = text.split('\n');
     var applied = 0;
     setState(() {
       for (var i = 0; i < rows.length && i < lines.length; i++) {
@@ -4071,8 +3954,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         final value = lines[i].trim();
         cell.textValue = value;
         _inlineTextCtrls[cell]?.text = value;
+        _textCtrls[cell]?.text = value;
         applied++;
       }
+      _bulkPasteOpen = false;
     });
     _save();
     if (!mounted) return;
@@ -4153,22 +4038,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       required ValueChanged<String> onChanged,
       VoidCallback? onApply,
     }) {
-      // [요청 반영: MFC Maker/P·N/S·N 펜 수기 입력] 펜 아이콘을 탭하면
-      // 키보드/펜 토글이 포함된 공용 다이얼로그(_showTextInputDialog)를 열어
-      // 긴 영숫자 텍스트(P/N, S/N 등)를 수기로 이어 써서 인식할 수 있다.
-      // Maker/P·N 필드는 기존 "일괄 적용(copy_all)" 아이콘이 suffixIcon을
-      // 이미 쓰고 있으므로, 두 아이콘을 Row로 함께 배치해 기능이 겹치지
-      // 않도록 한다.
-      Future<void> onPenTap() async {
-        final result = await _showTextInputDialog(
-          title: hint,
-          initialText: ctrl.text,
-        );
-        if (result != null) {
-          ctrl.text = result;
-          onChanged(result);
-        }
-      }
+      // 요청(모든 수기 입력 팝업 제거): 펜 아이콘을 탭하면 다이얼로그 대신
+      // 이 입력칸 바로 아래에 손글씨 패드를 펼쳐서(인라인) 보여준다. 긴
+      // P/N·S/N은 한 번에 쓰기 어려우므로, 이미 입력된 값이 있으면
+      // 이어붙이고 없으면 그대로 채운다(기존 팝업 동작과 동일).
+      final penKey = 'makerpnsn_${identityHashCode(cell)}_$hint';
+      final penOpen = _penOpenKeys.contains(penKey);
 
       final icons = <Widget>[
         if (onApply != null)
@@ -4181,57 +4056,99 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
         if (DigitalInkService.isSupported)
           Tooltip(
-            message: '펜으로 수기 입력',
+            message: penOpen ? '펜 입력 닫기' : '펜으로 수기 입력',
             child: InkWell(
-              onTap: onPenTap,
-              child: const Icon(Icons.edit, size: 14),
+              onTap: () => setState(() {
+                if (penOpen) {
+                  _penOpenKeys.remove(penKey);
+                } else {
+                  _penOpenKeys.add(penKey);
+                }
+              }),
+              child: Icon(
+                penOpen ? Icons.keyboard : Icons.edit,
+                size: 14,
+                color: penOpen ? AppColors.primary : null,
+              ),
             ),
           ),
       ];
 
       return SizedBox(
         width: colWidth,
-        height: 36,
-        child: TextField(
-          controller: ctrl,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: hint,
-            hintStyle: TextStyle(fontSize: 11, color: Colors.grey.shade400),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 4,
-              vertical: 6,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(6),
-              borderSide: BorderSide(color: AppColors.cardBorder),
-            ),
-            isCollapsed: false,
-            suffixIcon: icons.isEmpty
-                ? null
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < icons.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 2),
-                        icons[i],
-                      ],
-                    ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 36,
+              child: TextField(
+                controller: ctrl,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: hint,
+                  hintStyle: TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey.shade400,
                   ),
-            suffixIconConstraints: BoxConstraints(
-              minWidth: icons.length > 1 ? 40 : 22,
-              minHeight: 22,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 6,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    borderSide: BorderSide(color: AppColors.cardBorder),
+                  ),
+                  isCollapsed: false,
+                  suffixIcon: icons.isEmpty
+                      ? null
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < icons.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 2),
+                              icons[i],
+                            ],
+                          ],
+                        ),
+                  suffixIconConstraints: BoxConstraints(
+                    minWidth: icons.length > 1 ? 40 : 22,
+                    minHeight: 22,
+                  ),
+                ),
+                onChanged: onChanged,
+              ),
             ),
-          ),
-          onChanged: onChanged,
+            if (penOpen)
+              Container(
+                margin: const EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.selectedBg,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: HandwritingPad(
+                  isTextMode: true,
+                  onTextRecognized: (text) {
+                    ctrl.text = ctrl.text.isEmpty ? text : '${ctrl.text} $text';
+                    onChanged(ctrl.text);
+                    setState(() {});
+                  },
+                ),
+              ),
+          ],
         ),
       );
     }
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         field(
           ctrl: makerCtrl,
@@ -4317,67 +4234,50 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     }
   }
 
-  // 정해진 옵션(예: I/Fork, K/W, Original/Point Contact) 중 하나를 선택하는
-  // 셀. 자유 텍스트(_textCell)와 달리 오탈자 없이 빠르게 선택할 수 있도록
-  // 바텀시트에서 옵션 목록을 버튼으로 보여준다.
+  // 요청(모든 수기 입력 팝업 제거): 정해진 옵션(예: I/Fork, K/W,
+  // Original/Point Contact) 중 하나를 선택하는 셀. 바텀시트 팝업 대신
+  // 옵션 버튼들을 셀 자리에 바로 Wrap으로 펼쳐서 보여주고, 탭 한 번으로
+  // 바로 선택되도록 한다(선택 즉시 다른 패널이 열리지 않음).
   Widget _choiceCell(TableRowResult row, int ci, TableCellResult cell) {
-    return GestureDetector(
-      onTap: () async {
-        final options = row.choiceOptions;
-        if (options.isEmpty) return;
-        final result = await showModalBottomSheet<String>(
-          context: context,
-          builder: (ctx) => SafeArea(
-            child: Wrap(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                  child: Text(
-                    row.label,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                for (final opt in options)
-                  ListTile(
-                    title: Text(opt),
-                    trailing: cell.textValue == opt
-                        ? const Icon(Icons.check, color: AppColors.primary)
-                        : null,
-                    onTap: () => Navigator.of(ctx).pop(opt),
-                  ),
-              ],
+    final options = row.choiceOptions;
+    if (options.isEmpty) {
+      return const SizedBox(width: 84, height: 40);
+    }
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      alignment: WrapAlignment.center,
+      children: options.map((opt) {
+        final selected = cell.textValue == opt;
+        return InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () {
+            setState(() => cell.textValue = opt);
+            _save();
+          },
+          child: Container(
+            height: 36,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : AppColors.pending,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.cardBorder,
+              ),
+            ),
+            child: Text(
+              opt,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selected ? Colors.white : AppColors.pendingText,
+                fontWeight: FontWeight.w700,
+                fontSize: 11.5,
+              ),
             ),
           ),
         );
-        if (result != null) {
-          setState(() => cell.textValue = result);
-          _save();
-        }
-      },
-      child: Container(
-        width: 84,
-        height: 40,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(
-          color: cell.textValue.isEmpty
-              ? AppColors.pending
-              : AppColors.selectedBg,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Text(
-          cell.textValue.isEmpty ? '선택' : cell.textValue,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: cell.textValue.isEmpty
-                ? AppColors.pendingText
-                : AppColors.primary,
-            fontWeight: FontWeight.w700,
-            fontSize: 11.5,
-          ),
-        ),
-      ),
+      }).toList(),
     );
   }
 
@@ -4455,6 +4355,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
+  // 요청(모든 수기 입력 팝업 제거): 숫자 입력도 팝업(AlertDialog) 대신 표
+  // 셀 안에 바로 TextField로 입력한다. 값이 Spec을 벗어나면(outOfSpec)
+  // 배경을 빨강/초록으로 즉시 보여주던 기존 피드백은 테두리 색으로 대체.
   Widget _numberCell(TableRowResult row, int ci, TableCellResult cell) {
     final min = row.specMinFor(ci);
     final max = row.specMaxFor(ci);
@@ -4465,122 +4368,115 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         cell.numberValue != null &&
         ((min != null && cell.numberValue! < min) ||
             (max != null && cell.numberValue! > max));
-    final specHint = (min != null || max != null)
-        ? 'Spec ${min ?? "-∞"} ~ ${max ?? "+∞"}'
-        : (row.specText.isEmpty
-              ? null
-              : 'Spec ${stripSpecRedMarkers(row.specText)}');
-    return GestureDetector(
-      onTap: () async {
-        final ctrl = TextEditingController(
-          text: cell.numberRawText.isNotEmpty
-              ? cell.numberRawText
-              : (cell.numberValue?.toString() ?? ''),
-        );
-        final result = await showDialog<String>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(row.label),
-            content: TextField(
-              controller: ctrl,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-              decoration: InputDecoration(
-                suffixText: row.unit,
-                hintText: specHint,
-                helperText: '지수표기 가능 (예: 2.57e-3)',
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('취소'),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(ctx).pop(ctrl.text),
-                child: const Text('확인'),
-              ),
-            ],
-          ),
-        );
-        if (result != null) {
-          setState(() {
-            final trimmed = result.trim();
-            cell.numberValue = double.tryParse(trimmed);
-            cell.numberRawText = trimmed;
-          });
-          _save();
-        }
-      },
-      child: Container(
-        width: 72,
-        height: 40,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        decoration: BoxDecoration(
+    final ctrl = _numberCtrls.putIfAbsent(
+      cell,
+      () => TextEditingController(
+        text: cell.numberRawText.isNotEmpty
+            ? cell.numberRawText
+            : (cell.numberValue?.toString() ?? ''),
+      ),
+    );
+    final borderColor = cell.numberValue == null
+        ? AppColors.cardBorder
+        : (row.noOutOfSpecColoring
+              ? AppColors.cardBorder
+              : (outOfSpec ? AppColors.ng : AppColors.ok));
+    void apply(String v) {
+      final trimmed = v.trim();
+      cell.numberValue = double.tryParse(trimmed);
+      cell.numberRawText = trimmed;
+      setState(() {});
+      _save();
+    }
+
+    return SizedBox(
+      width: 86,
+      height: 40,
+      child: TextField(
+        controller: ctrl,
+        textAlign: TextAlign.center,
+        keyboardType: const TextInputType.numberWithOptions(
+          decimal: true,
+          signed: true,
+        ),
+        style: TextStyle(
           color: cell.numberValue == null
+              ? AppColors.pendingText
+              : AppColors.primary,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: cell.numberValue == null
               ? AppColors.pending
               : (row.noOutOfSpecColoring
                     ? AppColors.selectedBg
-                    : (outOfSpec ? AppColors.ng : AppColors.ok)),
-          borderRadius: BorderRadius.circular(8),
-          border: row.noOutOfSpecColoring
-              ? Border.all(color: AppColors.cardBorder)
-              : null,
-        ),
-        child: Text(
-          cell.numberDisplay,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: cell.numberValue == null
-                ? AppColors.pendingText
-                : (row.noOutOfSpecColoring ? AppColors.primary : Colors.white),
-            fontWeight: FontWeight.w700,
-            fontSize: 11.5,
+                    : (outOfSpec
+                          ? AppColors.ng.withValues(alpha: 0.12)
+                          : AppColors.ok.withValues(alpha: 0.12))),
+          hintText: '입력',
+          suffixText: row.unit,
+          suffixStyle: const TextStyle(fontSize: 10),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 6,
+            vertical: 6,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: borderColor),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: borderColor),
           ),
         ),
+        onChanged: apply,
       ),
     );
   }
 
+  // 요청(모든 수기 입력 팝업 제거): 자유 텍스트 셀도 팝업(AlertDialog)
+  // 대신 표 셀 안에 바로 TextField로 입력한다.
   Widget _textCell(TableRowResult row, int ci, TableCellResult cell) {
-    return GestureDetector(
-      onTap: () async {
-        final result = await _showTextInputDialog(
-          title: row.label,
-          initialText: cell.textValue,
-        );
-        if (result != null) {
-          setState(() => cell.textValue = result);
-          _save();
-        }
-      },
-      child: Container(
-        width: 84,
-        height: 40,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(
-          color: cell.textValue.isEmpty
+    final ctrl = _textCtrls.putIfAbsent(
+      cell,
+      () => TextEditingController(text: cell.textValue),
+    );
+    return SizedBox(
+      width: 88,
+      height: 40,
+      child: TextField(
+        controller: ctrl,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontWeight: FontWeight.w700,
+          fontSize: 11.5,
+          color: AppColors.primary,
+        ),
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: cell.textValue.isEmpty
               ? AppColors.pending
               : AppColors.selectedBg,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Text(
-          cell.textValue.isEmpty ? '입력' : cell.textValue,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: cell.textValue.isEmpty
-                ? AppColors.pendingText
-                : AppColors.primary,
-            fontWeight: FontWeight.w700,
-            fontSize: 11.5,
+          hintText: '입력',
+          hintStyle: TextStyle(fontSize: 11, color: Colors.grey.shade400),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 6,
+            vertical: 6,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: AppColors.cardBorder),
           ),
         ),
+        onChanged: (v) {
+          cell.textValue = v;
+          setState(() {});
+          _save();
+        },
       ),
     );
   }
@@ -4596,60 +4492,89 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       cell,
       () => TextEditingController(text: cell.textValue),
     );
+    // 요청(모든 수기 입력 팝업 제거): 펜 아이콘도 팝업 대신 바로 아래에
+    // 손글씨 패드를 펼쳐서 보여준다.
+    final penKey = 'inlinetext_${identityHashCode(cell)}';
+    final penOpen = _penOpenKeys.contains(penKey);
     return SizedBox(
       width: 150,
-      child: TextField(
-        controller: ctrl,
-        maxLines: 4,
-        minLines: 2,
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
-        decoration: InputDecoration(
-          isDense: true,
-          hintText: '입력',
-          hintStyle: TextStyle(fontSize: 11, color: Colors.grey.shade400),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 6,
-            vertical: 8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: ctrl,
+            maxLines: 4,
+            minLines: 2,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: '입력',
+              hintStyle: TextStyle(fontSize: 11, color: Colors.grey.shade400),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 8,
+              ),
+              filled: true,
+              fillColor: cell.textValue.isEmpty
+                  ? AppColors.pending
+                  : AppColors.selectedBg,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: AppColors.cardBorder),
+              ),
+              suffixIcon: DigitalInkService.isSupported
+                  ? Tooltip(
+                      message: penOpen ? '펜 입력 닫기' : '펜으로 쓰기',
+                      child: InkWell(
+                        onTap: () => setState(() {
+                          if (penOpen) {
+                            _penOpenKeys.remove(penKey);
+                          } else {
+                            _penOpenKeys.add(penKey);
+                          }
+                        }),
+                        child: Icon(
+                          penOpen ? Icons.keyboard : Icons.edit,
+                          size: 16,
+                          color: penOpen ? AppColors.primary : null,
+                        ),
+                      ),
+                    )
+                  : null,
+              suffixIconConstraints: const BoxConstraints(
+                minWidth: 28,
+                minHeight: 28,
+              ),
+            ),
+            onChanged: (v) {
+              cell.textValue = v;
+              _save();
+            },
           ),
-          filled: true,
-          fillColor: cell.textValue.isEmpty
-              ? AppColors.pending
-              : AppColors.selectedBg,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: AppColors.cardBorder),
-          ),
-          suffixIcon: DigitalInkService.isSupported
-              ? Tooltip(
-                  message: '펜으로 쓰기',
-                  child: InkWell(
-                    onTap: () async {
-                      final result = await _showTextInputDialog(
-                        title: row.label,
-                        initialText: cell.textValue,
-                      );
-                      if (result != null) {
-                        setState(() {
-                          cell.textValue = result;
-                          ctrl.text = result;
-                        });
-                        _save();
-                      }
-                    },
-                    child: const Icon(Icons.edit, size: 16),
-                  ),
-                )
-              : null,
-          suffixIconConstraints: const BoxConstraints(
-            minWidth: 28,
-            minHeight: 28,
-          ),
-        ),
-        onChanged: (v) {
-          cell.textValue = v;
-          _save();
-        },
+          if (penOpen)
+            Container(
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.selectedBg,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: HandwritingPad(
+                isTextMode: true,
+                onTextRecognized: (text) {
+                  final merged = ctrl.text.isEmpty
+                      ? text
+                      : '${ctrl.text} $text';
+                  ctrl.text = merged;
+                  cell.textValue = merged;
+                  _save();
+                  setState(() {});
+                },
+              ),
+            ),
+        ],
       ),
     );
   }
