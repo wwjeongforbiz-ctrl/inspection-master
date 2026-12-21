@@ -4402,7 +4402,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         style: TextStyle(
           color: cell.numberValue == null
               ? AppColors.pendingText
-              : AppColors.primary,
+              : (row.noOutOfSpecColoring ? AppColors.primary : Colors.white),
           fontWeight: FontWeight.w700,
           fontSize: 12,
         ),
@@ -4413,12 +4413,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               ? AppColors.pending
               : (row.noOutOfSpecColoring
                     ? AppColors.selectedBg
-                    : (outOfSpec
-                          ? AppColors.ng.withValues(alpha: 0.12)
-                          : AppColors.ok.withValues(alpha: 0.12))),
+                    : (outOfSpec ? AppColors.ng : AppColors.ok)),
           hintText: '입력',
           suffixText: row.unit,
-          suffixStyle: const TextStyle(fontSize: 10),
+          suffixStyle: TextStyle(
+            fontSize: 10,
+            color: cell.numberValue == null || row.noOutOfSpecColoring
+                ? null
+                : Colors.white,
+          ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 6,
             vertical: 6,
@@ -4430,6 +4433,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide(color: borderColor),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: borderColor, width: 2),
           ),
         ),
         onChanged: apply,
