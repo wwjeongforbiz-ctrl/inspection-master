@@ -548,6 +548,7 @@ class DataService extends ChangeNotifier {
     _resyncMfcSnMakerPnSnFields();
     _resyncEdgeRingSeasoningLabels();
     _resyncTmWaferSensorRows();
+    _resyncGasBoxDpRows();
     notifyListeners();
   }
 
@@ -628,6 +629,22 @@ class DataService extends ChangeNotifier {
 
   void _resyncMaglevReferenceRows() {
     for (final templateId in _kMaglevReferenceRowTemplateIds) {
+      _resyncRowsByLabel(templateId);
+    }
+  }
+
+  /// 버그 수정(v58): rtp_2_27_gasbox_dp(및 copyWith 파생 lprr_2_27_
+  /// gasbox_dp)가 PM2/PM3 Alarm 행 2개만 정의되어 있어, 원본 문서처럼
+  /// PM1 Alarm + GUI-Gauge 값 매칭 여부(PM1~3) 4개 행이 누락된 채로
+  /// 보이는 문제를 수정했다. 최신 템플릿 기준(6행)으로 기존 세션에
+  /// 누락된 행을 라벨 매칭으로 복원한다(_resyncRowsByLabel 재사용).
+  static const List<String> _kGasBoxDpTemplateIds = [
+    'rtp_2_27_gasbox_dp',
+    'lprr_2_27_gasbox_dp',
+  ];
+
+  void _resyncGasBoxDpRows() {
+    for (final templateId in _kGasBoxDpTemplateIds) {
       _resyncRowsByLabel(templateId);
     }
   }

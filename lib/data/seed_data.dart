@@ -8939,7 +8939,17 @@ class SeedData {
         title: '2.31 Gas Box DP Check',
         shortTitle: 'Gas Box DP',
         columns: const ['결과'],
-        rows: [_okRow('PM2', 'Alarm 동작 유무'), _okRow('PM3', 'Alarm 동작 유무')],
+        // 버그 수정: PM1 Alarm 행과 GUI-Gauge 값 매칭 여부(PM1~3) 행 3개가
+        // 누락되어 원본 문서(6개 Check Point)와 달리 PM2/PM3 Alarm 2개만
+        // 표시되고 있었다. lr_2_27_gasbox_dp와 동일한 6행 구성으로 복원.
+        rows: [
+          _okRow('PM1 Alarm 동작 유무', 'Alarm 동작 유무'),
+          _okRow('PM2 Alarm 동작 유무', 'Alarm 동작 유무'),
+          _okRow('PM3 Alarm 동작 유무', 'Alarm 동작 유무'),
+          _okRow('PM1 GUI-Gauge 값 매칭 여부', 'GUI-Gauge 값 매칭 여부'),
+          _okRow('PM2 GUI-Gauge 값 매칭 여부', 'GUI-Gauge 값 매칭 여부'),
+          _okRow('PM3 GUI-Gauge 값 매칭 여부', 'GUI-Gauge 값 매칭 여부'),
+        ],
       ),
       _tableItem(
         id: 'rtp_2_28_processed_sn',
