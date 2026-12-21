@@ -8040,8 +8040,8 @@ class SeedData {
       _tableItem(
         id: 'rtp_2_6a_gas_rear_time',
         order: 18,
-        title: '2.7 Gas Rear Time Flow Test',
-        shortTitle: 'Gas Rear Time Flow',
+        title: '2.7 Gas Real Time Flow Test',
+        shortTitle: 'Gas Real Time Flow',
         description:
             'PM1/PM2/PM3 각 가스별 0slm→MAX값, MAX값→0slm 응답 시간을 확인하세요. (< 0.8sec)',
         columns: const [
