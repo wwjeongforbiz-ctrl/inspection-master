@@ -4574,8 +4574,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       cell,
       () => TextEditingController(text: cell.textValue),
     );
+    // 버그 수정("Serial, Host/Firmware Ver. 내용이 짤려 있어"): 셀 고정폭이
+    // 88px이라, dataColumnScale로 열 슬롯 자체는 넓혀도(예: Pyrometer S/N
+    // Check의 144px) 그 안의 입력 캡슐은 좁은 채로 남아 값이 잘려 보였다.
+    // 슬롯 폭(_dataColWidth)에서 좌우 여백만 뺀 만큼 캡슐도 함께 넓힌다.
+    final cellWidth = math.max(88.0, _dataColWidth - 8);
     return SizedBox(
-      width: 88,
+      width: cellWidth,
       height: 40,
       child: TextField(
         controller: ctrl,
