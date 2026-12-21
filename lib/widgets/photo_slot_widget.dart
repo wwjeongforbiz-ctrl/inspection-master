@@ -81,8 +81,7 @@ class _PhotoSlotWidgetState extends State<PhotoSlotWidget> {
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: Text(
-                  '보안 정책으로 아래 선택창이 차단된다면, 화면 캡처(Win+Shift+S 등) 후 '
-                  '이 사진 칸에 마우스를 올리고 Ctrl+V를 눌러도 바로 첨부됩니다.',
+                  '이 사진 칸에 마우스를 올리고 Ctrl+V를 누르면 바로 사진이 첨부됩니다.',
                   style: TextStyle(fontSize: 12, color: Colors.black54),
                 ),
               ),
