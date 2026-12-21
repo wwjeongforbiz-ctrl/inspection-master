@@ -1203,13 +1203,13 @@ class SeedData {
         rows: [
           _textRow2('PM1', '1', 0),
           _textRow2('PM1', '2&3', 0),
-          _textRow2('PM1', '4&5', 0),
+          _textRow2('PM1', '4(5)&5(7)', 0),
           _textRow2('PM2', '1', 1),
           _textRow2('PM2', '2&3', 1),
-          _textRow2('PM2', '4&5', 1),
+          _textRow2('PM2', '4(5)&5(7)', 1),
           _textRow2('PM3', '1', 2),
           _textRow2('PM3', '2&3', 2),
-          _textRow2('PM3', '4&5', 2),
+          _textRow2('PM3', '4(5)&5(7)', 2),
         ],
       ),
       _tableItem(
@@ -3000,10 +3000,10 @@ class SeedData {
         rows: [
           _textRow2('PM1', '1'),
           _textRow2('PM1', '2&3'),
-          _textRow2('PM1', '5&7'),
+          _textRow2('PM1', '4(5)&5(7)'),
           _textRow2('PM2', '1'),
           _textRow2('PM2', '2&3'),
-          _textRow2('PM2', '5&7'),
+          _textRow2('PM2', '4(5)&5(7)'),
         ],
       ),
       _tableItem(
@@ -8385,13 +8385,13 @@ class SeedData {
         rows: [
           _textRow2('PM1', '1', 0),
           _textRow2('PM1', '2&3', 0),
-          _textRow2('PM1', '4&5', 0),
+          _textRow2('PM1', '4(5)&5(7)', 0),
           _textRow2('PM2', '1', 1),
           _textRow2('PM2', '2&3', 1),
-          _textRow2('PM2', '4&5', 1),
+          _textRow2('PM2', '4(5)&5(7)', 1),
           _textRow2('PM3', '1', 2),
           _textRow2('PM3', '2&3', 2),
-          _textRow2('PM3', '4&5', 2),
+          _textRow2('PM3', '4(5)&5(7)', 2),
         ],
       ),
       _tableItem(
@@ -10523,10 +10523,10 @@ class SeedData {
         rows: [
           _textRow2('PM1', '1', 0),
           _textRow2('PM1', '2&3', 0),
-          _textRow2('PM1', '4&5', 0),
+          _textRow2('PM1', '4(5)&5(7)', 0),
           _textRow2('PM2', '1', 1),
           _textRow2('PM2', '2&3', 1),
-          _textRow2('PM2', '4&5', 1),
+          _textRow2('PM2', '4(5)&5(7)', 1),
         ],
       ),
       lr['lr_2_15_blackbody']!.copyWith(

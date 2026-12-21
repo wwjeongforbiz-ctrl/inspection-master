@@ -1285,13 +1285,25 @@ class DataService extends ChangeNotifier {
         // 최신 템플릿 값으로 항상 동기화한다(세션에 이미 입력된 값이
         // 있는 다른 필드는 그대로 보존, imageNote 문구만 갱신).
         if (t.tableRows.isNotEmpty && item.tableRows.isNotEmpty) {
-          final tmplByLabel = <String, TableRowTemplate>{};
+          // 버그 수정: 2.17 Pyrometer S/N Check처럼 같은 라벨(예: "PM1")을
+          // 가진 행이 한 항목 안에 여러 개(Pyro 1 / 2&3 / 4&5) 존재하는
+          // 경우, 예전 코드는 putIfAbsent로 라벨당 템플릿 행 1개만 남겨
+          // 모든 동일 라벨 행의 specText(Pyro. No)가 첫 번째 값으로
+          // 덮어써지는 문제가 있었다(예: 전부 "1"로 표시됨). 라벨별 큐를
+          // 만들어 등장 순서대로 하나씩 소비하도록 수정해 N번째 "PM1" 행은
+          // 템플릿의 N번째 "PM1" 행과 매칭되게 한다.
+          final tmplByLabel = <String, List<TableRowTemplate>>{};
           for (final tr in t.tableRows) {
-            tmplByLabel.putIfAbsent(tr.label, () => tr);
+            tmplByLabel.putIfAbsent(tr.label, () => []).add(tr);
           }
+          final labelCursor = <String, int>{};
           for (final r in item.tableRows) {
-            final tr = tmplByLabel[r.label];
-            if (tr == null) continue;
+            final queue = tmplByLabel[r.label];
+            if (queue == null || queue.isEmpty) continue;
+            final idx = labelCursor[r.label] ?? 0;
+            if (idx >= queue.length) continue;
+            labelCursor[r.label] = idx + 1;
+            final tr = queue[idx];
             if (r.imageNote != tr.imageNote) {
               r.imageNote = tr.imageNote;
               changed = true;
