@@ -4032,6 +4032,24 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     _save();
   }
 
+  // 같은 PM(pmIndex) 안에서 맨 위 첫 번째 MFC 행에 Maker를 입력하면, 같은 PM
+  // 안의 나머지 모든 MFC 행에도 자동으로 동일한 Maker 값을 채운다. 개별 PM
+  // 안에서는 MFC 제조사가 보통 모두 동일하기 때문. 기존 "복사 아이콘"(다른
+  // PM에 일괄 적용하는 _applyToGroup)과는 별개 기능으로, 축이 다르다
+  // (기존: PM 간 가로 복사, 신규: 같은 PM 안 세로 자동 전파).
+  void _autoFillMakerWithinPm(TableRowResult row, String maker) {
+    final pmIndex = row.pmIndex;
+    if (pmIndex == null) return;
+    for (final other in item.tableRows) {
+      if (other == row || other.pmIndex != pmIndex || !other.makerPnSn) {
+        continue;
+      }
+      final otherCell = other.cells.first;
+      otherCell.makerValue = maker;
+      _ctrlFor(_makerCtrls, otherCell, maker).text = maker;
+    }
+  }
+
   // Maker/P·N/S·N 3필드 입력 셀 (MFC S/N Check 등). 원본 문서와 동일하게
   // Maker/P·N/S·N을 3개의 개별 열로 그 자리에서 바로 입력한다. groupKey가
   // 있는 행은 Maker/P·N 입력란에 작은 복사 아이콘이 붙어 탭 한 번으로
@@ -4042,6 +4060,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ? _dataColWidth * colCount / 3
         : _dataColWidth;
     final canBulk = row.groupKey != null;
+    // 같은 pmIndex를 가진 makerPnSn 행들 중 item.tableRows 상 가장 먼저
+    // 나오는 행인지 판별한다(= 해당 PM 안에서 "맨 위" 행).
+    final isFirstInPm =
+        row.pmIndex != null &&
+        item.tableRows.firstWhere(
+              (r) => r.pmIndex == row.pmIndex && r.makerPnSn,
+              orElse: () => row,
+            ) ==
+            row;
     final makerCtrl = _ctrlFor(_makerCtrls, cell, cell.makerValue);
     final pnCtrl = _ctrlFor(_pnCtrls, cell, cell.pnValue);
     final snCtrl = _ctrlFor(_snCtrls, cell, cell.snValue);
@@ -4169,6 +4196,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           hint: 'Maker',
           onChanged: (v) {
             cell.makerValue = v;
+            if (isFirstInPm) _autoFillMakerWithinPm(row, v);
             _save();
           },
           onApply: canBulk
