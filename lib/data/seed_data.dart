@@ -1927,37 +1927,24 @@ class SeedData {
         order: 60,
         title: '4.1 Hot Cycle Test (100 wafers / Chamber)',
         shortTitle: 'Hot Cycle Test',
+        // 버그 수정("PM1,2,3가 열 제목으로 구분되어 있는데도 행으로 또
+        // 추가돼 있다"): columns가 이미 ['PM1','PM2','PM3']로 PM별 열을
+        // 나누고 있으므로, 행 라벨에까지 'PM1 '/'PM2 '/'PM3 ' 접두어를
+        // 붙이면 Recipe/Heater Pressure/Hot Cycle Wafer/Error가 PM별로
+        // 3번씩 중복 표시된다. 원본 문서(Module/Recipe/Heater
+        // Pressure/Hot Cycle Wafer/Error 발생 유무 열 1세트)처럼 공통
+        // Check Point 4행 + PM1/PM2/PM3 열 입력으로 복원.
         rows: [
-          _textRow('PM1 Recipe', '600℃ 30S'),
+          _textRow('Recipe', '600℃ 30S'),
           _numRow(
-            'PM1 Heater Pressure(Soak : 3~5Torr)',
+            'Heater Pressure(Soak : 3~5Torr)',
             spec: '3~5Torr',
             min: 3,
             max: 5,
             unit: 'Torr',
           ),
-          _numRow('PM1 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
-          _okRow('PM1 Error 발생 유/무', '무'),
-          _textRow('PM2 Recipe', '600℃ 30S'),
-          _numRow(
-            'PM2 Heater Pressure(Soak : 3~5Torr)',
-            spec: '3~5Torr',
-            min: 3,
-            max: 5,
-            unit: 'Torr',
-          ),
-          _numRow('PM2 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
-          _okRow('PM2 Error 발생 유/무', '무'),
-          _textRow('PM3 Recipe', '600℃ 30S'),
-          _numRow(
-            'PM3 Heater Pressure(Soak : 3~5Torr)',
-            spec: '3~5Torr',
-            min: 3,
-            max: 5,
-            unit: 'Torr',
-          ),
-          _numRow('PM3 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
-          _okRow('PM3 Error 발생 유/무', '무'),
+          _numRow('Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
+          _okRow('Error 발생 유/무', '무'),
         ],
       ),
       _tableItem(
@@ -9180,37 +9167,20 @@ class SeedData {
         order: 63,
         title: '4.1 Hot Cycle Test (100 wafers / Chamber)',
         shortTitle: 'Hot Cycle Test',
+        // 버그 수정: lr_4_1_hot_cycle과 동일한 PM 접두어 중복 문제.
+        // columns(PM1/PM2/PM3)가 이미 열을 나누므로 행 라벨에서 PM
+        // 접두어를 제거하고 공통 Check Point 4행으로 축소.
         rows: [
-          _textRow('PM1 Recipe', '1000℃ 30S'),
+          _textRow('Recipe', '1000℃ 30S'),
           _numRow(
-            'PM1 Heater Pressure(Soak : 3~5Torr)',
+            'Heater Pressure(Soak : 3~5Torr)',
             spec: '3~5Torr',
             min: 3,
             max: 5,
             unit: 'Torr',
           ),
-          _numRow('PM1 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
-          _okRow('PM1 Error 발생 유/무', '무'),
-          _textRow('PM2 Recipe', '1000℃ 30S'),
-          _numRow(
-            'PM2 Heater Pressure(Soak : 3~5Torr)',
-            spec: '3~5Torr',
-            min: 3,
-            max: 5,
-            unit: 'Torr',
-          ),
-          _numRow('PM2 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
-          _okRow('PM2 Error 발생 유/무', '무'),
-          _textRow('PM3 Recipe', '1000℃ 30S'),
-          _numRow(
-            'PM3 Heater Pressure(Soak : 3~5Torr)',
-            spec: '3~5Torr',
-            min: 3,
-            max: 5,
-            unit: 'Torr',
-          ),
-          _numRow('PM3 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
-          _okRow('PM3 Error 발생 유/무', '무'),
+          _numRow('Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
+          _okRow('Error 발생 유/무', '무'),
         ],
       ),
       _tableItem(
@@ -10700,6 +10670,8 @@ class SeedData {
 
       // ===== PART IIII PROCESS TEST =====
       // 4.1 Hot Cycle Test: PM1/PM2만 존재, Recipe 800℃15S (LR은 600℃30S)
+      // 버그 수정: columns(pmCols2=PM1/PM2)가 이미 열을 나누므로 행
+      // 라벨에서 PM 접두어를 제거하고 공통 Check Point 3행으로 축소.
       _tableItem(
         id: 'rpna_kr_4_1_hot_cycle',
         order: 44,
@@ -10707,14 +10679,10 @@ class SeedData {
         shortTitle: 'Hot Cycle Test',
         columns: pmCols2,
         rows: [
-          _textRow('PM1 Recipe', '800℃ 15S'),
-          _okRow('PM1 200 Wafers 유/무', '유/무'),
-          _numRow('PM1 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
-          _okRow('PM1 Error 발생 유/무', '무'),
-          _textRow('PM2 Recipe', '800℃ 15S'),
-          _okRow('PM2 200 Wafers 유/무', '유/무'),
-          _numRow('PM2 Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
-          _okRow('PM2 Error 발생 유/무', '무'),
+          _textRow('Recipe', '800℃ 15S'),
+          _okRow('200 Wafers 유/무', '유/무'),
+          _numRow('Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
+          _okRow('Error 발생 유/무', '무'),
         ],
       ),
       // 4.2 RTO Profile: 라벨만 존재(PM1,PM2,PM3), 체크 항목 없음
