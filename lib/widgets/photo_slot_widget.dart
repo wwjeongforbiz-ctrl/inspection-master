@@ -33,6 +33,14 @@ class PhotoSlotWidget extends StatefulWidget {
   State<PhotoSlotWidget> createState() => _PhotoSlotWidgetState();
 }
 
+// [버그 수정] showModalBottomSheet<ImageSource>는 "사진 삭제"를 눌러도,
+// 바깥을 탭하거나 뒤로가기로 그냥 닫아도 똑같이 null을 반환한다. 이 둘을
+// 구분하지 못해 사진이 있는 칸을 클릭한 뒤 아무것도 선택하지 않고 창을
+// 닫기만 해도 사진이 삭제되는 문제가 있었다("사진 위에서 클릭하면 사진이
+// 사라짐"). "삭제"만의 전용 값을 둬서 명시적으로 삭제를 선택했을 때만
+// 지우고, 그냥 닫혔을 때는 기존 사진을 그대로 유지하도록 구분한다.
+enum _PickAction { camera, gallery, delete }
+
 class _PhotoSlotWidgetState extends State<PhotoSlotWidget> {
   bool _dragHovering = false;
 
