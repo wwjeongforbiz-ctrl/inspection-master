@@ -1162,13 +1162,6 @@ class SeedData {
         title: '2.14 Pyrometer Setting Check (OK / NG)',
         shortTitle: 'Pyrometer Setting',
         description: '아래 참고 사진(원본)과 동일하게 설정되어 있는지 확인 후 OK/NG 판정',
-        // 요청(재배치): 예전에는 아래 두 설명이 item.footnote 하나로 통합되어
-        // 표 하단에 뭉쳐서 표시되었는데, 실제로는 각각 서로 다른 참고 사진에
-        // 대한 설명이라 헷갈린다는 지적을 받았다(스크린샷으로 확인).
-        // "Excel sheet 붙여넣기/Re-Calibration→OK" 설명은 Cavity Factor
-        // Table 사진에 대한 것이고, "654℃/828℃" 설명은 Gain Options 사진에
-        // 대한 것이므로, 각 행의 imageNote로 분리해서 해당 사진 바로 아래에
-        // 표시되도록 재구성했다.
         rows: [
           TableRowTemplate(
             label: 'Set up 항목',
@@ -1188,26 +1181,6 @@ class SeedData {
               'assets/reference/pyro_io_pyrometer1.jpg',
               'assets/reference/pyro_io_pyrometer235.jpg',
             ],
-          ),
-          TableRowTemplate(
-            label: 'Cavity Factor Table',
-            specText: '사진 참조',
-            referenceImageUrls: const [
-              'assets/reference/pyro_cavity_factor_table.jpg',
-            ],
-            imageNote:
-                '※ 각 Pyrometer Cavity factor table을 복사하여 Excel sheet에 순서대로 붙여넣기. '
-                'Excel sheet 첫 칸이 <Re-Calibration → OK>로 전환되면 Cavity factor table 정상.',
-          ),
-          TableRowTemplate(
-            label: 'Gain Options',
-            specText: '사진 참조',
-            referenceImageUrls: const [
-              'assets/reference/pyro_gain_options.jpg',
-            ],
-            imageNote:
-                '※ 12MP RTN 설비의 경우, 700℃ 이하에서 가장 높은 값 설정 (예: 654℃) / '
-                '12LR RTS 설비의 경우, 전체에서 가장 높은 값으로 설정 (예: 828℃)',
           ),
         ],
       ),
@@ -8371,13 +8344,6 @@ class SeedData {
         title: '2.16 Pyrometer Setting Check (OK / NG)',
         shortTitle: 'Pyrometer Setting',
         description: '아래 참고 사진(원본)과 동일하게 설정되어 있는지 확인 후 OK/NG 판정',
-        // 요청(재배치): 예전에는 아래 두 설명이 item.footnote 하나로 통합되어
-        // 표 하단에 뭉쳐서 표시되었는데, 실제로는 각각 서로 다른 참고 사진에
-        // 대한 설명이라 헷갈린다는 지적을 받았다(스크린샷으로 확인).
-        // "Excel sheet 붙여넣기/Re-Calibration→OK" 설명은 Cavity Factor
-        // Table 사진에 대한 것이고, "654℃/828℃" 설명은 Gain Options 사진에
-        // 대한 것이므로, 각 행의 imageNote로 분리해서 해당 사진 바로 아래에
-        // 표시되도록 재구성했다.
         rows: [
           TableRowTemplate(
             label: 'Set up 항목',
@@ -8397,26 +8363,6 @@ class SeedData {
               'assets/reference/pyro_io_pyrometer1.jpg',
               'assets/reference/pyro_io_pyrometer235.jpg',
             ],
-          ),
-          TableRowTemplate(
-            label: 'Cavity Factor Table',
-            specText: '사진 참조',
-            referenceImageUrls: const [
-              'assets/reference/pyro_cavity_factor_table.jpg',
-            ],
-            imageNote:
-                '※ 각 Pyrometer Cavity factor table을 복사하여 Excel sheet에 순서대로 붙여넣기. '
-                'Excel sheet 첫 칸이 <Re-Calibration → OK>로 전환되면 Cavity factor table 정상.',
-          ),
-          TableRowTemplate(
-            label: 'Gain Options',
-            specText: '사진 참조',
-            referenceImageUrls: const [
-              'assets/reference/pyro_gain_options.jpg',
-            ],
-            imageNote:
-                '※ 12MP RTN 설비의 경우, 700℃ 이하에서 가장 높은 값 설정 (예: 654℃) / '
-                '12LR RTS 설비의 경우, 전체에서 가장 높은 값으로 설정 (예: 828℃)',
           ),
         ],
       ),

@@ -393,7 +393,9 @@ class DataService extends ChangeNotifier {
     // v56: K-Maglev Check (6) - Parameter Setting Check 항목들에서 불필요한
     // "부상 Parking Para"/"전류제한시간증가" 사진 참조 행(및 참고 이미지
     // 라벨)을 제거했다. seedVersion을 올려 재시딩한다.
-    const seedVersion = 56;
+    // v57: LR/LPRR/RTP/CXMT 계열 "Pyrometer Setting Check" 항목에서 불필요한
+    // "Cavity Factor Table"/"Gain Options" 사진 참조 행을 제거했다.
+    const seedVersion = 57;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
