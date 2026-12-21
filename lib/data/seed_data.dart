@@ -1139,22 +1139,6 @@ class SeedData {
             'MOSFET 전압 체크 (붉은색만 확인)',
             '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
           ),
-          TableRowTemplate(
-            label: '부상 Parking Para',
-            specText: '사진 참조',
-            merged: true,
-            referenceImageUrls: const [
-              'assets/reference/maglev_parking_para.jpg',
-            ],
-          ),
-          TableRowTemplate(
-            label: '전류제한시간증가',
-            specText: '사진 참조',
-            merged: true,
-            referenceImageUrls: const [
-              'assets/reference/maglev_current_limit_time_increase.jpg',
-            ],
-          ),
         ],
       ),
       _tableItem(
@@ -2985,8 +2969,6 @@ class SeedData {
           'Maglev Phase Angle Set Check',
           'Maglev Hall Optimize Option',
           'Maglev X,Y,Z Sensor Check',
-          '부상 Parking Para',
-          '전류제한시간증가',
         ],
       ),
       _tableItem(
@@ -4235,8 +4217,6 @@ class SeedData {
           'Maglev Phase Angle Set Check',
           'Maglev Hall Optimize Option',
           'Maglev X,Y,Z Sensor Check',
-          '부상 Parking Para',
-          '전류제한시간증가',
         ],
       ),
       sec['mp_2_20_baseplate_wafer']!.copyWith(
@@ -8367,22 +8347,6 @@ class SeedData {
           _okRow(
             'MOSFET 전압 체크 (붉은색만 확인)',
             '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
-          ),
-          TableRowTemplate(
-            label: '부상 Parking Para',
-            specText: '사진 참조',
-            merged: true,
-            referenceImageUrls: const [
-              'assets/reference/maglev_parking_para.jpg',
-            ],
-          ),
-          TableRowTemplate(
-            label: '전류제한시간증가',
-            specText: '사진 참조',
-            merged: true,
-            referenceImageUrls: const [
-              'assets/reference/maglev_current_limit_time_increase.jpg',
-            ],
           ),
         ],
       ),

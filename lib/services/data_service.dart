@@ -390,7 +390,10 @@ class DataService extends ChangeNotifier {
     // 제목의 오타(Rear → Real)를 수정했으나 seedVersion을 올리지 않아
     // 기존에 이미 시딩된 기기/브라우저에는 반영되지 않는 문제가 있었다.
     // seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 55;
+    // v56: K-Maglev Check (6) - Parameter Setting Check 항목들에서 불필요한
+    // "부상 Parking Para"/"전류제한시간증가" 사진 참조 행(및 참고 이미지
+    // 라벨)을 제거했다. seedVersion을 올려 재시딩한다.
+    const seedVersion = 56;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
