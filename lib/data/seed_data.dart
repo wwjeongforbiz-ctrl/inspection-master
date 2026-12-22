@@ -2071,7 +2071,10 @@ class SeedData {
         order: 67,
         title: 'ELEC SETTING / JUMPER CONNECTOR CHECK',
         shortTitle: 'ELEC Setting/Jumper',
-        columns: const ['설정값/결과'],
+        // 버그 수정(v61): 원본 문서는 Check Result가 PM1/PM2/PM3 3개 열로
+        // 구분되어 각각 독립적으로 OK/NG를 판정하는데, 예전 코드는
+        // columns를 단일 열(['설정값/결과'])로 잘못 지정해 PM 구분이 사라져
+        // 있었다. 기본값(PM1/PM2/PM3)을 그대로 써도록 columns 지정을 제거.
         rows: _elecSettingJumperRows(),
         // 요청: 표 하단 참고 사진(다이얼 설정/Jumper Connector 사진)이 다른
         // 항목보다 크게 느껴진다는 피드백에 따라 70% 크기로 축소.
@@ -9362,7 +9365,10 @@ class SeedData {
         order: 71,
         title: 'ELEC SETTING / JUMPER CONNECTOR CHECK',
         shortTitle: 'ELEC Setting/Jumper',
-        columns: const ['설정값/결과'],
+        // 버그 수정(v61): 원본 문서는 Check Result가 PM1/PM2/PM3 3개 열로
+        // 구분되어 각각 독립적으로 OK/NG를 판정하는데, 예전 코드는
+        // columns를 단일 열(['설정값/결과'])로 잘못 지정해 PM 구분이 사라져
+        // 있었다. 기본값(PM1/PM2/PM3)을 그대로 써도록 columns 지정을 제거.
         rows: _elecSettingJumperRows(),
         // 요청: 표 하단 참고 사진(다이얼 설정/Jumper Connector 사진)이 다른
         // 항목보다 크게 느껴진다는 피드백에 따라 70% 크기로 축소.

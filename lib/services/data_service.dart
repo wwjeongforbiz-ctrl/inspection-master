@@ -407,7 +407,11 @@ class DataService extends ChangeNotifier {
     // v60: ELEC SETTING / JUMPER CONNECTOR CHECK 원본 대조 결과, Check
     // Result가 PM1/PM2/PM3별 OK/NG(일부 N/A)인데 대부분의 행이 자유 텍스트
     // 입력(_textRow)으로 잘못 구현되어 있던 것을 OK/NG(_okRow)로 전환
-    const seedVersion = 60;
+    // v61: ELEC SETTING / JUMPER CONNECTOR CHECK 표가 PM1/PM2/PM3 3열이
+    // 아니라 단일 열(['설정값/결과'])로 잘못 지정되어 있던 것을 기본값
+    // (PM1/PM2/PM3)으로 수정. 기존 세션은 _resyncElecSettingJumperColumns()
+    // 에서 별도로 열 개수를 동기화한다.
+    const seedVersion = 61;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -557,6 +561,7 @@ class DataService extends ChangeNotifier {
     _resyncTmWaferSensorRows();
     _resyncGasBoxDpRows();
     _resyncHotCycleTestRows();
+    _resyncElecSettingJumperColumns();
     notifyListeners();
   }
 
@@ -1291,6 +1296,56 @@ class DataService extends ChangeNotifier {
           }
           item.tableRows = rebuilt;
           item.tableColumns = template.tableColumns;
+          _sessionsBox.put(session.id, session.toJson());
+        }
+      }
+    }
+  }
+
+  /// v61 버그 수정: ELEC SETTING / JUMPER CONNECTOR CHECK는 원본 문서상
+  /// Check Result가 PM1/PM2/PM3 3개 열로 구분되어야 하는데, 예전
+  /// seed_data.dart는 columns를 단일 열(['설정값/결과'])로 잘못 지정해
+  /// PM 구분이 사라져 있었다. seed_data.dart에서는 columns 지정을 제거해
+  /// 기본값(PM1/PM2/PM3)이 적용되도록 고쳤지만, 이미 생성된 기존 세션은
+  /// item.tableColumns와 각 행의 cells 배열 길이가 1로 저장되어 있어
+  /// _resyncItemTextFromTemplates()의 cellKindStr 비교만으로는 열 개수
+  /// 변경이 반영되지 않는다. 여기서 templateId 기준으로 tableColumns 길이가
+  /// 달라졌으면 각 행의 cells 배열을 새 열 개수에 맞게 재생성한다(열 개수
+  /// 자체가 바뀌므로 예전 단일 열 입력값은 새 PM1/PM2/PM3 열에 의미상
+  /// 대응시킬 수 없어 보존하지 않고 빈 값으로 초기화한다).
+  static const List<String> _kElecSettingJumperTemplateIds = [
+    'lr_6_elec_setting_jumper',
+    'rtp_6_elec_setting_jumper',
+    'lprr_6_elec_setting_jumper',
+    'rpna_kr_6_elec_setting_jumper',
+  ];
+
+  void _resyncElecSettingJumperColumns() {
+    for (final templateId in _kElecSettingJumperTemplateIds) {
+      InspectionItemTemplate? template;
+      for (final set in templateSets) {
+        for (final t in set.items) {
+          if (t.id == templateId) {
+            template = t;
+            break;
+          }
+        }
+        if (template != null) break;
+      }
+      if (template == null || template.tableColumns.isEmpty) continue;
+      final newColCount = template.tableColumns.length;
+
+      for (final session in sessions) {
+        for (final item in session.items) {
+          if (item.templateId != templateId) continue;
+          if (item.tableColumns.length == newColCount) continue; // 이미 최신
+          item.tableColumns = template.tableColumns;
+          for (final row in item.tableRows) {
+            final targetLen = row.merged ? 1 : newColCount;
+            if (row.cells.length != targetLen) {
+              row.cells = List.generate(targetLen, (_) => TableCellResult());
+            }
+          }
           _sessionsBox.put(session.id, session.toJson());
         }
       }
