@@ -2064,20 +2064,26 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 요청(PM1/PM2/PM3 탭 전환으로 표가 가로로 넓어지지 않게): 탭 1개를
   // 그리는 공통 위젯. 선택된 탭은 네이비 배경+흰 글씨, 나머지는 테두리만
   // 있는 흰 버튼으로 표시해 측정(measurementTabs) 탭과 동일한 톤을 쓴다.
-  Widget _pmTabBar(List<String> labels) {
-    return Row(
+  // 요청("PM1,2,3 탭 버튼 크기가 작다, 좀 넓혀달라"): 기존에는 탭 바가
+  // 내용물 크기만큼만 차지하는 좁은 Row라서 아래 표(카드) 폭보다 훨씬
+  // 좁게 보였다. width에 표 콘텐츠 폭(_dataTableContentWidth)을 전달하면
+  // SizedBox로 그 폭을 꽉 채우도록 하고, 각 버튼 높이도 44로 키워 누르기
+  // 쉽고 시각적으로도 표 폭에 맞춰 넓어 보이게 한다. width를 넘기지 않는
+  // 기존 호출부는 그대로 내용물 크기(변화 없음)로 동작한다.
+  Widget _pmTabBar(List<String> labels, {double? width}) {
+    final row = Row(
       children: [
         for (var i = 0; i < labels.length; i++)
           Expanded(
             child: GestureDetector(
               onTap: () => setState(() => _pmTabIndex = i),
               child: Container(
-                margin: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 6),
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                margin: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 8),
+                padding: const EdgeInsets.symmetric(vertical: 13),
                 decoration: BoxDecoration(
                   color: i == _pmTabIndex ? AppColors.primary : Colors.white,
                   border: Border.all(color: AppColors.primary),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -2085,7 +2091,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   style: TextStyle(
                     color: i == _pmTabIndex ? Colors.white : AppColors.primary,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: 15,
                   ),
                 ),
               ),
@@ -2093,6 +2099,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
       ],
     );
+    if (width == null) return row;
+    return SizedBox(width: width, child: row);
   }
 
   // 요청(2.5 Gas Flow Test): PM1/PM2/PM3 x 0/50/100% = 9개 데이터 열을
@@ -2230,7 +2238,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         ),
                         const SizedBox(height: 16),
                       ],
-                      _pmTabBar(pmLabels),
+                      _pmTabBar(pmLabels, width: _dataTableContentWidth),
                       const SizedBox(height: 12),
                       Card(
                         clipBehavior: Clip.antiAlias,
@@ -2346,7 +2354,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         ),
                         const SizedBox(height: 16),
                       ],
-                      _pmTabBar(pmLabels),
+                      _pmTabBar(pmLabels, width: _dataTableContentWidth),
                       const SizedBox(height: 12),
                       Card(
                         clipBehavior: Clip.antiAlias,
