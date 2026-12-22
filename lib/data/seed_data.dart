@@ -1932,8 +1932,12 @@ class SeedData {
         // 나누고 있으므로, 행 라벨에까지 'PM1 '/'PM2 '/'PM3 ' 접두어를
         // 붙이면 Recipe/Heater Pressure/Hot Cycle Wafer/Error가 PM별로
         // 3번씩 중복 표시된다. 원본 문서(Module/Recipe/Heater
-        // Pressure/Hot Cycle Wafer/Error 발생 유무 열 1세트)처럼 공통
-        // Check Point 4행 + PM1/PM2/PM3 열 입력으로 복원.
+        // Pressure/T3B Position/Hot Cycle Wafer/Error 발생 유무 열 1세트)
+        // 처럼 공통 Check Point 5행 + PM1/PM2/PM3 열 입력으로 복원.
+        // 버그 수정(제보: "AP24B Position 행 제목이 빠져있다"): 원본
+        // 문서에는 Heater Pressure와 Hot Cycle Wafer 사이에
+        // "T3B Position(Soak:11~15%)" 측정값 열이 하나 더 있었는데 누락
+        // 되어 있었음.
         rows: [
           _textRow('Recipe', '600℃ 30S'),
           _numRow(
@@ -1942,6 +1946,13 @@ class SeedData {
             min: 3,
             max: 5,
             unit: 'Torr',
+          ),
+          _numRow(
+            'T3B Position(Soak:11~15%)',
+            spec: '11~15%',
+            min: 11,
+            max: 15,
+            unit: '%',
           ),
           _numRow('Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
           _okRow('Error 발생 유/무', '무'),
@@ -9210,7 +9221,11 @@ class SeedData {
         shortTitle: 'Hot Cycle Test',
         // 버그 수정: lr_4_1_hot_cycle과 동일한 PM 접두어 중복 문제.
         // columns(PM1/PM2/PM3)가 이미 열을 나누므로 행 라벨에서 PM
-        // 접두어를 제거하고 공통 Check Point 4행으로 축소.
+        // 접두어를 제거하고 공통 Check Point 5행으로 축소.
+        // 버그 수정(제보: "AP24B Position 행 제목이 빠져있다"): 원본
+        // 문서(VAC_LPRR/CXMT)에는 Heater Pressure와 Hot Cycle Wafer
+        // 사이에 "T3B Position(Soak:34~38%)" 측정값 열이 하나 더 있었는데
+        // 누락되어 있었음.
         rows: [
           _textRow('Recipe', '1000℃ 30S'),
           _numRow(
@@ -9219,6 +9234,13 @@ class SeedData {
             min: 3,
             max: 5,
             unit: 'Torr',
+          ),
+          _numRow(
+            'T3B Position(Soak:34~38%)',
+            spec: '34~38%',
+            min: 34,
+            max: 38,
+            unit: '%',
           ),
           _numRow('Hot Cycle Wafer', spec: '100매', min: 100, unit: '매'),
           _okRow('Error 발생 유/무', '무'),

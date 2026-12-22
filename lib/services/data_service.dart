@@ -411,7 +411,17 @@ class DataService extends ChangeNotifier {
     // 아니라 단일 열(['설정값/결과'])로 잘못 지정되어 있던 것을 기본값
     // (PM1/PM2/PM3)으로 수정. 기존 세션은 _resyncElecSettingJumperColumns()
     // 에서 별도로 열 개수를 동기화한다.
-    const seedVersion = 61;
+    // v62: 제보 3건 반영 - 1) "-2Q1 UPS MCCB"(PM1만 존재)/DSP OMAP 등 6개
+    // 항목(PM1 N/A)에 disabledCellIndexes 신설해 해당 없는 PM 열을 회색
+    // "N/A" 고정 표시로 바꿈(OK/NG 버튼 노출 버그 수정), 2) SMOKE SENSOR
+    // 경계/행동/화재1/화재2/공기흡입량 5행을 동일 라벨로 묶어 Check Point
+    // 열에 1회만 표시(라벨 "..." 잘림/그룹 미구분 수정), 3) DSP OMAP 등
+    // 6개 행이 v60에서 라벨에 "(PM1 N/A)" 문구를 추가하는 바람에 기존
+    // 세션과 라벨 매칭이 끊겨 cellKind 동기화(text->OK/NG)가 적용되지
+    // 않던 버그 수정(라벨을 원래 문구로 복원, N/A는 disabledCellIndexes로
+    // 표현). 4) lr_4_1_hot_cycle/rtp_4_1_hot_cycle에 원본 문서상 존재하는
+    // "T3B Position" 측정 행 누락 복구.
+    const seedVersion = 62;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -1564,6 +1574,16 @@ class DataService extends ChangeNotifier {
             }
             if (r.graphTitle != tr.graphTitle) {
               r.graphTitle = tr.graphTitle;
+              changed = true;
+            }
+            // v62: ELEC SETTING / JUMPER CONNECTOR CHECK "-2Q1 UPS MCCB"
+            // (PM2/PM3 N/A), "-1A2 DSP OMAP" 등 6개 항목(PM1 N/A)처럼 특정
+            // PM 열이 원본 문서상 측정 대상이 아닌 행에 disabledCellIndexes
+            // 필드를 신설했다. 라벨은 그대로이므로 여기서 최신 템플릿 값으로
+            // 동기화한다.
+            if (r.disabledCellIndexes.toString() !=
+                tr.disabledCellIndexes.toString()) {
+              r.disabledCellIndexes = tr.disabledCellIndexes;
               changed = true;
             }
           }
