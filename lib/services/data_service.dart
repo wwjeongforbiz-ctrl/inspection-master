@@ -574,6 +574,7 @@ class DataService extends ChangeNotifier {
         .toList();
     sessions.sort((a, b) => b.startedAt.compareTo(a.startedAt));
     _cleanupStaleReferenceImages();
+    _renameLegacyElecSettingRowLabels();
     _resyncItemTextFromTemplates();
     _resyncItemPhotoSlots();
     _cleanupStaleEsdItems();
@@ -1375,6 +1376,49 @@ class DataService extends ChangeNotifier {
           }
           _sessionsBox.put(session.id, session.toJson());
         }
+      }
+    }
+  }
+
+  /// 버그 수정(제보: "-2Q1 UPS MCCB 행에 PM1만 결과 존재라고 적혀 있는데
+  /// 버튼이 3개 다 있다"): v60~v62에서 ELEC SETTING / JUMPER CONNECTOR
+  /// CHECK의 "-2Q1 UPS MCCB: 설정값(PM1만 결과 존재)"와 DSP OMAP 등 6개
+  /// 행의 라벨에서 괄호 안내 문구("(PM1만 결과 존재)", "(PM1 N/A)")를
+  /// 제거하고 그 의미를 disabledCellIndexes 필드로 옮겼다. 그런데
+  /// _resyncItemTextFromTemplates()의 disabledCellIndexes 동기화는 "같은
+  /// label"을 기준으로 매칭하기 때문에, 라벨 문구 자체가 바뀌기 전인
+  /// 과거(v59 이전)에 생성된 세션은 옛 라벨("...(PM1만 결과 존재)" 등)이
+  /// 그대로 남아있어 최신 템플릿과 매칭되지 않고 disabledCellIndexes가
+  /// 전혀 동기화되지 않았다(PM1/2/3 모두 버튼으로 보이는 원인). 여기서
+  /// 구 라벨을 신 라벨로 먼저 바꿔준 뒤 _resyncItemTextFromTemplates()가
+  /// 정상적으로 라벨 매칭해 disabledCellIndexes를 동기화하도록 한다.
+  static const Map<String, String> _kLegacyElecSettingRowLabelRenames = {
+    '-2Q1 UPS MCCB: 설정값(PM1만 결과 존재)': '-2Q1 UPS MCCB: 설정값',
+    '-1A2 DSP OMAP: 설정값(PM1 N/A)': '-1A2 DSP OMAP: 설정값',
+    '-4A9 WATER LEAK AMP: 설정값(PM1 N/A)': '-4A9 WATER LEAK AMP: 설정값',
+    '-6A11 DP 40T GAUGE: 설정값(PM1 N/A)': '-6A11 DP 40T GAUGE: 설정값',
+    '-7A2.1 BARATRON GAUGE(1000T): 설정값(PM1 N/A)':
+        '-7A2.1 BARATRON GAUGE(1000T): 설정값',
+    '-7A2.2 BARATRON GAUGE(20T): 설정값(PM1 N/A)':
+        '-7A2.2 BARATRON GAUGE(20T): 설정값',
+    '-7A13 WATER FLOW METER(HTR): 설정값(PM1 N/A)':
+        '-7A13 WATER FLOW METER(HTR): 설정값',
+  };
+
+  void _renameLegacyElecSettingRowLabels() {
+    for (final session in sessions) {
+      var changed = false;
+      for (final item in session.items) {
+        for (final row in item.tableRows) {
+          final newLabel = _kLegacyElecSettingRowLabelRenames[row.label];
+          if (newLabel != null) {
+            row.label = newLabel;
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        _sessionsBox.put(session.id, session.toJson());
       }
     }
   }
