@@ -20,7 +20,12 @@ import '../services/digital_ink_service.dart';
 import '../services/chart_image_generator.dart';
 import '../data/rto_profile_data.dart';
 import '../utils/spec_red_text.dart';
-import '../utils/rto_chart_title.dart';
+import '../utils/rto_chart_title.dart'
+    show
+        rtoProfileTitlePrefix,
+        buildRtoProfileTitle,
+        emptyRtoProfileChart,
+        emptyFlatTargetChart;
 import '../utils/inspector_record.dart';
 import '../widgets/inspector_row.dart';
 
@@ -67,6 +72,42 @@ class _RtoEditState {
     suffix2Ctrl.dispose();
     pasteCtrl.dispose();
     refPasteCtrl.dispose();
+    toleranceCtrl.dispose();
+  }
+}
+
+// 요청(4.4 Process Profile Check): graphTargetValue가 있는 행(113Å/64Å/50Å/
+// 35Å/24.5Å)은 RTO Profile(4.2)의 굴곡진 Reference 곡선/동적 제목 로직이
+// 필요 없고, "목표값 기준 평평한 상하한 + 데이터만" 단순 모드로 동작한다.
+// 상하한은 graphDefaultTolerance가 있을 때만(또는 검사자가 직접 입력하면)
+// 그려지고, 비워두면 숨겨진다(요청: "상하한 적으면 그래프도 보이게, 사용
+// 안 하면 안 보이게").
+class _FlatEditState {
+  final ChartInputData chart;
+  final TextEditingController titleCtrl;
+  final TextEditingController pasteCtrl;
+  final TextEditingController toleranceCtrl;
+  String? errorMsg;
+  List<String> pm1;
+  List<String> pm2;
+  List<String> pm3;
+  bool saving = false;
+
+  _FlatEditState({required this.chart})
+    : titleCtrl = TextEditingController(text: chart.title),
+      pasteCtrl = TextEditingController(),
+      toleranceCtrl = TextEditingController(
+        text: chart.toleranceMargin == null
+            ? ''
+            : chart.toleranceMargin.toString(),
+      ),
+      pm1 = (chart.series['PM1'] ?? []).map((v) => v?.toString() ?? '').toList(),
+      pm2 = (chart.series['PM2'] ?? []).map((v) => v?.toString() ?? '').toList(),
+      pm3 = (chart.series['PM3'] ?? []).map((v) => v?.toString() ?? '').toList();
+
+  void dispose() {
+    titleCtrl.dispose();
+    pasteCtrl.dispose();
     toleranceCtrl.dispose();
   }
 }
@@ -131,6 +172,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 팝업이 닫혀도 잃지 않도록 상태를 보존해야 하므로, 다이얼로그 안에서만
   // 쓰이던 지역 변수들을 행별 캐시 객체로 승격한다.
   final Map<TableRowResult, _RtoEditState> _rtoEditStates = {};
+  // 요청(4.4 Process Profile Check): graphTargetValue가 설정된 행은 위
+  // _rtoEditStates(RTO Profile 4.2 전용) 대신 이 전용 상태맵을 사용한다.
+  final Map<TableRowResult, _FlatEditState> _flatEditStates = {};
   final Set<TableRowResult> _graphEditorOpenRows = {};
   // 요청: "가스 종류 수정"도 팝업 대신 버튼 아래에 바로 펼쳐지는 패널로.
   bool _gasEditorOpen = false;
@@ -250,6 +294,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         st.dispose();
       }
       _rtoEditStates.clear();
+      for (final st in _flatEditStates.values) {
+        st.dispose();
+      }
+      _flatEditStates.clear();
       _graphEditorOpenRows.clear();
       _gasEditorOpen = false;
       _bulkPasteOpen = false;
@@ -288,6 +336,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     }
     _bulkPasteCtrl?.dispose();
     for (final st in _rtoEditStates.values) {
+      st.dispose();
+    }
+    for (final st in _flatEditStates.values) {
       st.dispose();
     }
     super.dispose();
@@ -2964,7 +3015,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     ),
                   ),
                   if (_graphEditorOpenRows.contains(row))
-                    _graphEditorPanel(row),
+                    (row.graphTargetValue != null
+                        ? _flatGraphEditorPanel(row)
+                        : _graphEditorPanel(row)),
                 ],
               ),
             ),
@@ -3104,6 +3157,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 아래에 입력 패널을 펼친다/접는다. 상태(_RtoEditState)는 패널이 접혀도
   // 입력값을 잃지 않도록 row별로 보존된다.
   void _toggleGraphEditor(TableRowResult row) {
+    // 요청(4.4 Process Profile Check): graphTargetValue가 설정된 행은
+    // RTO Profile(4.2)의 굴곡진 곡선/동적 제목 방식이 아니라 "목표값 기준
+    // 평평한 상하한 + 데이터만" 단순 모드를 쓰므로 별도 분기 처리한다.
+    if (row.graphTargetValue != null) {
+      _toggleFlatGraphEditor(row);
+      return;
+    }
     setState(() {
       if (_graphEditorOpenRows.contains(row)) {
         _graphEditorOpenRows.remove(row);
@@ -3142,6 +3202,225 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         );
       }
     });
+  }
+
+  void _toggleFlatGraphEditor(TableRowResult row) {
+    setState(() {
+      if (_graphEditorOpenRows.contains(row)) {
+        _graphEditorOpenRows.remove(row);
+        return;
+      }
+      _graphEditorOpenRows.add(row);
+      if (!_flatEditStates.containsKey(row)) {
+        final targetValue = row.graphTargetValue!;
+        ChartInputData newChart() => emptyFlatTargetChart(
+          title: row.graphTitle.isNotEmpty ? row.graphTitle : row.label,
+          targetValue: targetValue,
+          defaultTolerance: row.graphDefaultTolerance,
+        );
+        ChartInputData chart;
+        if (row.chartDataJson != null) {
+          try {
+            chart = ChartInputData.fromJson(
+              Map<dynamic, dynamic>.from(
+                jsonDecode(row.chartDataJson!) as Map,
+              ),
+            );
+          } catch (_) {
+            chart = newChart();
+          }
+        } else {
+          chart = newChart();
+        }
+        _flatEditStates[row] = _FlatEditState(chart: chart);
+      }
+    });
+  }
+
+  void _applyFlatPmPaste(_FlatEditState st, String text) {
+    final lines = text
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    if (lines.isEmpty) {
+      setState(() => st.errorMsg = '붙여넣은 데이터가 비어있습니다.');
+      return;
+    }
+    final rows = lines
+        .map((l) => l.split(RegExp(r'\t|,|\s{2,}')).map((e) => e.trim()).toList())
+        .toList();
+    final newPm1 = <String>[];
+    final newPm2 = <String>[];
+    final newPm3 = <String>[];
+    for (final r in rows) {
+      newPm1.add(r.isNotEmpty ? r[0] : '');
+      newPm2.add(r.length > 1 ? r[1] : '');
+      newPm3.add(r.length > 2 ? r[2] : '');
+    }
+    setState(() {
+      st.pm1 = newPm1;
+      st.pm2 = newPm2;
+      st.pm3 = newPm3;
+      st.errorMsg = null;
+    });
+  }
+
+  Future<void> _generateFlatChart(TableRowResult row, _FlatEditState st) async {
+    setState(() => st.saving = true);
+    final chart = st.chart;
+    final n = chart.xValues.length;
+    List<double?> pad(List<String> src) {
+      final out = List<double?>.filled(n, null);
+      for (var i = 0; i < src.length && i < n; i++) {
+        out[i] = double.tryParse(src[i]);
+      }
+      return out;
+    }
+
+    chart.series['PM1'] = pad(st.pm1);
+    chart.series['PM2'] = pad(st.pm2);
+    chart.series['PM3'] = pad(st.pm3);
+    final targetValue = row.graphTargetValue!;
+    final tol = double.tryParse(st.toleranceCtrl.text.trim());
+    chart.toleranceMargin = tol;
+    if (tol != null) {
+      chart.tolUpper = List<double?>.filled(n, targetValue + tol);
+      chart.tolLower = List<double?>.filled(n, targetValue - tol);
+    } else {
+      chart.tolUpper = null;
+      chart.tolLower = null;
+    }
+    chart.title = st.titleCtrl.text.trim().isNotEmpty
+        ? st.titleCtrl.text.trim()
+        : row.label;
+    row.graphTitle = chart.title;
+    final dataUrl = await ChartImageGenerator.generateDataUrl(chart);
+    row.referenceImageUrls = [dataUrl];
+    row.chartDataJson = jsonEncode(chart.toJson());
+    await _save();
+    if (!mounted) return;
+    setState(() {
+      st.saving = false;
+      _graphEditorOpenRows.remove(row);
+    });
+  }
+
+  // 요청(4.4 Process Profile Check): 113Å(Flat RTO Tuning)은 상하한 1Å
+  // 이내(±0.5Å)로 들어와야 하므로 graphDefaultTolerance가 기본으로 채워져
+  // 있고, 나머지 4개(64Å/50Å/35Å/24.5Å)는 상하한 없이 시작해 검사자가
+  // 데이터만 입력하면 그래프가 그려지되, 필요 시 상하한을 직접 입력하면
+  // 표시되고 비우면 다시 숨겨진다.
+  Widget _flatGraphEditorPanel(TableRowResult row) {
+    final st = _flatEditStates[row];
+    if (st == null) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.selectedBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '그래프 제목',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          TextField(
+            controller: st.titleCtrl,
+            style: const TextStyle(fontSize: 12.5),
+            decoration: const InputDecoration(
+              isDense: true,
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const Divider(height: 24),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                '목표값 ${row.graphTargetValue} ± ',
+                style: const TextStyle(fontSize: 12.5),
+              ),
+              SizedBox(
+                width: 90,
+                child: TextField(
+                  controller: st.toleranceCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: false,
+                  ),
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                    hintText: '비워두면 숨김',
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Text('Å', style: TextStyle(fontSize: 12, color: Colors.grey)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '상하한을 입력하면 그래프에 점선으로 표시되고, 비워두면 상하한선 없이 '
+            '데이터만 표시됩니다.',
+            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500),
+          ),
+          const Divider(height: 24),
+          Text(
+            '엑셀에서 PM1/PM2/PM3 측정값(최대 ${RtoProfileData.pointCount}행)을 '
+            '그대로 복사(Ctrl+C)한 뒤, 아래 칸에 붙여넣으세요(Ctrl+V).',
+            style: const TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: st.pasteCtrl,
+            maxLines: 6,
+            style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+            decoration: const InputDecoration(
+              isDense: true,
+              border: OutlineInputBorder(),
+              hintText: '여기에 엑셀 PM1\\tPM2\\tPM3 3열 데이터를 붙여넣으세요',
+            ),
+            onChanged: (v) => _applyFlatPmPaste(st, v),
+          ),
+          if (st.errorMsg != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              st.errorMsg!,
+              style: const TextStyle(fontSize: 12, color: Colors.red),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: ElevatedButton(
+              onPressed: st.saving || !st.pm1.any((e) => e.isNotEmpty)
+                  ? null
+                  : () => _generateFlatChart(row, st),
+              child: st.saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('그래프 생성'),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _applyPmPaste(_RtoEditState st, String text) {

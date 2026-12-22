@@ -9220,6 +9220,12 @@ class SeedData {
           _choiceRow('CH#C', const ['K', 'W'], 'Type (K or W)'),
         ],
       ),
+      // v60: 실제 양산 두께값(113Å/64Å/50Å/35Å/24.5Å, 기존 100Å/61Å/50Å/
+      // 40Å/18Å에서 갱신)으로 교체. 113Å(Flat RTO Tuning)은 이미지 참조
+      // 결과 상하한 1Å 이내(±0.5Å)로 들어와야 하므로 graphDefaultTolerance
+      // 기본값을 채워 넣고, 나머지 4개는 상하한 없이 데이터만 입력하되
+      // 필요시 검사자가 직접 상하한을 입력하면 그래프에 표시되게 한다
+      // (graphDefaultTolerance=null → 입력 전까지 상하한선 숨김).
       _tableItem(
         id: 'rtp_4_4_process_profile',
         order: 66,
@@ -9229,29 +9235,40 @@ class SeedData {
         columns: const ['결과'],
         rows: [
           TableRowTemplate(
-            label: '100Å Profile',
+            label: '113Å Profile',
             specText: 'PM1,PM2,PM3',
             graphInput: true,
+            graphTargetValue: 113,
+            graphDefaultTolerance: 0.5,
+            graphTitle: 'PM1,2,3_113Å Flat RTO',
           ),
           TableRowTemplate(
-            label: '61Å Profile',
+            label: '64Å Profile',
             specText: 'PM1,PM2,PM3',
             graphInput: true,
+            graphTargetValue: 64,
+            graphTitle: '64Å Target',
           ),
           TableRowTemplate(
             label: '50Å Profile',
             specText: 'PM1,PM2,PM3',
             graphInput: true,
+            graphTargetValue: 50,
+            graphTitle: '50Å Target',
           ),
           TableRowTemplate(
-            label: '40Å Profile',
+            label: '35Å Profile',
             specText: 'PM1,PM2,PM3',
             graphInput: true,
+            graphTargetValue: 35,
+            graphTitle: '35Å Target',
           ),
           TableRowTemplate(
-            label: '18Å Profile',
+            label: '24.5Å Profile',
             specText: 'PM1,PM2,PM3',
             graphInput: true,
+            graphTargetValue: 24.5,
+            graphTitle: '24.5Å Target',
           ),
         ],
       ),

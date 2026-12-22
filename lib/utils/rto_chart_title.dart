@@ -71,3 +71,41 @@ ChartInputData emptyRtoProfileChart(
     toleranceMargin: RtoProfileData.upperLimit[0] - RtoProfileData.reference[0],
   );
 }
+
+/// 4.4 Process Profile Check 등 "목표 두께(Å)가 고정 상수인 공정 Profile"
+/// 전용 빈 틀 그래프 데이터를 만든다. RTO Profile(4.2)처럼 굴곡진 Reference
+/// 곡선을 쓰지 않고, 목표값(targetValue)을 가로로 평평하게 그은 기준선만
+/// 사용한다. X축(포인트 위치)은 동일 측정 세트를 공유하므로
+/// RtoProfileData.xValues(49개, -147~147mm)를 그대로 재사용한다.
+///
+/// [요청 반영] "Flat RTO Tuning만 상하한 1Å 이내(기본값 있음), 나머지는
+/// 상하한 표시하지 말고 데이터만... 상하한 적으면 그래프도 보이게, 사용
+/// 안 하면 안 보이게": defaultTolerance가 null이면 tolUpper/tolLower도
+/// null로 두어(ChartInputData/RtoExcelChartPainter가 이미 null-safe) 상하한
+/// 선을 그리지 않는다. 제목은 세션 정보와 무관하게 row.graphTitle을 그대로
+/// 사용한다(검사자가 필요하면 직접 수정 가능).
+ChartInputData emptyFlatTargetChart({
+  required String title,
+  required double targetValue,
+  double? defaultTolerance,
+}) {
+  final n = RtoProfileData.pointCount;
+  final flatReference = List<double?>.filled(n, targetValue);
+  return ChartInputData(
+    title: title,
+    xValues: RtoProfileData.xValues,
+    series: {
+      'Reference': flatReference,
+      'PM1': List<double?>.filled(n, null),
+      'PM2': List<double?>.filled(n, null),
+      'PM3': List<double?>.filled(n, null),
+    },
+    tolUpper: defaultTolerance == null
+        ? null
+        : List<double?>.filled(n, targetValue + defaultTolerance),
+    tolLower: defaultTolerance == null
+        ? null
+        : List<double?>.filled(n, targetValue - defaultTolerance),
+    toleranceMargin: defaultTolerance,
+  );
+}
