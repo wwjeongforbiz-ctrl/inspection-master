@@ -400,7 +400,14 @@ class DataService extends ChangeNotifier {
     // _mfcSnTabbedBody) 좌측 정렬 버그 수정(가운데 정렬), 3) Teaching Data
     // - Brooks Robot (TM) 탭 분리 제거(단일 표로 복원), 4) EFEM 형광등
     // Type 확인 "형광등" 더미 행 제거(참고 사진은 유지)
-    const seedVersion = 58;
+    // v59: 4.1 Hot Cycle Test(100 wafers/Chamber) PM 중복 행 버그 수정
+    // (columns가 이미 PM1/PM2/PM3를 구분하는데 rows 라벨에도 PM 접두어가
+    // 붙어 Recipe/Heater Pressure/Hot Cycle Wafer/Error가 PM별로 중복
+    // 생성되던 문제, LR/RTP/RPNA_KR 12행→4행·8행→4행 정리)
+    // v60: ELEC SETTING / JUMPER CONNECTOR CHECK 원본 대조 결과, Check
+    // Result가 PM1/PM2/PM3별 OK/NG(일부 N/A)인데 대부분의 행이 자유 텍스트
+    // 입력(_textRow)으로 잘못 구현되어 있던 것을 OK/NG(_okRow)로 전환
+    const seedVersion = 60;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -549,6 +556,7 @@ class DataService extends ChangeNotifier {
     _resyncEdgeRingSeasoningLabels();
     _resyncTmWaferSensorRows();
     _resyncGasBoxDpRows();
+    _resyncHotCycleTestRows();
     notifyListeners();
   }
 
@@ -1195,6 +1203,96 @@ class DataService extends ChangeNotifier {
         item.tableColumns = template.tableColumns;
         item.checkPointColumnHeader = template.checkPointColumnHeader;
         _sessionsBox.put(session.id, session.toJson());
+      }
+    }
+  }
+
+  /// v59 버그 수정: 4.1 Hot Cycle Test(100 wafers/Chamber)는 columns가 이미
+  /// PM1/PM2/PM3(또는 PM1/PM2)로 PM별 열을 구분하는데, 예전 seed_data.dart는
+  /// 행 라벨에도 "PM1 Recipe"/"PM2 Recipe"처럼 PM 접두어를 붙여 Recipe/
+  /// Heater Pressure/Hot Cycle Wafer/Error가 PM 개수만큼(3배 또는 2배)
+  /// 중복 표시되었다. 최신 템플릿은 공통 Check Point 행(Recipe/Heater
+  /// Pressure/Hot Cycle Wafer/Error 등)만 남기므로 행 라벨이 완전히
+  /// 달라져(label 매칭 불가) 다른 범용 _resync*Rows() 헬퍼로는 처리할 수
+  /// 없어 전용 함수를 둔다. 예전 PM별 중복 행의 입력값은 새 구조에 대응되는
+  /// 필드가 없으므로 보존하지 않는다(애초에 원본에 없던 잘못된 구조).
+  static const List<String> _kHotCycleTestTemplateIds = [
+    'lr_4_1_hot_cycle',
+    'rtp_4_1_hot_cycle',
+    'lprr_4_1_hot_cycle',
+    'rpna_kr_4_1_hot_cycle',
+  ];
+
+  void _resyncHotCycleTestRows() {
+    for (final templateId in _kHotCycleTestTemplateIds) {
+      InspectionItemTemplate? template;
+      for (final set in templateSets) {
+        for (final t in set.items) {
+          if (t.id == templateId) {
+            template = t;
+            break;
+          }
+        }
+        if (template != null) break;
+      }
+      if (template == null || template.tableRows.isEmpty) continue;
+      final correctRows = template.tableRows;
+      final correctLabels = correctRows.map((r) => r.label).toSet();
+
+      for (final session in sessions) {
+        for (final item in session.items) {
+          if (item.templateId != templateId) continue;
+          final currentLabels = item.tableRows.map((r) => r.label).toSet();
+          if (item.tableRows.length == correctRows.length &&
+              currentLabels.difference(correctLabels).isEmpty &&
+              correctLabels.difference(currentLabels).isEmpty) {
+            continue; // 이미 최신 구조
+          }
+          final oldByLabel = <String, TableRowResult>{
+            for (final r in item.tableRows) r.label: r,
+          };
+          final rebuilt = <TableRowResult>[];
+          for (final tmplRow in correctRows) {
+            final old = oldByLabel[tmplRow.label];
+            final keepOld =
+                old != null &&
+                old.cellKindStr == cellKindToStr(tmplRow.cellKind);
+            rebuilt.add(
+              TableRowResult(
+                label: tmplRow.label,
+                specText: tmplRow.specText,
+                cellKindStr: cellKindToStr(tmplRow.cellKind),
+                specMin: tmplRow.specMin,
+                specMax: tmplRow.specMax,
+                unit: tmplRow.unit,
+                merged: tmplRow.merged,
+                pmIndex: tmplRow.pmIndex,
+                cellSpecMin: tmplRow.cellSpecMin,
+                cellSpecMax: tmplRow.cellSpecMax,
+                cells: keepOld
+                    ? old.cells
+                    : List.generate(
+                        tmplRow.merged ? 1 : template!.tableColumns.length,
+                        (_) => TableCellResult(),
+                      ),
+                photoSlotLabels: tmplRow.photoSlotLabels,
+                referenceImageUrls: tmplRow.referenceImageUrls,
+                referenceImageLabels: tmplRow.referenceImageLabels,
+                choiceOptions: tmplRow.choiceOptions,
+                graphInput: tmplRow.graphInput,
+                fullWidthImage: tmplRow.fullWidthImage,
+                displayOnly: tmplRow.displayOnly,
+                extraSpecText: tmplRow.extraSpecText,
+                noOutOfSpecColoring: tmplRow.noOutOfSpecColoring,
+                bulkFillRow: tmplRow.bulkFillRow,
+                inlineTextEdit: tmplRow.inlineTextEdit,
+              ),
+            );
+          }
+          item.tableRows = rebuilt;
+          item.tableColumns = template.tableColumns;
+          _sessionsBox.put(session.id, session.toJson());
+        }
       }
     }
   }

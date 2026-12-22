@@ -7327,10 +7327,14 @@ class SeedData {
 
   // ---------------- PART IIIIII ELEC SETTING / JUMPER CONNECTOR CHECK (압축 재현) ----------------
   // 원본 문서 p.58~61. MPD 관련 설정값 및 Jumper Connector 점검 전체 항목.
-  // Inspector는 전부 배민영. label에 "구분: 설정값/체크내용"을 인코딩.
+  // Check Result는 PM1/PM2/PM3 모두 OK(일부 행은 PM1만 N/A)로 기록되는 구조이며,
+  // Setting Value(다이얼 값, 숫자 스펙 등)는 참고용 Spec 텍스트일 뿐 자유 입력
+  // 대상이 아니다. v60: 대부분의 행이 자유 텍스트(_textRow)로 잘못 구현되어
+  // 있던 것을 원본 대조 후 OK/NG(_okRow)로 전환(요청: "데이터 수기 입력하는게
+  // 아니라 OK, NG가 대부분").
   static List<TableRowTemplate> _elecSettingJumperRows() {
     return [
-      _textRow('-1Q1 GPS MCCB: 설정값', 'lo:630 lr:1 lsd:7'),
+      _okRow('-1Q1 GPS MCCB: 설정값', 'lo:630 lr:1 lsd:7'),
       TableRowTemplate(
         label: '-1KA1 POWER VACCINE: 다이얼 설정 확인',
         specText: '사진 참조',
@@ -7338,7 +7342,7 @@ class SeedData {
           'assets/reference/elec_power_vaccine_dial.jpg',
         ],
       ),
-      _textRow('-2Q1 UPS MCCB: 설정값(PM1만 결과 존재)', 'lr:63'),
+      _okRow('-2Q1 UPS MCCB: 설정값(PM1만 결과 존재)', 'lr:63'),
       TableRowTemplate(
         label: '-2KA1 PNOZ s4: 다이얼 설정 확인',
         specText: '사진 참조',
@@ -7349,51 +7353,51 @@ class SeedData {
         specText: '사진 참조',
         referenceImageUrls: const ['assets/reference/elec_pnoz_s3_dial.jpg'],
       ),
-      _textRow('-1A3 SMOKE SENSOR: 경계(ALERT) 연기설정값/지연시간', '0.08% / 10초'),
-      _textRow('-1A3 SMOKE SENSOR: 행동(ACTION) 연기설정값/지연시간', '0.3% / 10초'),
-      _textRow('-1A3 SMOKE SENSOR: 화재1(FIRE1) 연기설정값/지연시간', '0.5% / 20초'),
-      _textRow('-1A3 SMOKE SENSOR: 화재2(FIRE2) 연기설정값/지연시간', '1% / 10초'),
-      _textRow('-1A3 SMOKE SENSOR: 공기흡입량(매우많음)', '150'),
-      _textRow('-1A3 SMOKE SENSOR: 공기흡입량(조금많음)', '140'),
-      _textRow('-1A3 SMOKE SENSOR: 공기흡입량(조금적음)', '60'),
-      _textRow('-1A3 SMOKE SENSOR: 공기흡입량(매우적음)', '50'),
-      _textRow('-1A2 DSP OMAP: 설정값', 'DIP S/W 1번 4번 ON'),
-      _textRow('-4A9 WATER LEAK AMP: 설정값', 'DIP S/W 1번 4번 ON'),
-      _textRow('-6A11 DP 40T GAUGE: 설정값', 'A TRIP:-9.8V / B TRIP:9.8V'),
-      _textRow(
-        '-7A2.1 BARATRON GAUGE(1000T): 설정값',
+      _okRow('-1A3 SMOKE SENSOR: 경계(ALERT) 연기설정값/지연시간', '0.08% / 10초'),
+      _okRow('-1A3 SMOKE SENSOR: 행동(ACTION) 연기설정값/지연시간', '0.3% / 10초'),
+      _okRow('-1A3 SMOKE SENSOR: 화재1(FIRE1) 연기설정값/지연시간', '0.5% / 20초'),
+      _okRow('-1A3 SMOKE SENSOR: 화재2(FIRE2) 연기설정값/지연시간', '1% / 10초'),
+      _okRow('-1A3 SMOKE SENSOR: 공기흡입량(매우많음)', '150'),
+      _okRow('-1A3 SMOKE SENSOR: 공기흡입량(조금많음)', '140'),
+      _okRow('-1A3 SMOKE SENSOR: 공기흡입량(조금적음)', '60'),
+      _okRow('-1A3 SMOKE SENSOR: 공기흡입량(매우적음)', '50'),
+      _okRow('-1A2 DSP OMAP: 설정값(PM1 N/A)', 'DIP S/W 1번 4번 ON'),
+      _okRow('-4A9 WATER LEAK AMP: 설정값(PM1 N/A)', 'DIP S/W 1번 4번 ON'),
+      _okRow('-6A11 DP 40T GAUGE: 설정값(PM1 N/A)', 'A TRIP:-9.8V / B TRIP:9.8V'),
+      _okRow(
+        '-7A2.1 BARATRON GAUGE(1000T): 설정값(PM1 N/A)',
         'RLY A SET:7.2V / RLY B SET:8.2V',
       ),
-      _textRow(
-        '-7A2.2 BARATRON GAUGE(20T): 설정값',
+      _okRow(
+        '-7A2.2 BARATRON GAUGE(20T): 설정값(PM1 N/A)',
         'RLY A SET:10V / RLY B SET:2.5V',
       ),
-      _textRow(
-        '-7A13 WATER FLOW METER(HTR): 설정값',
+      _okRow(
+        '-7A13 WATER FLOW METER(HTR): 설정값(PM1 N/A)',
         'rAn:100 ou1:HYS ou2:HYS 1ot:1_P 2ot:2_P P_1:40L/min P_2:40L/min '
             'H_1:0 H_2:0 CoL:SOG',
       ),
-      _textRow(
+      _okRow(
         '-7A14 WATER FLOW METER(CMB): 설정값',
         'P_1:20L/min P_2:20L/min (기타 설정 동일)',
       ),
-      _textRow(
+      _okRow(
         '-7A15 WATER FLOW METER(BASE): 설정값',
         'P_1:10L/min P_2:10L/min (기타 설정 동일)',
       ),
-      _textRow('-6A4 ATM SWITCH(CMB): 설정값', 'n_1:-30 H_1:0 CoL:SOG 단위:Torr'),
-      _textRow('-6A5 ATM SWITCH(HB): 설정값', 'n_1:-30 H_1:0 CoL:SOG 단위:Torr'),
-      _textRow('-6A6 ATM SWITCH(READING): 설정값', 'CoL:SOG 단위:Torr'),
-      _textRow('-6A7 GN2 FLOW SWITCH: 설정값', '단위:bar SP:2bar CoL:G-ON'),
-      _textRow(
+      _okRow('-6A4 ATM SWITCH(CMB): 설정값', 'n_1:-30 H_1:0 CoL:SOG 단위:Torr'),
+      _okRow('-6A5 ATM SWITCH(HB): 설정값', 'n_1:-30 H_1:0 CoL:SOG 단위:Torr'),
+      _okRow('-6A6 ATM SWITCH(READING): 설정값', 'CoL:SOG 단위:Torr'),
+      _okRow('-6A7 GN2 FLOW SWITCH: 설정값', '단위:bar SP:2bar CoL:G-ON'),
+      _okRow(
         '-6A8 CHAMBER CONVECTRON GAUGE: 설정값',
         'ATM 상태일 때의 값과 동일하게 setting',
       ),
-      _textRow(
+      _okRow(
         '-6A9 HEATER BLOCK CONVECTRON GAUGE: 설정값',
         'ATM 상태일 때의 값과 동일하게 setting',
       ),
-      _textRow('-TA1 WATER LEAK AMP: 설정값', 'DIP S/W 1번 4번 ON'),
+      _okRow('-TA1 WATER LEAK AMP: 설정값', 'DIP S/W 1번 4번 ON'),
       TableRowTemplate(
         label: '-12A2 CHAMBER PUMP: TEST시 JUMPER CONNECTOR 사용 확인',
         specText: '사진 참조',
