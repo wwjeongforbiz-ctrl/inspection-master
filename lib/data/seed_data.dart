@@ -1492,6 +1492,14 @@ class SeedData {
         // 요청: "Power Control Board" 참고사진 안내 행 삭제(실제 점검 항목이
         // 아니므로 제거). _removeMaglevStatorScbRows()가 기존 세션에서도
         // 동일 라벨 행을 제거한다.
+        // 버그 수정(제보: "Mux Board Power Set Check 참고 사진 누락"): 위
+        // 더미 행을 제거하면서 원본 문서의 "Power Control Boards
+        // Information" 참고 사진까지 함께 사라졌다. 항목 레벨
+        // referenceImageUrls로 사진을 복원.
+        referenceImageUrls: const [
+          'assets/reference/mux_power_control_boards.jpg',
+        ],
+        referenceImageLabels: const ['Power Control Boards Information'],
         rows: [_okRow('XRMS DROP', '≥0.970'), _okRow('XRMS Hunting', '≤0.030')],
       ),
       _tableItem(
@@ -8794,6 +8802,15 @@ class SeedData {
         // 요청: "Power Control Board" 참고사진 안내 행 삭제(실제 점검 항목이
         // 아니므로 제거). _removeMaglevStatorScbRows()가 기존 세션에서도
         // 동일 라벨 행을 제거한다.
+        // 버그 수정(제보: "Mux Board Power Set Check 참고 사진 누락"): 위
+        // 더미 행을 제거하면서 원본 문서의 "Power Control Boards
+        // Information" 참고 사진까지 함께 사라졌다. 항목 레벨
+        // referenceImageUrls로 사진을 복원(lprr_2_19_mux_power는 이 템플릿을
+        // copyWith로 상속하므로 함께 반영됨).
+        referenceImageUrls: const [
+          'assets/reference/mux_power_control_boards.jpg',
+        ],
+        referenceImageLabels: const ['Power Control Boards Information'],
         rows: [_okRow('XRMS DROP', '≥0.970'), _okRow('XRMS Hunting', '≤0.030')],
       ),
       _tableItem(

@@ -1922,9 +1922,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       if (tp.width > maxTextWidth) maxTextWidth = tp.width;
     }
     // 측정값 + 좌우 여백(12) 이 기본 폭보다 크면 그만큼 넓히고, 과도하게
-    // 넓어지지 않도록 기본 폭의 2.2배를 상한으로 둔다.
+    // 넓어지지 않도록 기본 폭의 2.3배를 상한으로 둔다.
+    // 버그 수정(제보: "Teaching Data 라벨이 ...으로 잘린다"): Teaching Data
+    // - Brooks Robot (TM)의 "PM1(Position3) A arm" 등 라벨은 292px이
+    // 필요한데 기존 상한(130*2.2=286px)에 6px 모자라 말줄임(...)
+    // 처리되었다. 상한을 2.3배(299px)로 살짝 늘려 해결(ELEC SETTING 등
+    // 훨씬 긴 라벨은 여전히 기존과 동일하게 말줄임 유지, 영향 없음).
     final needed = maxTextWidth + 12;
-    _cachedLabelColWidth = needed > base ? math.min(needed, base * 2.2) : base;
+    _cachedLabelColWidth = needed > base ? math.min(needed, base * 2.3) : base;
     return _cachedLabelColWidth!;
   }
 

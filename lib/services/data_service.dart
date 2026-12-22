@@ -431,7 +431,14 @@ class DataService extends ChangeNotifier {
     // 원본 문서 자체의 기재 누락으로 보임). 6개 항목의 disabledCellIndexes
     // 를 제거해 PM1도 PM2/PM3와 동일하게 OK/NG/N/A 버튼으로 되돌림.
     // (-2Q1 UPS MCCB는 PM1에만 장착되는 별개 사례로 기존 유지, 미변경)
-    const seedVersion = 63;
+    // v64: 이월 제보 2건 반영 - 1) Teaching Data - Brooks Robot (TM)의
+    // "PM1(Position3) A arm" 등 라벨이 "..."으로 잘려 보이던 문제 수정
+    // (_labelColWidth 상한을 130*2.2→130*2.3으로 소폭 확대, 필요폭 292px이
+    // 상한 286px을 6px 초과해 발생). 2) Mux Board Power Set Check에서
+    // "Power Control Boards Information" 참고사진 더미 행을 제거(v32)하며
+    // 사진 자체까지 함께 사라졌던 문제 수정(item.referenceImageUrls로
+    // 복원, _resyncItemTextFromTemplates()가 기존 세션에도 동기화).
+    const seedVersion = 64;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
