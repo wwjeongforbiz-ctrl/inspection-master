@@ -4577,6 +4577,30 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Widget _dataCellWidget(TableRowResult row, int ci, {bool fullWidth = false}) {
     final cell = row.cells[ci];
+    // 요청(-2Q1 UPS MCCB: PM1만 결과 존재): 특정 PM 열이 원본 문서상 아예
+    // 측정 대상이 아닌 행은 OK/NG 버튼 대신 항상 회색 "N/A" 고정 표시로
+    // 렌더링하고 탭을 막는다(완료/NG 판정에서도 제외됨, TableRowResult.
+    // isComplete/hasNg 참고).
+    if (row.disabledCellIndexes.contains(ci)) {
+      return Container(
+        width: fullWidth ? double.infinity : 68,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade200,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Text(
+          'N/A',
+          style: TextStyle(
+            color: Colors.grey.shade500,
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+            letterSpacing: 0.2,
+          ),
+        ),
+      );
+    }
     switch (row.cellKindStr) {
       case 'number':
         return _numberCell(row, ci, cell);

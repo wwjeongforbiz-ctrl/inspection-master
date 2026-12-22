@@ -7345,7 +7345,13 @@ class SeedData {
           'assets/reference/elec_power_vaccine_dial.jpg',
         ],
       ),
-      _okRow('-2Q1 UPS MCCB: 설정값(PM1만 결과 존재)', 'lr:63'),
+      // 원본 문서: UPS MCCB는 PM1에만 장착되어 PM1만 결과가 존재하고
+      // PM2/PM3는 측정 대상 자체가 아니다(disabledCellIndexes로 N/A 고정).
+      TableRowTemplate(
+        label: '-2Q1 UPS MCCB: 설정값',
+        specText: 'lr:63',
+        disabledCellIndexes: const [1, 2],
+      ),
       TableRowTemplate(
         label: '-2KA1 PNOZ s4: 다이얼 설정 확인',
         specText: '사진 참조',
@@ -7356,29 +7362,57 @@ class SeedData {
         specText: '사진 참조',
         referenceImageUrls: const ['assets/reference/elec_pnoz_s3_dial.jpg'],
       ),
-      _okRow('-1A3 SMOKE SENSOR: 경계(ALERT) 연기설정값/지연시간', '0.08% / 10초'),
-      _okRow('-1A3 SMOKE SENSOR: 행동(ACTION) 연기설정값/지연시간', '0.3% / 10초'),
-      _okRow('-1A3 SMOKE SENSOR: 화재1(FIRE1) 연기설정값/지연시간', '0.5% / 20초'),
-      _okRow('-1A3 SMOKE SENSOR: 화재2(FIRE2) 연기설정값/지연시간', '1% / 10초'),
-      _okRow('-1A3 SMOKE SENSOR: 공기흡입량(매우많음)', '150'),
-      _okRow('-1A3 SMOKE SENSOR: 공기흡입량(조금많음)', '140'),
-      _okRow('-1A3 SMOKE SENSOR: 공기흡입량(조금적음)', '60'),
-      _okRow('-1A3 SMOKE SENSOR: 공기흡입량(매우적음)', '50'),
-      _okRow('-1A2 DSP OMAP: 설정값(PM1 N/A)', 'DIP S/W 1번 4번 ON'),
-      _okRow('-4A9 WATER LEAK AMP: 설정값(PM1 N/A)', 'DIP S/W 1번 4번 ON'),
-      _okRow('-6A11 DP 40T GAUGE: 설정값(PM1 N/A)', 'A TRIP:-9.8V / B TRIP:9.8V'),
-      _okRow(
-        '-7A2.1 BARATRON GAUGE(1000T): 설정값(PM1 N/A)',
-        'RLY A SET:7.2V / RLY B SET:8.2V',
+      // 원본 문서: -1A3 SMOKE SENSOR는 경계/행동/화재1/화재2/공기흡입량 4종
+      // 하위 Setting Value가 한 Check Point 밑에 묶여 있다. 긴 라벨을 매
+      // 행마다 반복하면 "..."으로 잘려 보이므로, 동일 라벨
+      // ("-1A3 SMOKE SENSOR")로 묶어 Check Point 열에는 한 번만 표시하고
+      // (그룹 반복 생략 로직 재사용), 하위 구분값은 Spec 열에 표기한다.
+      _okRow('-1A3 SMOKE SENSOR', '경계(ALERT): 0.08% / 10초'),
+      _okRow('-1A3 SMOKE SENSOR', '행동(ACTION): 0.3% / 10초'),
+      _okRow('-1A3 SMOKE SENSOR', '화재1(FIRE1): 0.5% / 20초'),
+      _okRow('-1A3 SMOKE SENSOR', '화재2(FIRE2): 1% / 10초'),
+      _okRow('-1A3 SMOKE SENSOR', '공기흡입량(매우많음): 150'),
+      _okRow('-1A3 SMOKE SENSOR', '공기흡입량(조금많음): 140'),
+      _okRow('-1A3 SMOKE SENSOR', '공기흡입량(조금적음): 60'),
+      _okRow('-1A3 SMOKE SENSOR', '공기흡입량(매우적음): 50'),
+      // 원본 문서: 아래 6개 항목은 PM1에는 해당 장비가 없어 Check Result가
+      // N/A이고 PM2/PM3만 OK/NG 판정 대상이다(disabledCellIndexes로 PM1
+      // 열을 고정 N/A 비활성 표시). v60에서는 이를 라벨 문구
+      // "(PM1 N/A)" 추가로 표현했었는데, 라벨이 바뀌면서 기존 세션과
+      // 매칭이 끊겨 cellKind 동기화(text->OK/NG)가 적용되지 않는 버그가
+      // 있었다(v61 수정: 라벨은 원래 문구로 되돌리고 N/A는
+      // disabledCellIndexes로 표현).
+      TableRowTemplate(
+        label: '-1A2 DSP OMAP: 설정값',
+        specText: 'DIP S/W 1번 4번 ON',
+        disabledCellIndexes: const [0],
       ),
-      _okRow(
-        '-7A2.2 BARATRON GAUGE(20T): 설정값(PM1 N/A)',
-        'RLY A SET:10V / RLY B SET:2.5V',
+      TableRowTemplate(
+        label: '-4A9 WATER LEAK AMP: 설정값',
+        specText: 'DIP S/W 1번 4번 ON',
+        disabledCellIndexes: const [0],
       ),
-      _okRow(
-        '-7A13 WATER FLOW METER(HTR): 설정값(PM1 N/A)',
-        'rAn:100 ou1:HYS ou2:HYS 1ot:1_P 2ot:2_P P_1:40L/min P_2:40L/min '
+      TableRowTemplate(
+        label: '-6A11 DP 40T GAUGE: 설정값',
+        specText: 'A TRIP:-9.8V / B TRIP:9.8V',
+        disabledCellIndexes: const [0],
+      ),
+      TableRowTemplate(
+        label: '-7A2.1 BARATRON GAUGE(1000T): 설정값',
+        specText: 'RLY A SET:7.2V / RLY B SET:8.2V',
+        disabledCellIndexes: const [0],
+      ),
+      TableRowTemplate(
+        label: '-7A2.2 BARATRON GAUGE(20T): 설정값',
+        specText: 'RLY A SET:10V / RLY B SET:2.5V',
+        disabledCellIndexes: const [0],
+      ),
+      TableRowTemplate(
+        label: '-7A13 WATER FLOW METER(HTR): 설정값',
+        specText:
+            'rAn:100 ou1:HYS ou2:HYS 1ot:1_P 2ot:2_P P_1:40L/min P_2:40L/min '
             'H_1:0 H_2:0 CoL:SOG',
+        disabledCellIndexes: const [0],
       ),
       _okRow(
         '-7A14 WATER FLOW METER(CMB): 설정값',

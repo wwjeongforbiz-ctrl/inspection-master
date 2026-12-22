@@ -113,6 +113,13 @@ class TableRowTemplate {
   // 공정명/호기명)에 따라 동적으로 바뀌지 않고 항상 이 문구를 기본으로
   // 쓰되, 검사자가 직접 수정할 수 있다.
   final String graphTitle;
+  // 요청(ELEC SETTING / JUMPER CONNECTOR CHECK "-2Q1 UPS MCCB"): 원본
+  // 문서는 PM1에만 결과값이 존재하고 PM2/PM3는 아예 측정 대상이 아닌
+  // 행이 있다(설비 구조상 UPS MCCB가 PM1에만 장착). 이 필드에 포함된
+  // 열 인덱스(0=PM1, 1=PM2, 2=PM3...)는 OK/NG 버튼 대신 항상 회색
+  // "N/A"로 고정 표시되고 탭해도 바뀌지 않으며, 완료/NG 판정에서도
+  // 제외한다(해당 열이 애초에 존재하지 않는 셀이므로).
+  final List<int> disabledCellIndexes;
 
 
   TableRowTemplate({
@@ -146,6 +153,7 @@ class TableRowTemplate {
     this.graphTargetValue,
     this.graphDefaultTolerance,
     this.graphTitle = '',
+    this.disabledCellIndexes = const [],
   });
 
   /// [요청 반영] 설비군 내 고객사 오버라이드 양식(예: MP SEC → MP SKH)을
@@ -182,6 +190,7 @@ class TableRowTemplate {
     double? graphTargetValue,
     double? graphDefaultTolerance,
     String? graphTitle,
+    List<int>? disabledCellIndexes,
   }) => TableRowTemplate(
     label: label ?? this.label,
     specText: specText ?? this.specText,
@@ -213,6 +222,7 @@ class TableRowTemplate {
     graphTargetValue: graphTargetValue ?? this.graphTargetValue,
     graphDefaultTolerance: graphDefaultTolerance ?? this.graphDefaultTolerance,
     graphTitle: graphTitle ?? this.graphTitle,
+    disabledCellIndexes: disabledCellIndexes ?? this.disabledCellIndexes,
   );
 
   /// [요청 반영: VAC 설비군 간 "PM 챔버 개수 차이"만 예외 처리] LR은
@@ -260,6 +270,9 @@ class TableRowTemplate {
     if (graphTargetValue != other.graphTargetValue) return false;
     if (graphDefaultTolerance != other.graphDefaultTolerance) return false;
     if (graphTitle != other.graphTitle) return false;
+    if (disabledCellIndexes.toString() != other.disabledCellIndexes.toString()) {
+      return false;
+    }
 
     // cellSpecMin/cellSpecMax만 PM 개수 차이로 길이가 다를 수 있으므로
     // 짧은 쪽 길이만큼(prefix)만 비교한다. 그 구간 안에서 값이 다르면
@@ -311,6 +324,7 @@ class TableRowTemplate {
     'graphTargetValue': graphTargetValue,
     'graphDefaultTolerance': graphDefaultTolerance,
     'graphTitle': graphTitle,
+    'disabledCellIndexes': disabledCellIndexes,
   };
 
   factory TableRowTemplate.fromJson(
@@ -360,6 +374,11 @@ class TableRowTemplate {
     graphTargetValue: (j['graphTargetValue'] as num?)?.toDouble(),
     graphDefaultTolerance: (j['graphDefaultTolerance'] as num?)?.toDouble(),
     graphTitle: j['graphTitle'] as String? ?? '',
+    disabledCellIndexes:
+        (j['disabledCellIndexes'] as List?)
+            ?.map((e) => (e as num).toInt())
+            .toList() ??
+        const [],
   );
 }
 

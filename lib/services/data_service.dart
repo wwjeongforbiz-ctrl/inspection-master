@@ -1866,6 +1866,7 @@ class DataService extends ChangeNotifier {
                     graphTargetValue: r.graphTargetValue,
                     graphDefaultTolerance: r.graphDefaultTolerance,
                     graphTitle: r.graphTitle,
+                    disabledCellIndexes: r.disabledCellIndexes,
                     cells: List.generate(
                       r.merged ? 1 : t.tableColumns.length,
                       (_) => TableCellResult(),

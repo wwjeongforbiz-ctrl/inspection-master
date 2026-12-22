@@ -164,6 +164,11 @@ class TableRowResult {
   double? graphTargetValue;
   double? graphDefaultTolerance;
   String graphTitle;
+  // 요청(ELEC SETTING / JUMPER CONNECTOR CHECK "-2Q1 UPS MCCB"): 해당
+  // 인덱스(0=PM1, 1=PM2, 2=PM3...)의 열은 원본 문서상 측정 대상이 아니어
+  // 항상 회색 "N/A"로 고정 표시되고 탭해도 바뀌지 않으며, 완료/NG
+  // 판정에서도 제외된다(템플릿에서 복사됨).
+  List<int> disabledCellIndexes;
 
   TableRowResult({
     required this.label,
@@ -202,6 +207,7 @@ class TableRowResult {
     this.graphTargetValue,
     this.graphDefaultTolerance,
     this.graphTitle = '',
+    this.disabledCellIndexes = const [],
   });
 
   double? _minFor(int ci) => specMinFor(ci);
@@ -223,12 +229,20 @@ class TableRowResult {
       ? cellSpecMax![ci]
       : specMax;
 
-  bool get isComplete => displayOnly || cells.every((c) => c.isFilled);
+  bool get isComplete =>
+      displayOnly ||
+      cells.asMap().entries.every(
+        (e) => disabledCellIndexes.contains(e.key) || e.value.isFilled,
+      );
 
   bool get hasNg {
     if (displayOnly) return false;
     if (cellKindStr == 'okNg') {
-      return cells.any((c) => c.judge == JudgeResult.ng);
+      return cells.asMap().entries.any(
+        (e) =>
+            !disabledCellIndexes.contains(e.key) &&
+            e.value.judge == JudgeResult.ng,
+      );
     }
     if (cellKindStr == 'number') {
       for (var ci = 0; ci < cells.length; ci++) {
@@ -283,6 +297,7 @@ class TableRowResult {
     'graphTargetValue': graphTargetValue,
     'graphDefaultTolerance': graphDefaultTolerance,
     'graphTitle': graphTitle,
+    'disabledCellIndexes': disabledCellIndexes,
   };
 
   factory TableRowResult.fromJson(Map<dynamic, dynamic> j) => TableRowResult(
@@ -351,6 +366,11 @@ class TableRowResult {
     graphTargetValue: (j['graphTargetValue'] as num?)?.toDouble(),
     graphDefaultTolerance: (j['graphDefaultTolerance'] as num?)?.toDouble(),
     graphTitle: j['graphTitle'] as String? ?? '',
+    disabledCellIndexes:
+        (j['disabledCellIndexes'] as List?)
+            ?.map((e) => (e as num).toInt())
+            .toList() ??
+        [],
   );
 }
 
