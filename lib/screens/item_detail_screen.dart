@@ -3787,6 +3787,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Widget _rowNgPanel(TableRowResult row) {
     final reasons = _ngReasonOptions();
+    // 버그 수정(제보: "NG 내용 적히는 게 이상하다"): Reflection Check처럼
+    // 같은 label(PM1 등)로 여러 행(Pyro No.1~5)이 존재하는 표에서는 NG
+    // 패널 제목이 전부 "PM1 - NG 사유"로 똑같이 표시돼 어느 Pyro 번호의
+    // NG인지 구분할 수 없었다. 같은 label을 쓰는 행이 2개 이상이고
+    // specText(Pyro No 등 행 구분값)가 있으면 specColumnHeader와 함께
+    // "PM1 (Pyro. No 3) - NG 사유"처럼 덧붙여 행을 명확히 구분한다.
+    // (대다수 항목처럼 label이 행마다 고유하면 기존과 동일하게 label만 표시)
+    final sameLabelCount = item.tableRows
+        .where((r) => r.label == row.label)
+        .length;
+    final titleLabel = sameLabelCount > 1 && row.specText.isNotEmpty
+        ? '${row.label} (${item.specColumnHeader} ${row.specText})'
+        : row.label;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -3802,7 +3815,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               const Icon(Icons.warning_amber, color: AppColors.ng, size: 18),
               const SizedBox(width: 6),
               Text(
-                '${row.label} - NG 사유',
+                '$titleLabel - NG 사유',
                 style: const TextStyle(
                   color: AppColors.ng,
                   fontWeight: FontWeight.w800,

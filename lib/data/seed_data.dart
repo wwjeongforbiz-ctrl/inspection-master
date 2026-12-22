@@ -1296,163 +1296,151 @@ class SeedData {
           'Reflection 0.681',
           'Reflection 0.225',
         ],
-        // 원본 문서(2.17 Reflection check) 확인 결과 컬럼별 스펙이 다름:
-        // - '0.968' 열: 원본에 스펙 명시 없음 (참고 기록값)
+        // 원본 문서(2.17 Reflection check) 확인 결과 컬럼별 스펙이 다름
+        // (실측값 범위로 대조 확인: 1열 ≈5300~6200대, 2열 ≈8800~9200대,
+        // 3열 ≈14000~15000대):
+        // - '0.968' 열: "High Emissivity(ex1) Wafer: ≤6200" → 상한 6200만 존재
         // - '0.681' 열: "Emissivity 0.681 Wafer: 9000±200" → 8800~9200
-        // - '0.225' 열: "High Emissivity(ex1) Wafer: ≤6200" → 상한 6200만 존재
-        // 요청: 원본 문서에 있던 "Spec" 열이 앱에서 빠져 있었던 문제를 고쳐
-        // extraSpecText로 Spec 열을 추가 표시하고, SPEC In/Out 자동 판정
-        // (빨강/초록 색상)은 끄고 입력값을 있는 그대로만 보여주도록
-        // noColor: true 적용.
+        // - '0.225' 열: 원본에 스펙 명시 없음 (참고 기록값, 자동 판정 없음)
+        // 버그 수정(제보: "0.968, 0.681은 SPEC이 있으니 그 기준으로 판정
+        // 되어야 한다"): 이전에는 스펙이 반대 열에 매핑되어 있었고
+        // noColor:true로 자동 NG 판정(빨강/초록)까지 꺼져 있었다. 이제
+        // 올바른 열에 cellSpecMin/Max를 매핑하고 자동 판정을 켜서 Spec을
+        // 벗어나면 빨강으로 표시되도록 한다.
         rows: [
           _numRow(
             'PM1',
             spec: '1',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 0,
           ),
           _numRow(
             'PM1',
             spec: '2',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 0,
           ),
           _numRow(
             'PM1',
             spec: '3',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 0,
           ),
           _numRow(
             'PM1',
             spec: '4',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 0,
           ),
           _numRow(
             'PM1',
             spec: '5',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 0,
           ),
           _numRow(
             'PM2',
             spec: '1',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 1,
           ),
           _numRow(
             'PM2',
             spec: '2',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 1,
           ),
           _numRow(
             'PM2',
             spec: '3',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 1,
           ),
           _numRow(
             'PM2',
             spec: '4',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 1,
           ),
           _numRow(
             'PM2',
             spec: '5',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 1,
           ),
           _numRow(
             'PM3',
             spec: '1',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 2,
           ),
           _numRow(
             'PM3',
             spec: '2',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 2,
           ),
           _numRow(
             'PM3',
             spec: '3',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 2,
           ),
           _numRow(
             'PM3',
             spec: '4',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 2,
           ),
           _numRow(
             'PM3',
             spec: '5',
             cellMin: const [null, 8800, null],
-            cellMax: const [null, 9200, 6200],
+            cellMax: const [6200, 9200, null],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
-            noColor: true,
             pmIndex: 2,
           ),
         ],
@@ -8613,14 +8601,17 @@ class SeedData {
           'Reflection 0.681',
           'Reflection 0.225',
         ],
-        // 원본 문서(2.17 Reflection check) 확인 결과 컬럼별 스펙이 다름:
-        // - '0.968' 열: 원본에 스펙 명시 없음 (참고 기록값)
+        // 원본 문서(2.17 Reflection check) 확인 결과 컬럼별 스펙이 다름
+        // (실측값 범위로 대조 확인: 1열 ≈5300~6200대, 2열 ≈8800~9200대,
+        // 3열 ≈14000~15000대):
+        // - '0.968' 열: "High Emissivity(ex1) Wafer: ≤6200" → 상한 6200만 존재
         // - '0.681' 열: "Emissivity 0.681 Wafer: 9000±200" → 8800~9200
-        // - '0.225' 열: "High Emissivity(ex1) Wafer: ≤6200" → 상한 6200만 존재
-        // 요청: 원본 문서에 있던 "Spec" 열이 앱에서 빠져 있었던 문제를 고쳐
-        // extraSpecText로 Spec 열을 추가 표시하고, SPEC In/Out 자동 판정
-        // (빨강/초록 색상)은 끄고 입력값을 있는 그대로만 보여주도록
-        // noColor: true 적용.
+        // - '0.225' 열: 원본에 스펙 명시 없음 (참고 기록값, 자동 판정 없음)
+        // 버그 수정(제보: "0.968, 0.681은 SPEC이 있으니 그 기준으로 판정
+        // 되어야 한다"): 이전에는 스펙이 반대 열에 매핑되어 있었고
+        // noColor:true로 자동 NG 판정(빨강/초록)까지 꺼져 있었다. 이제
+        // 올바른 열에 cellSpecMin/Max를 매핑하고 자동 판정을 켜서 Spec을
+        // 벗어나면 빨강으로 표시되도록 한다.
         rows: [
           _numRow(
             'PM1',
