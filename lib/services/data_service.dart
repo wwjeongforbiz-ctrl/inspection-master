@@ -421,7 +421,17 @@ class DataService extends ChangeNotifier {
     // 않던 버그 수정(라벨을 원래 문구로 복원, N/A는 disabledCellIndexes로
     // 표현). 4) lr_4_1_hot_cycle/rtp_4_1_hot_cycle에 원본 문서상 존재하는
     // "T3B Position" 측정 행 누락 복구.
-    const seedVersion = 62;
+    // v63: 제보("DSP OMAP부터 Water Flow Meter까지 PM1도 PM2/PM3처럼
+    // OK/NG/N/A 버튼이어야 하는데 PM1만 N/A로 고정돼 있다") 반영. v62에서
+    // "PM1에는 해당 장비가 없다"고 보고 DSP OMAP/WATER LEAK AMP/DP 40T
+    // GAUGE/BARATRON GAUGE(1000T, 20T)/WATER FLOW METER(HTR) 6개 항목에
+    // disabledCellIndexes:[0]을 적용했었으나, 원본 PDF를 이미지로 변환해
+    // 픽셀 단위로 열 정렬을 직접 대조한 결과 해당 행들은 PM1/PM2/PM3 모두
+    // 값이 존재했다(Inspector 열에 이름 대신 OK가 하나 더 들어간 것은
+    // 원본 문서 자체의 기재 누락으로 보임). 6개 항목의 disabledCellIndexes
+    // 를 제거해 PM1도 PM2/PM3와 동일하게 OK/NG/N/A 버튼으로 되돌림.
+    // (-2Q1 UPS MCCB는 PM1에만 장착되는 별개 사례로 기존 유지, 미변경)
+    const seedVersion = 63;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

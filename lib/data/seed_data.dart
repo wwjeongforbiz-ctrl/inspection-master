@@ -7374,44 +7374,41 @@ class SeedData {
       _okRow('-1A3 SMOKE SENSOR', '공기흡입량(조금많음): 140'),
       _okRow('-1A3 SMOKE SENSOR', '공기흡입량(조금적음): 60'),
       _okRow('-1A3 SMOKE SENSOR', '공기흡입량(매우적음): 50'),
-      // 원본 문서: 아래 6개 항목은 PM1에는 해당 장비가 없어 Check Result가
-      // N/A이고 PM2/PM3만 OK/NG 판정 대상이다(disabledCellIndexes로 PM1
-      // 열을 고정 N/A 비활성 표시). v60에서는 이를 라벨 문구
-      // "(PM1 N/A)" 추가로 표현했었는데, 라벨이 바뀌면서 기존 세션과
-      // 매칭이 끊겨 cellKind 동기화(text->OK/NG)가 적용되지 않는 버그가
-      // 있었다(v61 수정: 라벨은 원래 문구로 되돌리고 N/A는
-      // disabledCellIndexes로 표현).
+      // 버그 수정(제보: "DSP OMAP부터 Water Flow Meter까지 PM1도 PM2/PM3처럼
+      // OK/NG/N/A 버튼이어야 하는데 PM1만 N/A로 고정돼 있다"): v61에서
+      // "PM1에는 해당 장비가 없다"는 가정으로 disabledCellIndexes:[0]을
+      // 적용해 PM1 열을 회색 고정 N/A로 비활성화했었다. 그러나 원본 PDF를
+      // 직접 이미지로 변환해 픽셀 단위로 열 정렬을 대조한 결과 DSP OMAP
+      // 행에는 PM1/PM2/PM3/Inspector 4개 열 모두에 값(N/A, OK, OK, OK)이
+      // 있었고, Inspector 열에 이름 대신 OK가 하나 더 들어간 것은 원본
+      // 문서 자체의 기재 누락으로 보인다. 즉 "PM1=N/A 고정"은 과잉 해석이었음.
+      // v63: disabledCellIndexes 제거, PM1도 PM2/PM3와 동일하게 OK/NG/N/A
+      // 버튼으로 직접 선택 가능하도록 되돌림(기본 cellKind=okNg 사용).
       TableRowTemplate(
         label: '-1A2 DSP OMAP: 설정값',
         specText: 'DIP S/W 1번 4번 ON',
-        disabledCellIndexes: const [0],
       ),
       TableRowTemplate(
         label: '-4A9 WATER LEAK AMP: 설정값',
         specText: 'DIP S/W 1번 4번 ON',
-        disabledCellIndexes: const [0],
       ),
       TableRowTemplate(
         label: '-6A11 DP 40T GAUGE: 설정값',
         specText: 'A TRIP:-9.8V / B TRIP:9.8V',
-        disabledCellIndexes: const [0],
       ),
       TableRowTemplate(
         label: '-7A2.1 BARATRON GAUGE(1000T): 설정값',
         specText: 'RLY A SET:7.2V / RLY B SET:8.2V',
-        disabledCellIndexes: const [0],
       ),
       TableRowTemplate(
         label: '-7A2.2 BARATRON GAUGE(20T): 설정값',
         specText: 'RLY A SET:10V / RLY B SET:2.5V',
-        disabledCellIndexes: const [0],
       ),
       TableRowTemplate(
         label: '-7A13 WATER FLOW METER(HTR): 설정값',
         specText:
             'rAn:100 ou1:HYS ou2:HYS 1ot:1_P 2ot:2_P P_1:40L/min P_2:40L/min '
             'H_1:0 H_2:0 CoL:SOG',
-        disabledCellIndexes: const [0],
       ),
       _okRow(
         '-7A14 WATER FLOW METER(CMB): 설정값',
