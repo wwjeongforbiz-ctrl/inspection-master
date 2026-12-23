@@ -935,7 +935,7 @@ class SeedData {
             ],
           ),
           TableRowTemplate(
-            label: 'Final Valve',
+            label: 'Gas Injector',
             specText: 'Φ0.6 / 1ea',
             referenceImageUrls: const [
               'assets/reference/orifice_final_valve.jpg',
@@ -8201,7 +8201,7 @@ class SeedData {
             ],
           ),
           TableRowTemplate(
-            label: 'Final Valve',
+            label: 'Gas Injector',
             specText: 'Φ0.6 / 1ea',
             referenceImageUrls: const [
               'assets/reference/orifice_final_valve.jpg',
@@ -10536,7 +10536,7 @@ class SeedData {
             ],
           ),
           TableRowTemplate(
-            label: 'Final Valve',
+            label: 'Gas Injector',
             specText: 'Φ0.6/1ea',
             referenceImageUrls: const [
               'assets/reference/orifice_final_valve.jpg',
