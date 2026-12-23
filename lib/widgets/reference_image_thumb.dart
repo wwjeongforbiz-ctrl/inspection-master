@@ -364,6 +364,7 @@ class _ReferenceImageFullState extends State<_ReferenceImageFull> {
         maxHeight: maxHeight,
         maxWidth: maxWidth ?? double.infinity,
       ),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(10),
@@ -373,12 +374,14 @@ class _ReferenceImageFullState extends State<_ReferenceImageFull> {
         ),
       ),
       clipBehavior: Clip.hardEdge,
-      child: _buildImage(
-        url,
-        width: double.infinity,
-        fit: BoxFit.contain,
-        errorBoxSize: 200,
-      ),
+      // [수정] width: double.infinity를 강제하지 않는다. 사진마다 가로세로
+      // 비율이 다른데(예: Maglev Purge 750x578 vs Heater Exhaust 535x480)
+      // 폭을 무한대로 강제하면 Image가 박스를 꽉 채우려다 비율이 깨지거나
+      // 일부가 박스 밖으로 밀려 잘려 보이는 문제가 있었다(요청: "박스에서
+      // 사진만 들어가야돼"). width/height를 지정하지 않고 BoxFit.contain만
+      // 적용해 원본 비율 그대로 박스 안에 꽉 차게(여백 최소, 잘림 없이)
+      // 들어가도록 한다.
+      child: _buildImage(url, fit: BoxFit.contain, errorBoxSize: 200),
     );
     Widget result = image;
     if (widget.fullScreenOnTap || _pasteEnabled) {
