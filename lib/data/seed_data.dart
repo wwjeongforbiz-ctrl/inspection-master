@@ -9668,10 +9668,33 @@ class SeedData {
         order: 20,
         title: '2.9 Wafer Lifter Up/Down Test',
       ),
-      rtp['rtp_2_9_orifice']!.copyWith(
+      // [수정] 이전에는 rtp['rtp_2_9_orifice']!.copyWith(...)로 RTP의 4행
+      // (Maglev Purge/Gas Injector/Heater Exhaust/O2 Analyzer) 템플릿과
+      // 사진을 그대로 복사해 썼으나, LPRR 전용 원본 PDF("VAC_LPRR 복사.pdf"
+      // 26페이지)를 직접 대조한 결과 LPRR의 Orifice 섹션은 Maglev Purge,
+      // Heater Exhaust 2행만 존재함(Gas Injector, O2 Analyzer 항목 자체가
+      // 없음). LPRR 전용 사진 2장을 사용하는 독립 템플릿으로 교체한다.
+      _tableItem(
         id: 'lprr_2_9_orifice',
         order: 21,
         title: '2.10 Orifice 적용 유무 확인',
+        shortTitle: 'Orifice',
+        rows: [
+          TableRowTemplate(
+            label: 'Maglev Purge',
+            specText: 'Φ0.3 / 2ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_lprr_maglev_purge.png',
+            ],
+          ),
+          TableRowTemplate(
+            label: 'Heater Exhaust',
+            specText: 'Φ2 / 2ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_lprr_heater_exhaust.png',
+            ],
+          ),
+        ],
       ),
       rtp['rtp_2_10_apc_sn']!.copyWith(
         id: 'lprr_2_10_apc_sn',
