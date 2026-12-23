@@ -2773,6 +2773,27 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // 끼워 넣었으나, 사용자 지적대로 표에는 실제 Check Point 행만 있어야
   // 하므로 행과 무관한 item.referenceImageUrls로 전환해 여기서 표
   // 바로 아래에 원본과 동일한 형태로 표시한다.
+  // 요청("참조사진 기본 삽입+ 수정필요하면 사진 위에서 Ctrl+V 붙여넣어서
+  // 수정 업로드 가능하게 해줘"): 항목 전체 참고 사진(item.referenceImageUrls)
+  // 중 하나를 웹에서 마우스를 올리고 Ctrl+V로 붙여넣은 새 이미지로 교체하고
+  // 즉시 저장한다.
+  void _replaceItemReferenceImage(int index, String dataUrl) {
+    if (index < 0 || index >= item.referenceImageUrls.length) return;
+    setState(() {
+      item.referenceImageUrls[index] = dataUrl;
+    });
+    _save();
+  }
+
+  // 표의 특정 행(TableRowResult)에 달린 참고 사진을 Ctrl+V로 교체하고 저장한다.
+  void _replaceRowReferenceImage(TableRowResult row, int index, String dataUrl) {
+    if (index < 0 || index >= row.referenceImageUrls.length) return;
+    setState(() {
+      row.referenceImageUrls[index] = dataUrl;
+    });
+    _save();
+  }
+
   List<Widget> _itemReferenceImageBlock() {
     if (item.referenceImageUrls.isEmpty) return [];
     const spacing = 10.0;
@@ -2828,6 +2849,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                               item.referenceImageUrls[i],
                               maxHeight: 150 * item.referenceImageScale,
                               maxWidth: tileWidth,
+                              onReplace: (dataUrl) =>
+                                  _replaceItemReferenceImage(i, dataUrl),
                             ),
                           ],
                         ),
@@ -2986,6 +3009,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         maxWidth: row.fullWidthImage
                             ? null
                             : 420 * item.referenceImageScale,
+                        onReplace: (dataUrl) =>
+                            _replaceRowReferenceImage(row, i, dataUrl),
                       ),
                     ],
                   ),
@@ -3089,6 +3114,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       row.referenceImageUrls[i],
                       maxHeight: 150 * item.referenceImageScale,
                       maxWidth: tileWidth,
+                      onReplace: (dataUrl) =>
+                          _replaceRowReferenceImage(row, i, dataUrl),
                     ),
                   ],
                 ),
@@ -3118,6 +3145,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             url,
             maxHeight: 220 * item.referenceImageScale,
             maxWidth: null,
+            onReplace: (dataUrl) => _replaceRowReferenceImage(row, 0, dataUrl),
           ),
           if (row.imageNote.isNotEmpty)
             Padding(

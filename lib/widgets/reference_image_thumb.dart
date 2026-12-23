@@ -1,6 +1,9 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../services/web_paste.dart' as web_paste;
 
 /// [url] 하나를 실제 Image 위젯으로 변환한다. 'data:'로 시작하면 base64 인라인
 /// 이미지(Image.memory)로, 'assets/'로 시작하면 로컬 번들 asset(Image.asset)으로,
@@ -207,17 +210,24 @@ Widget _brokenImageBox(double size) => Container(
 /// 전체화면(핀치 줌)으로 확인할 수 있으므로 기본 표시 크기를 줄여도 정보
 /// 손실은 없다. fullWidthImage(RTO Profile 그래프 등 원래부터 크게 봐야
 /// 하는 특수 항목)만 [maxWidth]를 null로 넘겨 기존처럼 폭 전체를 사용한다.
+/// [onReplace]를 넘기면(웹 전용) 이 사진 위에 마우스를 올리고 Ctrl+V를
+/// 누르는 것만으로 클립보드의 이미지로 바로 교체할 수 있다(요청: "사진 위에서
+/// Ctrl+V 하면 들어갈 수 있게 해줘"). 교체된 이미지는 base64 data URL
+/// 형태로 [onReplace]에 전달되며, 호출부에서 해당 URL을 모델에 반영하고
+/// 저장을 수행해야 한다.
 Widget referenceImageFull(
   String url, {
   double maxHeight = 340,
   double? maxWidth = 560,
   bool fullScreenOnTap = true,
+  ValueChanged<String>? onReplace,
 }) {
   return _ReferenceImageFull(
     url: url,
     maxHeight: maxHeight,
     maxWidth: maxWidth,
     fullScreenOnTap: fullScreenOnTap,
+    onReplace: onReplace,
   );
 }
 
@@ -293,21 +303,61 @@ Widget referenceImageChart(
   );
 }
 
-class _ReferenceImageFull extends StatelessWidget {
+class _ReferenceImageFull extends StatefulWidget {
   final String url;
   final double maxHeight;
   final double? maxWidth;
   final bool fullScreenOnTap;
+  final ValueChanged<String>? onReplace;
 
   const _ReferenceImageFull({
     required this.url,
     required this.maxHeight,
     required this.maxWidth,
     required this.fullScreenOnTap,
+    this.onReplace,
   });
 
   @override
+  State<_ReferenceImageFull> createState() => _ReferenceImageFullState();
+}
+
+class _ReferenceImageFullState extends State<_ReferenceImageFull> {
+  bool _hovering = false;
+
+  bool get _pasteEnabled => kIsWeb && widget.onReplace != null;
+
+  void _onMouseEnter() {
+    if (!_pasteEnabled) return;
+    setState(() => _hovering = true);
+    web_paste.registerActivePasteTarget(_onPasteBytes);
+  }
+
+  void _onMouseExit() {
+    if (!_pasteEnabled) return;
+    setState(() => _hovering = false);
+    web_paste.unregisterActivePasteTarget(_onPasteBytes);
+  }
+
+  void _onPasteBytes(Uint8List bytes) {
+    if (!mounted) return;
+    final dataUrl = 'data:image/png;base64,${base64Encode(bytes)}';
+    widget.onReplace!(dataUrl);
+  }
+
+  @override
+  void dispose() {
+    if (_pasteEnabled) {
+      web_paste.unregisterActivePasteTarget(_onPasteBytes);
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final url = widget.url;
+    final maxHeight = widget.maxHeight;
+    final maxWidth = widget.maxWidth;
     Widget image = Container(
       width: double.infinity,
       constraints: BoxConstraints(
@@ -317,7 +367,10 @@ class _ReferenceImageFull extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(
+          color: _hovering ? Colors.blue.shade300 : Colors.grey.shade300,
+          width: _hovering ? 2 : 1,
+        ),
       ),
       clipBehavior: Clip.hardEdge,
       child: _buildImage(
@@ -328,9 +381,11 @@ class _ReferenceImageFull extends StatelessWidget {
       ),
     );
     Widget result = image;
-    if (fullScreenOnTap) {
+    if (widget.fullScreenOnTap || _pasteEnabled) {
       result = GestureDetector(
-        onTap: () => showFullScreenReferenceImage(context, url),
+        onTap: widget.fullScreenOnTap
+            ? () => showFullScreenReferenceImage(context, url)
+            : null,
         child: Stack(
           // maxWidth가 지정된 경우 Stack이 불필요하게 넓어지지 않도록 콘텐츠
           // 크기에 맞춘다(그렇지 않으면 확대 뱃지가 이미지가 아닌 부모 전체
@@ -338,33 +393,69 @@ class _ReferenceImageFull extends StatelessWidget {
           fit: maxWidth != null ? StackFit.passthrough : StackFit.loose,
           children: [
             image,
-            Positioned(
-              right: 10,
-              bottom: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.zoom_in, color: Colors.white, size: 16),
-                    SizedBox(width: 4),
-                    Text(
-                      '확대',
-                      style: TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                  ],
+            if (widget.fullScreenOnTap)
+              Positioned(
+                right: 10,
+                bottom: 10,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.zoom_in, color: Colors.white, size: 16),
+                      SizedBox(width: 4),
+                      Text(
+                        '확대',
+                        style: TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+            // 요청: 사진 위에 마우스를 올리면 Ctrl+V로 교체할 수 있다는 것을
+            // 안내하는 작은 배지를 표시한다(hover 시에만).
+            if (_pasteEnabled && _hovering)
+              Positioned(
+                left: 10,
+                top: 10,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade600.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.content_paste, color: Colors.white, size: 14),
+                      SizedBox(width: 4),
+                      Text(
+                        'Ctrl+V로 사진 교체',
+                        style: TextStyle(color: Colors.white, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ),
+      );
+    }
+    if (_pasteEnabled) {
+      result = MouseRegion(
+        onEnter: (_) => _onMouseEnter(),
+        onExit: (_) => _onMouseExit(),
+        child: result,
       );
     }
     if (maxWidth != null) {
