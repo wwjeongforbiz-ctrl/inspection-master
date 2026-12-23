@@ -358,22 +358,23 @@ class _ReferenceImageFullState extends State<_ReferenceImageFull> {
     final url = widget.url;
     final maxHeight = widget.maxHeight;
     final maxWidth = widget.maxWidth;
-    // [수정, 2차] 1차 수정 때 Container에 width: double.infinity가 남아있어
-    // 박스가 부모(카드/Expanded) 전체 폭까지 강제로 늘어난 뒤 그 안에서
-    // BoxFit.contain이 적용되는 바람에, 세로로 긴 사진(예: Maglev Purge
-    // 750x578)이 넓고 얕은 박스 안에서 작게 줄어들며 좌우에 큰 흰 여백
-    // (필러박스)이 생기는 문제가 있었다(요청: "박스에서 사진만 들어가야돼" -
-    // 여백 없이 사진만 보여야 함). width를 아예 지정하지 않고 Image 자체에
-    // height만 고정해 원본 가로세로 비율대로 폭이 자동 계산되게 하고,
-    // Container는 그 결과 크기에 맞춰 축소(shrink-wrap)되도록 한다. 이
-    // Container가 Expanded 등으로 폭이 강제되지 않도록 호출부
-    // (_rowReferenceImagePair)도 함께 Flexible(loose)로 바꿨다.
+    // [수정, 3차] 2차 수정 때 Container에 alignment: Alignment.center를
+    // 넣었는데, Flutter Container는 child가 있고 alignment가 지정되면
+    // "부모가 제공하는 가용 공간만큼 최대로 확장"하려는 성질이 있어(width/
+    // height를 지정하지 않았어도) 1차와 동일하게 박스가 부모(카드/Expanded)
+    // 전체 폭까지 다시 늘어나고, 그 안에서 세로로 긴 사진이 BoxFit.contain
+    // 으로 줄어들며 좌우에 흰 여백(필러박스)이 재발하는 문제가 있었다
+    // (요청: "박스에서 사진만 들어가야돼" - 여백 없이 사진만 보여야 함).
+    // alignment를 제거하고 Container를 완전히 shrink-wrap(자식 크기에 맞춰
+    // 축소)되도록 한다: Image에 height만 고정하고 폭은 원본 비율대로 자동
+    // 계산되며, Container는 그 결과 크기를 그대로 따른다. 호출부
+    // (_rowReferenceImagePair)의 Expanded도 Flexible(loose)로 바꿔 Row가
+    // 사진 실제 크기보다 억지로 넓히지 않도록 했다.
     Widget image = Container(
       constraints: BoxConstraints(
         maxHeight: maxHeight,
         maxWidth: maxWidth ?? double.infinity,
       ),
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(10),

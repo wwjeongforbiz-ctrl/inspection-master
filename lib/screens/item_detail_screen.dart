@@ -3174,12 +3174,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               ],
             );
           }
+          // 요청("박스에서 사진만 들어가야돼"): Expanded는 자식(사진 박스)을
+          // 실제 크기와 무관하게 Row 폭의 절반까지 강제로 늘려서, 사진보다
+          // 넓어진 빈 박스 안에 사진이 왼쪽으로 치우쳐 보이고 오른쪽에 흰
+          // 여백이 남는 문제가 있었다. Flexible(fit: loose)로 바꿔 각 사진
+          // 박스가 자기 실제 비율만큼만 차지하고, 남는 공간은 비우지 않고
+          // Row가 필요한 만큼만 차지하도록(가운데 정렬) 한다.
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Expanded(child: singleImage(a)),
+              Flexible(fit: FlexFit.loose, child: singleImage(a)),
               const SizedBox(width: 12),
-              Expanded(child: singleImage(b)),
+              Flexible(fit: FlexFit.loose, child: singleImage(b)),
             ],
           );
         },
