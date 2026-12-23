@@ -414,14 +414,26 @@ class SeedData {
           _okRow('PM', '설명 참조'),
           _okRow('MPD', '설명 참조'),
         ],
+        // [버그 수정] 사진 속에 실제로 찍혀있는 라벨(PM2/MPD2 등)을 확인한 결과
+        // 기존 라벨이 사진 내용과 맞지 않았다("TM" 사진이 실제로는 PM2,
+        // "PM_2" 사진이 실제로는 MPD2, "MPD" 사진이 실제로는 Gas Box 내부).
+        // 사진 실제 내용에 맞게 라벨을 재배열한다. TM 전용 외관 Cover 사진은
+        // 보유하고 있지 않아(1.1 Sticker 확인 항목도 동일하게 TM 사진 없음)
+        // 포함하지 않는다.
         referenceImageUrls: const [
           'assets/reference/cover_efem.jpg',
-          'assets/reference/cover_tm.jpg',
           'assets/reference/cover_pm1.jpg',
+          'assets/reference/cover_tm.jpg',
           'assets/reference/cover_pm2.jpg',
           'assets/reference/cover_mpd.jpg',
         ],
-        referenceImageLabels: const ['EFEM', 'TM', 'PM_1', 'PM_2', 'MPD'],
+        referenceImageLabels: const [
+          'EFEM',
+          'PM_1',
+          'PM_2',
+          'MPD',
+          'Gas Box',
+        ],
       ),
       _tableItem(
         id: 'lr_1_4_paint',
@@ -7589,14 +7601,22 @@ class SeedData {
           _okRow('PM', '설명 참조'),
           _okRow('MPD', '설명 참조'),
         ],
+        // [버그 수정] LR과 동일한 사진 자료를 공유하므로 동일하게 실제 사진
+        // 내용(PM2/MPD2/Gas Box)에 맞게 라벨을 재배열한다.
         referenceImageUrls: const [
           'assets/reference/cover_efem.jpg',
-          'assets/reference/cover_tm.jpg',
           'assets/reference/cover_pm1.jpg',
+          'assets/reference/cover_tm.jpg',
           'assets/reference/cover_pm2.jpg',
           'assets/reference/cover_mpd.jpg',
         ],
-        referenceImageLabels: const ['EFEM', 'TM', 'PM_1', 'PM_2', 'MPD'],
+        referenceImageLabels: const [
+          'EFEM',
+          'PM_1',
+          'PM_2',
+          'MPD',
+          'Gas Box',
+        ],
       ),
       _tableItem(
         id: 'rtp_1_4_paint',
