@@ -2010,7 +2010,12 @@ class SeedData {
         order: 63,
         title: '4.4 Particle Management Action',
         shortTitle: 'Particle Mgmt',
-        hideSpecColumn: true,
+        // 버그 수정(제보: "원본 보면 옆에 설명 엄청 많은데 설명이 다 지워져
+        // 있다"): hideSpecColumn:true가 적용되어 있어 각 행의 상세 설명
+        // (specText, 예: "TM Lid, L/L, FM 내부 N2 Blow 및 Cleaning 진행")이
+        // 화면에서 통째로 숨겨져 있었다. hideSpecColumn을 제거해 Spec 열을
+        // 복원하고, 설명 길이에 맞춰 Spec 열 폭을 넓힌다.
+        specColumnScale: 3.0,
         rows: [
           _okRow(
             '1. Back Bone 반입 시 Cleaning 진행',
@@ -3476,7 +3481,10 @@ class SeedData {
         order: 65,
         title: '4.5 Particle Management Actions',
         shortTitle: 'Particle Mgmt',
-        hideSpecColumn: true,
+        // 버그 수정(제보: "원본 보면 옆에 설명 엄청 많은데 설명이 다 지워져
+        // 있다"): hideSpecColumn:true로 인해 숨겨져 있던 상세 설명(specText)
+        // 을 복원하고 Spec 열 폭을 넓힌다.
+        specColumnScale: 3.0,
         rows: [
           _okRow(
             '1. Back Bone 반입 시 Cleaning 진행',
@@ -9358,7 +9366,10 @@ class SeedData {
         order: 67,
         title: '4.5 Particle Management Action',
         shortTitle: 'Particle Mgmt',
-        hideSpecColumn: true,
+        // 버그 수정(제보: "원본 보면 옆에 설명 엄청 많은데 설명이 다 지워져
+        // 있다"): hideSpecColumn:true로 인해 숨겨져 있던 상세 설명(specText)
+        // 을 복원하고 Spec 열 폭을 넓힌다.
+        specColumnScale: 3.0,
         rows: [
           _okRow(
             '1. Back Bone 반입 시 Cleaning 진행',

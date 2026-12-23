@@ -445,7 +445,13 @@ class DataService extends ChangeNotifier {
     // 여지가 있었다. fixedOkCellIndexes:[2]를 신설해 해당 열을 입력 없이
     // 항상 초록색 "OK"로 고정 표시(탭 불가, 완료/NG 판정에서 항상 정상
     // 처리)하도록 변경.
-    const seedVersion = 65;
+    // v66: Particle Management Action(LR 4.4/MP 4.5/RTP 4.5) 11개 행의
+    // 상세 설명(specText)이 hideSpecColumn:true로 인해 화면에서 통째로
+    // 숨겨져 있던 버그 수정(제보: "원본 보면 옆에 설명 엄청 많잖아 설명이
+    // 다 지워져 있는데?"). hideSpecColumn 제거 + specColumnScale:3.0으로
+    // Spec 열 폭 확대. 기존 세션도 item-level resync(hideSpecColumn/
+    // specColumnScale 비교)로 자동 동기화됨.
+    const seedVersion = 66;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
