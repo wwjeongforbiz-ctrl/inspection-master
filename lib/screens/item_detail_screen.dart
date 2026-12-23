@@ -4627,6 +4627,31 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ),
       );
     }
+    // 요청(2.18/2.20 Reflection Check "0.225" 열): 원본 문서상 판정 기준이
+    // 없는 열은 입력 없이 항상 초록색 "OK"로 고정 표시하고 탭을 막는다
+    // (완료/NG 판정에서도 항상 정상 처리됨, TableRowResult.isComplete/
+    // hasNg 참고).
+    if (row.fixedOkCellIndexes.contains(ci)) {
+      return Container(
+        width: fullWidth ? double.infinity : 68,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.ok.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: AppColors.ok, width: 1.3),
+        ),
+        child: Text(
+          'OK',
+          style: TextStyle(
+            color: AppColors.ok,
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+            letterSpacing: 0.2,
+          ),
+        ),
+      );
+    }
     switch (row.cellKindStr) {
       case 'number':
         return _numberCell(row, ci, cell);

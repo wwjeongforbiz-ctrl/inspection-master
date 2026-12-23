@@ -169,6 +169,11 @@ class TableRowResult {
   // 항상 회색 "N/A"로 고정 표시되고 탭해도 바뀌지 않으며, 완료/NG
   // 판정에서도 제외된다(템플릿에서 복사됨).
   List<int> disabledCellIndexes;
+  // 요청(2.18/2.20 Reflection Check "0.225" 열): 해당 열은 원본 문서상 판정
+  // 기준이 없어 숫자 입력 대신 항상 초록색 "OK"로 고정 표시되고 탭해도
+  // 바뀌지 않으며, 완료/NG 판정에서 항상 '정상(OK)'으로 취급된다
+  // (템플릿에서 복사됨).
+  List<int> fixedOkCellIndexes;
 
   TableRowResult({
     required this.label,
@@ -208,6 +213,7 @@ class TableRowResult {
     this.graphDefaultTolerance,
     this.graphTitle = '',
     this.disabledCellIndexes = const [],
+    this.fixedOkCellIndexes = const [],
   });
 
   double? _minFor(int ci) => specMinFor(ci);
@@ -232,7 +238,10 @@ class TableRowResult {
   bool get isComplete =>
       displayOnly ||
       cells.asMap().entries.every(
-        (e) => disabledCellIndexes.contains(e.key) || e.value.isFilled,
+        (e) =>
+            disabledCellIndexes.contains(e.key) ||
+            fixedOkCellIndexes.contains(e.key) ||
+            e.value.isFilled,
       );
 
   bool get hasNg {
@@ -246,6 +255,7 @@ class TableRowResult {
     }
     if (cellKindStr == 'number') {
       for (var ci = 0; ci < cells.length; ci++) {
+        if (fixedOkCellIndexes.contains(ci)) continue;
         final c = cells[ci];
         if (c.numberValue == null) continue;
         final min = _minFor(ci);
@@ -298,6 +308,7 @@ class TableRowResult {
     'graphDefaultTolerance': graphDefaultTolerance,
     'graphTitle': graphTitle,
     'disabledCellIndexes': disabledCellIndexes,
+    'fixedOkCellIndexes': fixedOkCellIndexes,
   };
 
   factory TableRowResult.fromJson(Map<dynamic, dynamic> j) => TableRowResult(
@@ -368,6 +379,11 @@ class TableRowResult {
     graphTitle: j['graphTitle'] as String? ?? '',
     disabledCellIndexes:
         (j['disabledCellIndexes'] as List?)
+            ?.map((e) => (e as num).toInt())
+            .toList() ??
+        [],
+    fixedOkCellIndexes:
+        (j['fixedOkCellIndexes'] as List?)
             ?.map((e) => (e as num).toInt())
             .toList() ??
         [],

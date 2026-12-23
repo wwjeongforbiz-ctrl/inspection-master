@@ -120,6 +120,10 @@ class TableRowTemplate {
   // "N/A"로 고정 표시되고 탭해도 바뀌지 않으며, 완료/NG 판정에서도
   // 제외한다(해당 열이 애초에 존재하지 않는 셀이므로).
   final List<int> disabledCellIndexes;
+  // 요청(2.18/2.20 Reflection Check "0.225" 열): 원본 문서에 판정 기준이
+  // 없는 열은 숫자 입력란 대신 항상 초록색 "OK"로 고정 표시하고(탭 불가),
+  // 완료/NG 판정에서는 항상 '정상'으로 취급한다.
+  final List<int> fixedOkCellIndexes;
 
 
   TableRowTemplate({
@@ -154,6 +158,7 @@ class TableRowTemplate {
     this.graphDefaultTolerance,
     this.graphTitle = '',
     this.disabledCellIndexes = const [],
+    this.fixedOkCellIndexes = const [],
   });
 
   /// [요청 반영] 설비군 내 고객사 오버라이드 양식(예: MP SEC → MP SKH)을
@@ -191,6 +196,7 @@ class TableRowTemplate {
     double? graphDefaultTolerance,
     String? graphTitle,
     List<int>? disabledCellIndexes,
+    List<int>? fixedOkCellIndexes,
   }) => TableRowTemplate(
     label: label ?? this.label,
     specText: specText ?? this.specText,
@@ -223,6 +229,7 @@ class TableRowTemplate {
     graphDefaultTolerance: graphDefaultTolerance ?? this.graphDefaultTolerance,
     graphTitle: graphTitle ?? this.graphTitle,
     disabledCellIndexes: disabledCellIndexes ?? this.disabledCellIndexes,
+    fixedOkCellIndexes: fixedOkCellIndexes ?? this.fixedOkCellIndexes,
   );
 
   /// [요청 반영: VAC 설비군 간 "PM 챔버 개수 차이"만 예외 처리] LR은
@@ -271,6 +278,9 @@ class TableRowTemplate {
     if (graphDefaultTolerance != other.graphDefaultTolerance) return false;
     if (graphTitle != other.graphTitle) return false;
     if (disabledCellIndexes.toString() != other.disabledCellIndexes.toString()) {
+      return false;
+    }
+    if (fixedOkCellIndexes.toString() != other.fixedOkCellIndexes.toString()) {
       return false;
     }
 
@@ -325,6 +335,7 @@ class TableRowTemplate {
     'graphDefaultTolerance': graphDefaultTolerance,
     'graphTitle': graphTitle,
     'disabledCellIndexes': disabledCellIndexes,
+    'fixedOkCellIndexes': fixedOkCellIndexes,
   };
 
   factory TableRowTemplate.fromJson(
@@ -376,6 +387,11 @@ class TableRowTemplate {
     graphTitle: j['graphTitle'] as String? ?? '',
     disabledCellIndexes:
         (j['disabledCellIndexes'] as List?)
+            ?.map((e) => (e as num).toInt())
+            .toList() ??
+        const [],
+    fixedOkCellIndexes:
+        (j['fixedOkCellIndexes'] as List?)
             ?.map((e) => (e as num).toInt())
             .toList() ??
         const [],

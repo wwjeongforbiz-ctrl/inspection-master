@@ -438,7 +438,14 @@ class DataService extends ChangeNotifier {
     // "Power Control Boards Information" 참고사진 더미 행을 제거(v32)하며
     // 사진 자체까지 함께 사라졌던 문제 수정(item.referenceImageUrls로
     // 복원, _resyncItemTextFromTemplates()가 기존 세션에도 동기화).
-    const seedVersion = 64;
+    // v65: 2.18/2.20 Reflection Check "0.225" 열(제보: "0.225 Wafer는
+    // OK/NG 기준이 뭐로 들어가 있어? 기준 있으면 지우고 그냥 OK로 들어가게
+    // 해줘")은 원래부터 cellMin/cellMax가 모두 null이라 자동 판정 기준은
+    // 없었으나, 숫자 미입력 셀이 공란으로 보여 "기준이 있는 것처럼" 보일
+    // 여지가 있었다. fixedOkCellIndexes:[2]를 신설해 해당 열을 입력 없이
+    // 항상 초록색 "OK"로 고정 표시(탭 불가, 완료/NG 판정에서 항상 정상
+    // 처리)하도록 변경.
+    const seedVersion = 65;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -1647,6 +1654,15 @@ class DataService extends ChangeNotifier {
               r.disabledCellIndexes = tr.disabledCellIndexes;
               changed = true;
             }
+            // v65: 2.18/2.20 Reflection Check "0.225" 열은 원본 문서상
+            // 판정 기준이 없어 입력 없이 항상 "OK"로 고정 표시하도록
+            // fixedOkCellIndexes를 신설했다. 라벨은 그대로이므로 여기서
+            // 최신 템플릿 값으로 동기화한다.
+            if (r.fixedOkCellIndexes.toString() !=
+                tr.fixedOkCellIndexes.toString()) {
+              r.fixedOkCellIndexes = tr.fixedOkCellIndexes;
+              changed = true;
+            }
           }
         }
       }
@@ -1948,6 +1964,7 @@ class DataService extends ChangeNotifier {
                     graphDefaultTolerance: r.graphDefaultTolerance,
                     graphTitle: r.graphTitle,
                     disabledCellIndexes: r.disabledCellIndexes,
+                    fixedOkCellIndexes: r.fixedOkCellIndexes,
                     cells: List.generate(
                       r.merged ? 1 : t.tableColumns.length,
                       (_) => TableCellResult(),

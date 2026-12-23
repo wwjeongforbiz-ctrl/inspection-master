@@ -1313,6 +1313,7 @@ class SeedData {
             spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 0,
@@ -1322,6 +1323,7 @@ class SeedData {
             spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 0,
@@ -1331,6 +1333,7 @@ class SeedData {
             spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 0,
@@ -1340,6 +1343,7 @@ class SeedData {
             spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 0,
@@ -1349,6 +1353,7 @@ class SeedData {
             spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 0,
@@ -1358,6 +1363,7 @@ class SeedData {
             spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 1,
@@ -1367,6 +1373,7 @@ class SeedData {
             spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 1,
@@ -1376,6 +1383,7 @@ class SeedData {
             spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 1,
@@ -1385,6 +1393,7 @@ class SeedData {
             spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 1,
@@ -1394,6 +1403,7 @@ class SeedData {
             spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 1,
@@ -1403,6 +1413,7 @@ class SeedData {
             spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 2,
@@ -1412,6 +1423,7 @@ class SeedData {
             spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 2,
@@ -1421,6 +1433,7 @@ class SeedData {
             spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 2,
@@ -1430,6 +1443,7 @@ class SeedData {
             spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 2,
@@ -1439,6 +1453,7 @@ class SeedData {
             spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 2,
@@ -6747,6 +6762,7 @@ class SeedData {
     String extraSpec = '',
     bool noColor = false,
     int? pmIndex,
+    List<int>? fixedOkCellIndexes,
   }) => TableRowTemplate(
     label: label,
     specText: spec,
@@ -6759,6 +6775,7 @@ class SeedData {
     extraSpecText: extraSpec,
     noOutOfSpecColoring: noColor,
     pmIndex: pmIndex,
+    fixedOkCellIndexes: fixedOkCellIndexes ?? const [],
   );
 
   static TableRowTemplate _textRow(
@@ -8623,6 +8640,7 @@ class SeedData {
             spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 0,
@@ -8632,6 +8650,7 @@ class SeedData {
             spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 0,
@@ -8641,6 +8660,7 @@ class SeedData {
             spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 0,
@@ -8650,6 +8670,7 @@ class SeedData {
             spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 0,
@@ -8659,6 +8680,7 @@ class SeedData {
             spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 0,
@@ -8668,6 +8690,7 @@ class SeedData {
             spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 1,
@@ -8677,6 +8700,7 @@ class SeedData {
             spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 1,
@@ -8686,6 +8710,7 @@ class SeedData {
             spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 1,
@@ -8695,6 +8720,7 @@ class SeedData {
             spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 1,
@@ -8704,6 +8730,7 @@ class SeedData {
             spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 1,
@@ -8713,6 +8740,7 @@ class SeedData {
             spec: '1',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 2,
@@ -8722,6 +8750,7 @@ class SeedData {
             spec: '2',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 2,
@@ -8731,6 +8760,7 @@ class SeedData {
             spec: '3',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 2,
@@ -8740,6 +8770,7 @@ class SeedData {
             spec: '4',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 2,
@@ -8749,6 +8780,7 @@ class SeedData {
             spec: '5',
             cellMin: const [null, 8800, null],
             cellMax: const [6200, 9200, null],
+            fixedOkCellIndexes: const [2],
             extraSpec:
                 'Emissivity 0.681 Wafer: 9000±200 / High Emissivity(ex1) Wafer: ≤6200',
             pmIndex: 2,
