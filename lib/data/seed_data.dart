@@ -934,7 +934,13 @@ class SeedData {
               'assets/reference/orifice_maglev_purge.jpg',
             ],
           ),
-          _okRow('Gas Injector', 'Φ0.6 / 1ea'),
+          TableRowTemplate(
+            label: 'Final Valve',
+            specText: 'Φ0.6 / 1ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_final_valve.jpg',
+            ],
+          ),
           TableRowTemplate(
             label: 'Heater Exhaust',
             specText: 'Φ2 / 2ea',
@@ -942,7 +948,13 @@ class SeedData {
               'assets/reference/orifice_heater_exhaust.jpg',
             ],
           ),
-          _okRow('O2 Analyzer (Option 항목/ VCR Type)', 'Φ0.3 / 1ea'),
+          TableRowTemplate(
+            label: 'O2 Analyzer (Option 항목/ VCR Type)',
+            specText: 'Φ0.3 / 1ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_o2_analyzer.jpg',
+            ],
+          ),
         ],
       ),
       _tableItem(
@@ -8189,10 +8201,24 @@ class SeedData {
             ],
           ),
           TableRowTemplate(
+            label: 'Final Valve',
+            specText: 'Φ0.6 / 1ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_final_valve.jpg',
+            ],
+          ),
+          TableRowTemplate(
             label: 'Heater Exhaust',
             specText: 'Φ2 / 2ea',
             referenceImageUrls: const [
               'assets/reference/orifice_heater_exhaust.jpg',
+            ],
+          ),
+          TableRowTemplate(
+            label: 'O2 Analyzer (Option 항목/ VCR Type)',
+            specText: 'Φ0.3 / 1ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_o2_analyzer.jpg',
             ],
           ),
         ],
@@ -10509,7 +10535,13 @@ class SeedData {
               'assets/reference/orifice_maglev_purge.jpg',
             ],
           ),
-          _okRow('Gas Injector', 'Φ0.6/1ea'),
+          TableRowTemplate(
+            label: 'Final Valve',
+            specText: 'Φ0.6/1ea',
+            referenceImageUrls: const [
+              'assets/reference/orifice_final_valve.jpg',
+            ],
+          ),
           TableRowTemplate(
             label: 'Heater Exhaust',
             specText: 'Φ2/2ea',
