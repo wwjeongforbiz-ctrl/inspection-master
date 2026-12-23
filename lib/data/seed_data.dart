@@ -414,12 +414,10 @@ class SeedData {
           _okRow('PM', '설명 참조'),
           _okRow('MPD', '설명 참조'),
         ],
-        // [버그 수정] 사진 속에 실제로 찍혀있는 라벨(PM2/MPD2 등)을 확인한 결과
-        // 기존 라벨이 사진 내용과 맞지 않았다("TM" 사진이 실제로는 PM2,
-        // "PM_2" 사진이 실제로는 MPD2, "MPD" 사진이 실제로는 Gas Box 내부).
-        // 사진 실제 내용에 맞게 라벨을 재배열한다. TM 전용 외관 Cover 사진은
-        // 보유하고 있지 않아(1.1 Sticker 확인 항목도 동일하게 TM 사진 없음)
-        // 포함하지 않는다.
+        // [원본 PDF 재확인] LR Inspection Check Sheet.pdf 9페이지 사진_1~5를
+        // 실제로 렌더링해 대조한 결과, 사진 순서는 EFEM/TM/PM/MPD/Gas Box
+        // 순서로 되어 있었다(파일명과 실제 내용이 어긋나 있었을 뿐 순서 자체는
+        // 맞음). 체크 항목(EFEM/TM/PM/MPD)과 일치하도록 라벨만 수정한다.
         referenceImageUrls: const [
           'assets/reference/cover_efem.jpg',
           'assets/reference/cover_pm1.jpg',
@@ -429,8 +427,8 @@ class SeedData {
         ],
         referenceImageLabels: const [
           'EFEM',
-          'PM_1',
-          'PM_2',
+          'TM',
+          'PM',
           'MPD',
           'Gas Box',
         ],
@@ -7616,8 +7614,9 @@ class SeedData {
           _okRow('PM', '설명 참조'),
           _okRow('MPD', '설명 참조'),
         ],
-        // [버그 수정] LR과 동일한 사진 자료를 공유하므로 동일하게 실제 사진
-        // 내용(PM2/MPD2/Gas Box)에 맞게 라벨을 재배열한다.
+        // [원본 PDF 재확인] LR과 동일한 사진 자료를 공유하며, 사진 순서는
+        // EFEM/TM/PM/MPD/Gas Box 순서로 되어 있어 체크 항목과 일치하도록
+        // 라벨을 수정한다.
         referenceImageUrls: const [
           'assets/reference/cover_efem.jpg',
           'assets/reference/cover_pm1.jpg',
@@ -7627,8 +7626,8 @@ class SeedData {
         ],
         referenceImageLabels: const [
           'EFEM',
-          'PM_1',
-          'PM_2',
+          'TM',
+          'PM',
           'MPD',
           'Gas Box',
         ],
