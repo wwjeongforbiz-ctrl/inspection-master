@@ -702,6 +702,7 @@ class SeedData {
         description:
             '각 Check Point를 OK/NG/N-A로 판정하고, 아래 표에 PM1/PM2/PM3의 '
             'Pre(작업 전)·Post(작업 후) 사진을 각각 첨부하세요.',
+        footnote: '※ 각 Point 별 1분동안 He 살포 후 변화가 없어야 됨.',
         rows: [
           _okRow('Heater Block', '≥ 1x10E-8 Pa·m3/s'),
           _okRow('Chamber', '≥ 1x10E-8 Pa·m3/s'),
@@ -3836,6 +3837,7 @@ class SeedData {
         order: 15,
         title: '2.2 He Leak Check',
         shortTitle: 'He Leak',
+        footnote: '※ 각 Point 별 1분동안 He 살포 후 변화가 없어야 됨.',
         columns: const ['PM1', 'PM2', 'PM3'],
         rows: [
           _okRow('Chamber', '이상 유/무'),
@@ -5787,6 +5789,7 @@ class SeedData {
         title: '2.2 He Leak Check',
         shortTitle: 'He Leak',
         description: '※ LPO는 PM1/PM2 2챔버 설비로, PM3 컬럼은 해당 없음(N/A)',
+        footnote: '※ 각 Point 별 1분동안 He 살포 후 변화가 없어야 됨.',
         columns: const ['PM1', 'PM2', 'PM3'],
         rows: [
           _okRow('Chamber', '이상 유/무'),
@@ -7893,6 +7896,7 @@ class SeedData {
         description:
             '각 Check Point를 OK/NG/N-A로 판정하고, 아래 표에 PM1/PM2/PM3의 '
             'Pre(작업 전)·Post(작업 후) 사진을 각각 첨부하세요.',
+        footnote: '※ 각 Point 별 1분동안 He 살포 후 변화가 없어야 됨.',
         rows: [
           _okRow('Heater Block', '이상 유/무'),
           _okRow('Chamber', '이상 유/무'),
@@ -10304,6 +10308,7 @@ class SeedData {
         description:
             '각 Check Point를 OK/NG/N-A로 판정하고, 아래 표에 PM1/PM2의 '
             'Pre(작업 전)·Post(작업 후) 사진을 각각 첨부하세요.',
+        footnote: '※ 각 Point 별 1분동안 He 살포 후 변화가 없어야 됨.',
         columns: pmCols2,
         rows: [
           _okRow('Heater Block', '≥ 1x10E-8 Pa·m3/s'),
