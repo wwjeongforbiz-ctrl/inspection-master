@@ -358,8 +358,17 @@ class _ReferenceImageFullState extends State<_ReferenceImageFull> {
     final url = widget.url;
     final maxHeight = widget.maxHeight;
     final maxWidth = widget.maxWidth;
+    // [수정, 2차] 1차 수정 때 Container에 width: double.infinity가 남아있어
+    // 박스가 부모(카드/Expanded) 전체 폭까지 강제로 늘어난 뒤 그 안에서
+    // BoxFit.contain이 적용되는 바람에, 세로로 긴 사진(예: Maglev Purge
+    // 750x578)이 넓고 얕은 박스 안에서 작게 줄어들며 좌우에 큰 흰 여백
+    // (필러박스)이 생기는 문제가 있었다(요청: "박스에서 사진만 들어가야돼" -
+    // 여백 없이 사진만 보여야 함). width를 아예 지정하지 않고 Image 자체에
+    // height만 고정해 원본 가로세로 비율대로 폭이 자동 계산되게 하고,
+    // Container는 그 결과 크기에 맞춰 축소(shrink-wrap)되도록 한다. 이
+    // Container가 Expanded 등으로 폭이 강제되지 않도록 호출부
+    // (_rowReferenceImagePair)도 함께 Flexible(loose)로 바꿨다.
     Widget image = Container(
-      width: double.infinity,
       constraints: BoxConstraints(
         maxHeight: maxHeight,
         maxWidth: maxWidth ?? double.infinity,
@@ -374,14 +383,12 @@ class _ReferenceImageFullState extends State<_ReferenceImageFull> {
         ),
       ),
       clipBehavior: Clip.hardEdge,
-      // [수정] width: double.infinity를 강제하지 않는다. 사진마다 가로세로
-      // 비율이 다른데(예: Maglev Purge 750x578 vs Heater Exhaust 535x480)
-      // 폭을 무한대로 강제하면 Image가 박스를 꽉 채우려다 비율이 깨지거나
-      // 일부가 박스 밖으로 밀려 잘려 보이는 문제가 있었다(요청: "박스에서
-      // 사진만 들어가야돼"). width/height를 지정하지 않고 BoxFit.contain만
-      // 적용해 원본 비율 그대로 박스 안에 꽉 차게(여백 최소, 잘림 없이)
-      // 들어가도록 한다.
-      child: _buildImage(url, fit: BoxFit.contain, errorBoxSize: 200),
+      child: _buildImage(
+        url,
+        height: maxHeight,
+        fit: BoxFit.contain,
+        errorBoxSize: 200,
+      ),
     );
     Widget result = image;
     if (widget.fullScreenOnTap || _pasteEnabled) {
