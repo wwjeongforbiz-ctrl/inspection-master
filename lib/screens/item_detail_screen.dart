@@ -3181,8 +3181,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           final n = rows.length;
           if (constraints.maxWidth < minItemWidth * n + gap * (n - 1)) {
             // 화면이 좁으면 가로 배치 대신 세로로 쌓아 표시.
+            // [수정] 요청("사진 3개가 중앙에 위치했으면 좋겠네 전체적으로
+            // 왼쪽으로 치우쳐져 있어서"): 원본 문서(Inspection Check
+            // Sheet)는 사진들이 페이지 중앙에 배치되어 있다. 세로로 쌓일
+            // 때도 각 사진(제목+사진 묶음)을 화면 가운데로 정렬한다.
             return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 for (var k = 0; k < rows.length; k++) ...[
                   if (k != 0) const SizedBox(height: 14),
@@ -3196,15 +3200,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           // 넓어진 빈 박스 안에 사진이 치우쳐 보이고 여백이 남는 문제가
           // 있었다. Flexible(fit: loose)로 바꿔 각 사진 박스가 자기 실제
           // 비율만큼만 차지하도록 한다.
-          // [버그 수정] mainAxisAlignment: center였을 때 이 Row 전체(사진
-          // 묶음)가 카드 폭 전체 기준으로 "그룹으로 가운데 정렬"되어, 바로
-          // 위/아래 단독 사진(Column crossAxisAlignment.start로 왼쪽
-          // 정렬됨)의 제목과 시작 위치가 어긋나 "제목이 옆으로 치우쳐
-          // 보인다"는 문제가 있었다. start로 바꿔 모든 참고 사진 블록(그룹
-          // 배치/단독 배치)의 좌측 기준선을 통일한다.
+          // [수정] 요청("사진 3개가 중앙에 위치했으면 좋겠네 전체적으로
+          // 왼쪽으로 치우쳐져 있어서"): 이전에는 각 사진(제목+사진) 블록의
+          // 좌측 기준선을 맞추기 위해 start로 두었으나, 원본 문서처럼 사진
+          // 묶음 전체가 화면 가운데 오도록 center로 변경한다. 각 사진의
+          // 제목은 자신의 사진과 같은 폭(Column 안)에서 왼쪽 정렬되어 사진
+          // 바로 위에 붙으므로 그룹을 가운데로 옮겨도 제목과 사진의 상대
+          // 위치는 그대로 유지된다.
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (var k = 0; k < rows.length; k++) ...[
                 if (k != 0) const SizedBox(width: gap),
