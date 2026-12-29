@@ -457,7 +457,13 @@ class DataService extends ChangeNotifier {
     // 이미 수정했으나 seedVersion을 올리지 않아 기존에 시딩된 기기/브라우저
     // (Hive 로컬 DB)에는 반영되지 않았던 문제. seedVersion을 올려
     // _templatesBox를 강제 재시딩한다.
-    const seedVersion = 73;
+    // v74: [버그 수정] K-Maglev Check 참고사진 7종(Stator Align/SCB Check/
+    // Gain Check/Motor Gain/Phase Angle/Hall Optimize/XYZ Sensor)이 전부
+    // "Parameter Setting Check" 항목 하나에만 몰려 있던 것을, 원래대로
+    // 각 해당 항목(기본 항목/Gain Check/Motor Gain/Hall Optimize/XYZ Sensor)
+    // 아래로 재분배했다(VAC 계열: LR/RTP/RPNA_KR; LPRR/RPNA_OS는 자동 전파).
+    // seedVersion을 올려 _templatesBox를 재시딩한다.
+    const seedVersion = 74;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

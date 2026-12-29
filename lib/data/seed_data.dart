@@ -1014,6 +1014,14 @@ class SeedData {
           _textRow('SCB Serial Number'),
           _textRow('Firmware Version'),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_stator_align.jpg',
+          'assets/reference/maglev_scb_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Stator Align',
+          'SCB Check',
+        ],
       ),
       _tableItem(
         id: 'lr_2_11a_maglev_gain_check',
@@ -1045,6 +1053,12 @@ class SeedData {
           _numRow('Gain Check 19', spec: '800~2000', min: 800, max: 2000),
           _numRow('Gain Check 20', spec: '800~2000', min: 800, max: 2000),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_levitation_gain_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Maglev 부상 Gain Check',
+        ],
       ),
       _tableItem(
         id: 'lr_2_11b_maglev_motor_gain',
@@ -1063,6 +1077,14 @@ class SeedData {
           _okRow('Motor Gain Check 8', '130000'),
           _okRow('Motor Gain Check 9', '100'),
           _okRow('Maglev Phase Angle set Check', 'Angle 300'),
+        ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_motor_gain_check.jpg',
+          'assets/reference/maglev_phase_angle_set_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Maglev Motor Gain Check',
+          'Maglev Phase Angle Set Check',
         ],
       ),
       _tableItem(
@@ -1085,6 +1107,12 @@ class SeedData {
           _okRow('Hall Optimize 11', '50'),
           _okRow('Hall Optimize 12', '16'),
           _okRow('Hall Optimize 13', '1'),
+        ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_hall_optimize_option.jpg',
+        ],
+        referenceImageLabels: const [
+          'Maglev Hall Optimize Option',
         ],
       ),
       _tableItem(
@@ -1140,6 +1168,12 @@ class SeedData {
           _numRow('Rotor 정 정지', spec: '6.5sec 이하', max: 6.5, unit: 'sec'),
           _okRow('Rotor RPM', '240RPM'),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_xyz_sensor_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Maglev X,Y,Z Sensor Check',
+        ],
       ),
       _tableItem(
         id: 'lr_2_11e_maglev_param_setting',
@@ -1164,24 +1198,10 @@ class SeedData {
           ),
         ],
         referenceImageUrls: const [
-          'assets/reference/maglev_stator_align.jpg',
-          'assets/reference/maglev_scb_check.jpg',
-          'assets/reference/maglev_levitation_gain_check.jpg',
-          'assets/reference/maglev_motor_gain_check.jpg',
-          'assets/reference/maglev_phase_angle_set_check.jpg',
-          'assets/reference/maglev_hall_optimize_option.jpg',
-          'assets/reference/maglev_xyz_sensor_check.jpg',
           'assets/reference/maglev_parking_para.jpg',
           'assets/reference/maglev_current_limit_time_increase.jpg',
         ],
         referenceImageLabels: const [
-          'Stator Align',
-          'SCB Check',
-          'Maglev 부상 Gain Check',
-          'Maglev Motor Gain Check',
-          'Maglev Phase Angle Set Check',
-          'Maglev Hall Optimize Option',
-          'Maglev X,Y,Z Sensor Check',
           '부상 Parking Para',
           '전류제한시간증가',
         ],
@@ -2869,6 +2889,14 @@ class SeedData {
           _textRow('SCB Serial Number'),
           _textRow('Firmware Version'),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_stator_align.jpg',
+          'assets/reference/maglev_scb_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Stator Align',
+          'SCB Check',
+        ],
       ),
       _tableItem(
         id: 'mp_2_19a_maglev_gain',
@@ -2901,6 +2929,12 @@ class SeedData {
           _numRow('Gain Check 19', spec: '800~2000', min: 800, max: 2000),
           _numRow('Gain Check 20', spec: '800~2000', min: 800, max: 2000),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_levitation_gain_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Maglev 부상 Gain Check',
+        ],
       ),
       _tableItem(
         id: 'mp_2_19b_maglev_motor_gain',
@@ -2920,6 +2954,14 @@ class SeedData {
           _okRow('Motor Gain Check 8', '130000'),
           _okRow('Motor Gain Check 9', '100'),
           _okRow('Maglev Phase Angle set Check', 'Angle 300'),
+        ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_motor_gain_check.jpg',
+          'assets/reference/maglev_phase_angle_set_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Maglev Motor Gain Check',
+          'Maglev Phase Angle Set Check',
         ],
       ),
       _tableItem(
@@ -2943,6 +2985,12 @@ class SeedData {
           _okRow('Hall Optimize 11', '50'),
           _okRow('Hall Optimize 12', '16'),
           _okRow('Hall Optimize 13', '1'),
+        ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_hall_optimize_option.jpg',
+        ],
+        referenceImageLabels: const [
+          'Maglev Hall Optimize Option',
         ],
       ),
       _tableItem(
@@ -3007,6 +3055,12 @@ class SeedData {
             unit: 'RPM',
           ),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_xyz_sensor_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Maglev X,Y,Z Sensor Check',
+        ],
       ),
       _tableItem(
         id: 'mp_2_19e_maglev_param_setting',
@@ -3025,24 +3079,6 @@ class SeedData {
             'MOSFET 전압 체크 (붉은색만 확인)',
             '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
           ),
-        ],
-        referenceImageUrls: const [
-          'assets/reference/maglev_stator_align.jpg',
-          'assets/reference/maglev_scb_check.jpg',
-          'assets/reference/maglev_levitation_gain_check.jpg',
-          'assets/reference/maglev_motor_gain_check.jpg',
-          'assets/reference/maglev_phase_angle_set_check.jpg',
-          'assets/reference/maglev_hall_optimize_option.jpg',
-          'assets/reference/maglev_xyz_sensor_check.jpg',
-        ],
-        referenceImageLabels: const [
-          'Stator Align',
-          'SCB Check',
-          'Maglev 부상 Gain Check',
-          'Maglev Motor Gain Check',
-          'Maglev Phase Angle Set Check',
-          'Maglev Hall Optimize Option',
-          'Maglev X,Y,Z Sensor Check',
         ],
       ),
       _tableItem(
@@ -4275,6 +4311,12 @@ class SeedData {
             unit: 'RPM',
           ),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_xyz_sensor_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Maglev X,Y,Z Sensor Check',
+        ],
       ),
       // 2.18(6): 가감속 SW 확인 행 신규 추가
       _tableItem(
@@ -4295,24 +4337,6 @@ class SeedData {
             '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
           ),
           _okRow('가감속 SW 확인', 'Sa00003,00007,00005,00005;'),
-        ],
-        referenceImageUrls: const [
-          'assets/reference/maglev_stator_align.jpg',
-          'assets/reference/maglev_scb_check.jpg',
-          'assets/reference/maglev_levitation_gain_check.jpg',
-          'assets/reference/maglev_motor_gain_check.jpg',
-          'assets/reference/maglev_phase_angle_set_check.jpg',
-          'assets/reference/maglev_hall_optimize_option.jpg',
-          'assets/reference/maglev_xyz_sensor_check.jpg',
-        ],
-        referenceImageLabels: const [
-          'Stator Align',
-          'SCB Check',
-          'Maglev 부상 Gain Check',
-          'Maglev Motor Gain Check',
-          'Maglev Phase Angle Set Check',
-          'Maglev Hall Optimize Option',
-          'Maglev X,Y,Z Sensor Check',
         ],
       ),
       sec['mp_2_20_baseplate_wafer']!.copyWith(
@@ -10787,6 +10811,14 @@ class SeedData {
           _textRow('SCB Serial Number'),
           _textRow('Firmware Version'),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_stator_align.jpg',
+          'assets/reference/maglev_scb_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Stator Align',
+          'SCB Check',
+        ],
       ),
       lr['lr_2_11a_maglev_gain_check']!.copyWith(
         id: 'rpna_kr_2_11a_maglev_gain_check',
@@ -10864,6 +10896,12 @@ class SeedData {
           _numRow('Rotor 정 정지', spec: '6.5sec 이하', max: 6.5, unit: 'sec'),
           _okRow('Rotor RPM', '240RPM'),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_xyz_sensor_check.jpg',
+        ],
+        referenceImageLabels: const [
+          'Maglev X,Y,Z Sensor Check',
+        ],
       ),
       // [수정] RPNA 전용 원본(24페이지)에는 LR/LPRR에 없는 "가감속 SW 확인"
       // 행이 추가로 존재함(값 입력란 없이 명령어 텍스트만 표기). LR
@@ -10888,24 +10926,10 @@ class SeedData {
           _okRow('가감속 SW 확인', 'Sa00003,00007,00005,00005;'),
         ],
         referenceImageUrls: const [
-          'assets/reference/maglev_stator_align.jpg',
-          'assets/reference/maglev_scb_check.jpg',
-          'assets/reference/maglev_levitation_gain_check.jpg',
-          'assets/reference/maglev_motor_gain_check.jpg',
-          'assets/reference/maglev_phase_angle_set_check.jpg',
-          'assets/reference/maglev_hall_optimize_option.jpg',
-          'assets/reference/maglev_xyz_sensor_check.jpg',
           'assets/reference/maglev_parking_para.jpg',
           'assets/reference/maglev_current_limit_time_increase.jpg',
         ],
         referenceImageLabels: const [
-          'Stator Align',
-          'SCB Check',
-          'Maglev 부상 Gain Check',
-          'Maglev Motor Gain Check',
-          'Maglev Phase Angle Set Check',
-          'Maglev Hall Optimize Option',
-          'Maglev X,Y,Z Sensor Check',
           '부상 Parking Para',
           '전류제한시간증가',
         ],
