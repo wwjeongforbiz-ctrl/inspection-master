@@ -2679,12 +2679,19 @@ class SeedData {
           _okRow('O2Analyzer Purge단', 'Φ0.5'),
           _okRow('Backside Purge', 'Φ0.6'),
         ],
+        // [버그 수정] 원본 PDF(ATM_MP 복사.pdf 25~26페이지)를 직접 대조한
+        // 결과, referenceImageUrls가 전혀 설정되지 않아 사진이 화면에
+        // 표시되지 않던 버그. 또한 원본 25p의 "O2 Analyzer Purge&
+        // Sampling단 VCR(30a)"/"Backside Purge Valve(22a)" 라벨 하단에는
+        // 실제 사진이 비어있었고(원본 PDF 자체 누락), 26p에 Orifice
+        // Φ0.3/Φ0.5(좌 1장), Φ0.6(우 1장)의 실제 사진 2장만 존재함.
+        referenceImageUrls: const [
+          'assets/reference/mp_orifice_left.jpg',
+          'assets/reference/mp_orifice_right.jpg',
+        ],
         referenceImageLabels: const [
-          'O2 Analyzer Purge&Sampling단 VCR(30a)',
-          'Backside Purge Valve(22a)',
-          'Orifice Φ0.5',
+          'Orifice Φ0.3 / Φ0.5',
           'Orifice Φ0.6',
-          'Orifice Φ0.3',
         ],
       ),
       _tableItem(
@@ -4090,14 +4097,23 @@ class SeedData {
           _okRow('Pyro Purge', 'Φ0.3'),
           _okRow('Chamber Interlock', 'Φ0.3'),
         ],
+        // [버그 수정] 원본 PDF(ATM_MP_SKH 복사.pdf 26~27페이지)를 직접
+        // 대조한 결과, referenceImageUrls가 전혀 설정되지 않아 사진 4장이
+        // 전부 화면에 표시되지 않던 버그였음(제보 사례와 동일한 패턴).
+        // 원본은 4개의 사진(각 사진 안에 Orifice Φ 수치가 오버레이됨)으로
+        // 구성되며, referenceImageLabels도 7개로 뒤섞여 있던 것을 실제
+        // 사진 개수(4개)에 맞춰 바로잡는다.
+        referenceImageUrls: const [
+          'assets/reference/mp_skh_orifice_o2_vcr.jpg',
+          'assets/reference/mp_skh_orifice_lift_purge.jpg',
+          'assets/reference/mp_skh_orifice_pyro_purge.jpg',
+          'assets/reference/mp_skh_orifice_chamber_interlock.jpg',
+        ],
         referenceImageLabels: const [
           'O2 Purge&Sampling단 VCR(30a)',
           'Lift Purge(15a)',
-          'Orifice Φ0.5',
-          'Orifice Φ0.3',
           'Pyro Purge(14a)',
           'Chamber Interlock(25a)',
-          'Orifice Φ0.3 (2)',
         ],
       ),
       sec['mp_2_12_pcw_flow']!.copyWith(
@@ -5878,10 +5894,37 @@ class SeedData {
         order: 24,
         title: '2.11 O2 Analyzer Check',
       ),
-      lpo['lpo_2_10_orifice']!.copyWith(
+      // [버그 수정] 기존에는 lpo_2_10_orifice(Backside Purge 등 일반 LPO
+      // 구성)를 copyWith로 그대로 재사용했으나, 원본 PDF(ATM_LPO_SKH
+      // 복사.pdf 25페이지)를 직접 대조한 결과 SKH향은 일반 LPO와 Check
+      // Items 구성 자체가 다름(O2Analyzer Sampling/Purge단, Lift Purge,
+      // Pyro Purge 4항목 + 사진 4장: O2 Purge&Sampling단 VCR/Lift
+      // Purge/Pyro Purge/Chamber Interlock). ATM_MP_SKH의 2.12 Orifice와
+      // 동일한 구성이므로 동일 사진을 사용하는 독립 템플릿으로 교체한다.
+      _tableItem(
         id: 'lpo_skh_2_12_orifice',
         order: 25,
         title: '2.12 Orifice 장착 여부 확인 (OK / NG)',
+        shortTitle: 'Orifice',
+        columns: pmCols,
+        rows: [
+          _okRow('O2Analyzer Sampling단', 'Φ0.3'),
+          _okRow('O2Analyzer Purge단', 'Φ0.5'),
+          _okRow('Lift Purge', 'Φ0.3'),
+          _okRow('Pyro Purge', 'Φ0.3'),
+        ],
+        referenceImageUrls: const [
+          'assets/reference/lpo_skh_orifice_o2_vcr.jpg',
+          'assets/reference/lpo_skh_orifice_lift_purge.jpg',
+          'assets/reference/lpo_skh_orifice_pyro_purge.jpg',
+          'assets/reference/lpo_skh_orifice_chamber_interlock.jpg',
+        ],
+        referenceImageLabels: const [
+          'O2 Purge&Sampling단 VCR(30a)',
+          'Lift Purge(15a)',
+          'Pyro Purge(14a)',
+          'Chamber Interlock(25a)',
+        ],
       ),
       lpo['lpo_2_11_pcw_flow']!.copyWith(
         id: 'lpo_skh_2_13_pcw_flow',
