@@ -10591,29 +10591,30 @@ class SeedData {
         title: '2.9 Orifice 적용 유무 확인',
         shortTitle: 'Orifice',
         columns: pmCols2,
-        // [요청 반영] Maglev Purge/Heater Exhaust 행은 LR과 동일한
-        // 내용이므로 그 행의 참고 사진을 그대로 가져온다(Spec 수치는
-        // RPNA 원본 그대로 유지, 사진만 재사용).
+        // [버그 수정] 기존에는 LR 공유 사진을 재사용했으나, VAC_RPNA(국내)
+        // 원본 PDF 21페이지를 직접 정밀 대조한 결과 RPNA 고유의 별도
+        // 촬영 사진이 존재함(유사하지만 다른 설비, 특히 Final Valve는
+        // 외형이 LR과 명확히 다름). 원본과 동일하게 RPNA 전용 사진으로 교체.
         rows: [
           TableRowTemplate(
             label: 'Maglev Purge',
             specText: 'Φ0.3/3ea',
             referenceImageUrls: const [
-              'assets/reference/orifice_maglev_purge.jpg',
+              'assets/reference/rpna_orifice_maglev_purge.jpg',
             ],
           ),
           TableRowTemplate(
             label: 'Gas Injector',
             specText: 'Φ0.6/1ea',
             referenceImageUrls: const [
-              'assets/reference/orifice_final_valve.jpg',
+              'assets/reference/rpna_orifice_final_valve.jpg',
             ],
           ),
           TableRowTemplate(
             label: 'Heater Exhaust',
             specText: 'Φ2/2ea',
             referenceImageUrls: const [
-              'assets/reference/orifice_heater_exhaust.jpg',
+              'assets/reference/rpna_orifice_heater_exhaust.jpg',
             ],
           ),
         ],
