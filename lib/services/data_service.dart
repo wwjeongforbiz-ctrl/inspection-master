@@ -457,7 +457,7 @@ class DataService extends ChangeNotifier {
     // 이미 수정했으나 seedVersion을 올리지 않아 기존에 시딩된 기기/브라우저
     // (Hive 로컬 DB)에는 반영되지 않았던 문제. seedVersion을 올려
     // _templatesBox를 강제 재시딩한다.
-    const seedVersion = 70;
+    const seedVersion = 71;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -595,6 +595,7 @@ class DataService extends ChangeNotifier {
     _cleanupStaleReferenceImages();
     _renameLegacyElecSettingRowLabels();
     _resyncApcModelTypo();
+    _resyncRpnaMaglevFix();
     _resyncItemTextFromTemplates();
     _resyncItemPhotoSlots();
     _cleanupStaleEsdItems();
@@ -1447,6 +1448,96 @@ class DataService extends ChangeNotifier {
       }
       if (changed) {
         _sessionsBox.put(session.id, session.toJson());
+      }
+    }
+  }
+
+  /// [버그 수정] RPNA(국내/해외) "2.12 K-Maglev Check (5)/(6)" 두 항목은
+  /// 과거 LR 템플릿을 그대로 copyWith 재사용하면서, LR 전용 "Rotor 가속
+  /// 시간" 행 부재/LPRR 전용 "Rotor 240RPM 도달시간" 행 혼입/정 정지 spec
+  /// 오류(6sec→6.5sec)/가감속 SW 확인 행 누락이 함께 발생했다. 원본 PDF
+  /// ("VAC_RPNA(국내) 복사.pdf" 23~24페이지) 재대조 후 전용 템플릿으로
+  /// 분리했으므로, 기존 세션에도 최신 템플릿 rows 내용을 전면 재구성한다
+  /// (라벨 매칭으로 기존 입력값은 최대한 보존, 사라진 행은 버리고 새
+  /// 행은 빈 값으로 추가).
+  static const List<String> _kRpnaMaglevFixTemplateIds = [
+    'rpna_kr_2_11d_maglev_xyz_sensor',
+    'rpna_os_2_11d_maglev_xyz_sensor',
+    'rpna_kr_2_11e_maglev_param_setting',
+    'rpna_os_2_11e_maglev_param_setting',
+  ];
+
+  void _resyncRpnaMaglevFix() {
+    for (final templateId in _kRpnaMaglevFixTemplateIds) {
+      InspectionItemTemplate? template;
+      for (final set in templateSets) {
+        for (final t in set.items) {
+          if (t.id == templateId) template = t;
+        }
+      }
+      if (template == null) continue;
+      final correctRows = template.tableRows;
+      if (correctRows.isEmpty) continue;
+
+      for (final session in sessions) {
+        for (final item in session.items) {
+          if (item.templateId != templateId) continue;
+          final sameShape =
+              item.tableRows.length == correctRows.length &&
+              List.generate(
+                correctRows.length,
+                (i) => item.tableRows[i].label == correctRows[i].label,
+              ).every((ok) => ok);
+          if (sameShape) continue;
+
+          final oldByLabel = <String, List<TableRowResult>>{};
+          for (final r in item.tableRows) {
+            oldByLabel.putIfAbsent(r.label, () => []).add(r);
+          }
+          final rebuilt = <TableRowResult>[];
+          for (final tmplRow in correctRows) {
+            final queue = oldByLabel[tmplRow.label];
+            if (queue != null && queue.isNotEmpty) {
+              rebuilt.add(queue.removeAt(0));
+            } else {
+              rebuilt.add(
+                TableRowResult(
+                  label: tmplRow.label,
+                  specText: tmplRow.specText,
+                  cellKindStr: cellKindToStr(tmplRow.cellKind),
+                  specMin: tmplRow.specMin,
+                  specMax: tmplRow.specMax,
+                  unit: tmplRow.unit,
+                  merged: tmplRow.merged,
+                  makerPnSn: tmplRow.makerPnSn,
+                  makerLabel: tmplRow.makerLabel,
+                  modelLabel: tmplRow.modelLabel,
+                  groupKey: tmplRow.groupKey,
+                  pmIndex: tmplRow.pmIndex,
+                  cellSpecMin: tmplRow.cellSpecMin,
+                  cellSpecMax: tmplRow.cellSpecMax,
+                  cells: List.generate(
+                    tmplRow.merged ? 1 : template!.tableColumns.length,
+                    (_) => TableCellResult(),
+                  ),
+                  photoSlotLabels: tmplRow.photoSlotLabels,
+                  referenceImageUrls: tmplRow.referenceImageUrls,
+                  referenceImageLabels: tmplRow.referenceImageLabels,
+                  choiceOptions: tmplRow.choiceOptions,
+                  graphInput: tmplRow.graphInput,
+                  fullWidthImage: tmplRow.fullWidthImage,
+                  displayOnly: tmplRow.displayOnly,
+                  extraSpecText: tmplRow.extraSpecText,
+                  noOutOfSpecColoring: tmplRow.noOutOfSpecColoring,
+                  bulkFillRow: tmplRow.bulkFillRow,
+                  inlineTextEdit: tmplRow.inlineTextEdit,
+                ),
+              );
+            }
+          }
+          item.tableRows = rebuilt;
+          _sessionsBox.put(session.id, session.toJson());
+        }
       }
     }
   }

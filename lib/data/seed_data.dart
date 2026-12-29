@@ -1136,9 +1136,9 @@ class SeedData {
             max: 0.03,
             unit: 'mm',
           ),
-          _numRow('Rotor 정 정지', spec: '6sec 이하', max: 6, unit: 'sec'),
+          _numRow('Rotor 가속 시간', spec: '8sec', max: 8, unit: 'sec'),
+          _numRow('Rotor 정 정지', spec: '6.5sec 이하', max: 6.5, unit: 'sec'),
           _okRow('Rotor RPM', '240RPM'),
-          _numRow('Rotor 240RPM 도달시간', spec: '12sec', max: 12, unit: 'sec'),
         ],
       ),
       _tableItem(
@@ -10699,15 +10699,90 @@ class SeedData {
         order: 24,
         tableColumns: pmCols2,
       ),
-      lr['lr_2_11d_maglev_xyz_sensor']!.copyWith(
+      // [수정] RPNA 전용 원본 PDF("VAC_RPNA(국내) 복사.pdf" 23~24페이지)를
+      // 직접 대조한 결과, LR의 해당 항목과 섞여서는 안 되는 차이가 있었다:
+      // LR에는 있는 "Rotor 가속 시간"(8sec) 행이 RPNA에는 없고, LR에는 없는
+      // "Rotor 240RPM 도달시간" 행도 RPNA에는 존재하지 않는다(= RPNA는
+      // Rotor Direction~HOME(Z) 다음 바로 정 정지/RPM으로 끝남). 과거 LR
+      // 템플릿을 그대로 copyWith 재사용하면서 LPRR 전용 내용(Rotor 240RPM
+      // 도달시간 등)이 LR/RPNA 양쪽에 잘못 섞여 들어간 것으로 확인되어,
+      // RPNA 전용 독립 템플릿으로 교체한다.
+      _tableItem(
         id: 'rpna_kr_2_11d_maglev_xyz_sensor',
         order: 25,
-        tableColumns: pmCols2,
+        title: '2.12 K-Maglev Check (5) - Maglev X,Y,Z Sensor Check',
+        shortTitle: 'K-Maglev XYZ Sensor',
+        columns: pmCols2,
+        rows: [
+          _okRow('Rotor Direction', 'CCW'),
+          _numRow(
+            'Rotor Parking (X)',
+            spec: '±0.500 이하',
+            min: -0.5,
+            max: 0.5,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor Parking (Y)',
+            spec: '±0.500 이하',
+            min: -0.5,
+            max: 0.5,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor Parking (Z)',
+            spec: '±0.500 이하',
+            min: -0.5,
+            max: 0.5,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor HOME (X)',
+            spec: '±0.030 이하',
+            min: -0.03,
+            max: 0.03,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor HOME (Y)',
+            spec: '±0.030 이하',
+            min: -0.03,
+            max: 0.03,
+            unit: 'mm',
+          ),
+          _numRow(
+            'Rotor HOME (Z)',
+            spec: '±0.030 이하',
+            min: -0.03,
+            max: 0.03,
+            unit: 'mm',
+          ),
+          _numRow('Rotor 정 정지', spec: '6.5sec 이하', max: 6.5, unit: 'sec'),
+          _okRow('Rotor RPM', '240RPM'),
+        ],
       ),
-      lr['lr_2_11e_maglev_param_setting']!.copyWith(
+      // [수정] RPNA 전용 원본(24페이지)에는 LR/LPRR에 없는 "가감속 SW 확인"
+      // 행이 추가로 존재함(값 입력란 없이 명령어 텍스트만 표기). LR
+      // 템플릿을 그대로 재사용하면 이 행이 누락되므로 RPNA 전용으로 분리.
+      _tableItem(
         id: 'rpna_kr_2_11e_maglev_param_setting',
         order: 26,
-        tableColumns: pmCols2,
+        title: '2.12 K-Maglev Check (6) - Parameter Setting Check',
+        shortTitle: 'K-Maglev Param Setting',
+        description: '붉은색 텍스트 값만 대조 확인하세요.',
+        columns: pmCols2,
+        rows: [
+          _okRow('부상Parking Para 확인', 'Sf04000,01500,15000,02000,00010;'),
+          _okRow(
+            '전류제한시간증가확인 (붉은색만 확인)',
+            'SI {{00480}},00328,{{03000}},01000,{{00005}},00005,{{00500}},00500;',
+          ),
+          _okRow(
+            'MOSFET 전압 체크 (붉은색만 확인)',
+            '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
+          ),
+          _okRow('가감속 SW 확인', 'Sa00003,00007,00005,00005;'),
+        ],
       ),
       _tableItem(
         id: 'rpna_kr_2_12_baseplate',
@@ -11372,22 +11447,15 @@ class SeedData {
       'rpnaKrId': 'rpna_kr_2_11c_maglev_hall_optimize',
       'rpnaOsId': 'rpna_os_2_11c_maglev_hall_optimize',
     },
-    {
-      'id': 'common_vac_maglev5',
-      'lrId': 'lr_2_11d_maglev_xyz_sensor',
-      'lprrId': 'lprr_2_11d_maglev_xyz_sensor',
-      'cxmtId': 'rtp_2_11d_maglev_xyz_sensor',
-      'rpnaKrId': 'rpna_kr_2_11d_maglev_xyz_sensor',
-      'rpnaOsId': 'rpna_os_2_11d_maglev_xyz_sensor',
-    },
-    {
-      'id': 'common_vac_maglev6',
-      'lrId': 'lr_2_11e_maglev_param_setting',
-      'lprrId': 'lprr_2_11e_maglev_param_setting',
-      'cxmtId': 'rtp_2_11e_maglev_param_setting',
-      'rpnaKrId': 'rpna_kr_2_11e_maglev_param_setting',
-      'rpnaOsId': 'rpna_os_2_11e_maglev_param_setting',
-    },
+    // [제거됨] common_vac_maglev5(Maglev X,Y,Z Sensor Check)/
+    // common_vac_maglev6(Parameter Setting Check): 과거 "5개 양식 완전
+    // 동일"로 잘못 판단해 Pool에 등록했으나, 원본 PDF 재대조 결과 실제로는
+    // LR(Rotor 가속 시간 8sec 有/240RPM 도달시간 無)과 LPRR·LPRR_CXMT
+    // (Rotor 가속 시간 無/240RPM 도달시간 有, 정 정지 6sec)과 RPNA(Rotor
+    // 가속 시간 無/240RPM 도달시간 無, 정 정지 6.5sec, 가감속 SW 확인 행
+    // 추가)가 서로 다른 내용이었다. Pool에 남겨두면 한 설비군에서 수정 시
+    // 다른 설비군에 그 내용이 그대로 전파되어 버리므로, 설비군별 독립
+    // 템플릿으로 분리하고 Pool에서는 제외한다.
     {
       'id': 'common_vac_baseplate',
       'lrId': 'lr_2_12_baseplate',
