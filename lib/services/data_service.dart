@@ -457,7 +457,7 @@ class DataService extends ChangeNotifier {
     // 이미 수정했으나 seedVersion을 올리지 않아 기존에 시딩된 기기/브라우저
     // (Hive 로컬 DB)에는 반영되지 않았던 문제. seedVersion을 올려
     // _templatesBox를 강제 재시딩한다.
-    const seedVersion = 69;
+    const seedVersion = 70;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();

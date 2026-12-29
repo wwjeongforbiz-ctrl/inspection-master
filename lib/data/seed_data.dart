@@ -10630,8 +10630,13 @@ class SeedData {
           TableRowTemplate(
             label: 'APC VALVE',
             cellKind: CellKind.text,
+            // [수정] RPNA(국내/해외 공용 — rpnaOsTemplateSet()이
+            // rpnaKrTemplateSet()을 그대로 복제하므로 여기만 고치면 둘 다
+            // 반영됨) 원본 문서의 Model이 T2BA-35723으로 확인되어 수정.
+            // Maker/Model 모두 이 값이 기본값으로 입력란에 채워지며,
+            // 검수자가 필요 시 직접 수정할 수 있다.
             makerLabel: 'MKS',
-            modelLabel: 'T3BIB-34610',
+            modelLabel: 'T2BA-35723',
           ),
         ],
       ),

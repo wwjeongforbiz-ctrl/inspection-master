@@ -277,6 +277,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         c.dispose();
       }
       _snCtrls.clear();
+      for (final c in _rowMakerCtrls.values) {
+        c.dispose();
+      }
+      _rowMakerCtrls.clear();
+      for (final c in _rowModelCtrls.values) {
+        c.dispose();
+      }
+      _rowModelCtrls.clear();
       for (final c in _inlineTextCtrls.values) {
         c.dispose();
       }
@@ -323,6 +331,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       c.dispose();
     }
     for (final c in _snCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _rowMakerCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _rowModelCtrls.values) {
       c.dispose();
     }
     for (final c in _inlineTextCtrls.values) {
@@ -2572,22 +2586,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ),
                 ),
               if (showMakerModel) ...[
-                SizedBox(
-                  width: 70,
-                  child: Text(
-                    row.makerLabel ?? '-',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12.5),
-                  ),
-                ),
-                SizedBox(
-                  width: 110,
-                  child: Text(
-                    row.modelLabel ?? '-',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12.5),
-                  ),
-                ),
+                SizedBox(width: 70, child: _rowMakerModelField(row, isMaker: true)),
+                SizedBox(width: 110, child: _rowMakerModelField(row, isMaker: false)),
               ],
               if (row.displayOnly)
                 SizedBox(width: _dataColWidth * indices.length)
@@ -3982,6 +3982,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   final Map<TableCellResult, TextEditingController> _makerCtrls = {};
   final Map<TableCellResult, TextEditingController> _pnCtrls = {};
   final Map<TableCellResult, TextEditingController> _snCtrls = {};
+  // 요청(APC Serial Number Check "Maker/Model 기본값은 MKS/T2BA-35723으로
+  // 들어가되 수정 가능해야 함"): 행 전용 참고정보 Maker/Model 열은 기존에
+  // 템플릿 고정값만 보여주는 읽기 전용 텍스트였다. TableRowResult.makerLabel
+  // /modelLabel을 직접 편집 가능하게 하여, 값이 비어있으면 입력란에 기본값
+  // (placeholder)을 보여주고 탭해서 수정할 수 있도록 한다. row 객체를 키로
+  // 캐싱.
+  final Map<TableRowResult, TextEditingController> _rowMakerCtrls = {};
+  final Map<TableRowResult, TextEditingController> _rowModelCtrls = {};
   // 요청(2.18 Lamp Check Lot Number/개수 확인): 팝업 대신 표 안에서 바로
   // 입력하는 인라인 멀티라인 text 셀용 컨트롤러 캐시.
   final Map<TableCellResult, TextEditingController> _inlineTextCtrls = {};
@@ -4513,6 +4521,44 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   // Maker/P·N/S·N을 3개의 개별 열로 그 자리에서 바로 입력한다. groupKey가
   // 있는 행은 Maker/P·N 입력란에 작은 복사 아이콘이 붙어 탭 한 번으로
   // 같은 그룹의 다른 PM에도 동일 값을 적용할 수 있다.
+  // 요청(APC Serial Number Check "Maker, Model은 기본적으로는 MKS,
+  // T2BA-35723로 들어가게 해주고 수정할 수 있게 해줘"): 참고정보 Maker/Model
+  // 열을 읽기 전용 텍스트에서 직접 수정 가능한 입력란으로 바꾼다. 값이
+  // 비어있으면(기본값 미입력 상태) 템플릿의 makerLabel/modelLabel(기본값)을
+  // 입력란에 채워 보여주되, 사용자가 지우거나 다른 값으로 바꾸면 그 값이
+  // row.makerLabel/modelLabel에 그대로 저장되어(문서 출력에도 동일하게
+  // 반영됨) 다음에 다시 열어도 유지된다.
+  Widget _rowMakerModelField(TableRowResult row, {required bool isMaker}) {
+    final ctrls = isMaker ? _rowMakerCtrls : _rowModelCtrls;
+    final current = isMaker ? row.makerLabel : row.modelLabel;
+    final ctrl = ctrls.putIfAbsent(
+      row,
+      () => TextEditingController(text: current ?? ''),
+    );
+    return SizedBox(
+      height: 32,
+      child: TextField(
+        controller: ctrl,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 12.5),
+        decoration: const InputDecoration(
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          border: OutlineInputBorder(),
+        ),
+        onChanged: (v) {
+          final value = v.trim().isEmpty ? null : v;
+          if (isMaker) {
+            row.makerLabel = value;
+          } else {
+            row.modelLabel = value;
+          }
+          _save();
+        },
+      ),
+    );
+  }
+
   Widget _makerPnSnCell(TableRowResult row, int colCount) {
     final cell = row.cells.first;
     final colWidth = colCount > 0
