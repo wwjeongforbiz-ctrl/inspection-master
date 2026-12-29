@@ -469,8 +469,15 @@ class _ReferenceImageFullState extends State<_ReferenceImageFull> {
         child: result,
       );
     }
+    // [버그 수정] 기존 Center는 loose 제약(부모 Column이 start 정렬일 때)에서
+    // 부모가 줄 수 있는 "최대 폭"까지 확장된 뒤 그 안에서 사진을 가운데로
+    // 밀어버린다. 그 결과 위에 있는 제목(Text, 왼쪽 정렬)과 비교했을 때
+    // 사진만 오른쪽으로 치우쳐 보이는 문제가 있었다(특히 단독 사진 행,
+    // 예: Heater Exhaust). Align(centerLeft)로 바꿔 항상 왼쪽 기준으로
+    // 정렬되게 하여 제목과 사진의 좌측 시작선을 맞춘다. 격자(Wrap) 타일처럼
+    // 부모 폭이 maxWidth와 정확히 같은 경우에는 기존과 시각적으로 동일하다.
     if (maxWidth != null) {
-      result = Center(child: result);
+      result = Align(alignment: Alignment.centerLeft, child: result);
     }
     return result;
   }
