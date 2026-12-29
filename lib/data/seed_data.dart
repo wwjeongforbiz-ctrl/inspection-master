@@ -10862,15 +10862,44 @@ class SeedData {
             rows,
         ],
       ),
-      lr['lr_2_18_lamp_pyro_zone']!.copyWith(
+      // [수정] RPNA 전용 원본("VAC_RPNA(국내) 복사.pdf" 31페이지) 재대조
+      // 결과, Pyro_7이 담당하는 Zone 개수가 LR(Zn12~Zn17, 6개)과 다르게
+      // Zn12~Zn19(8개)로 확인되어 LR 템플릿을 그대로 재사용하면 안 됨.
+      // RPNA 전용 독립 템플릿으로 분리한다.
+      _tableItem(
         id: 'rpna_kr_2_18_lamp_pyro_zone',
         order: 33,
-        tableColumns: pmCols2,
+        title: '2.19 Lamp Check',
+        shortTitle: 'Lamp Check',
+        description:
+            '설명) Manual Power 12%인가. Pyrometer별 담당 Zone의 Lamp 점등(OK/NG) 확인.',
+        specColumnHeader: 'Zone',
+        columns: pmCols2,
+        rows: [
+          _okRow('Pyro_1', 'Zn1,Zn2,Zn3'),
+          _okRow('Pyro_2', 'Zn4,Zn5,Zn6'),
+          _okRow('Pyro_3', 'Zn7,Zn8'),
+          _okRow('Pyro_5', 'Zn9,Zn10,Zn11'),
+          _okRow('Pyro_7', 'Zn12,Zn13,Zn14,Zn15,Zn16,Zn17,Zn18,Zn19'),
+        ],
       ),
-      lr['lr_2_18_lamp_watt']!.copyWith(
+      // [수정] RPNA 전용 원본에서 Watt/Generation 값이 LR(615W/XG)과 다르게
+      // 730W/5Gb로 확인되어(ISSG 전용 설비 스펙과 일치) RPNA 전용 독립
+      // 템플릿으로 분리한다.
+      _tableItem(
         id: 'rpna_kr_2_18_lamp_watt',
         order: 34,
-        tableColumns: pmCols2,
+        title: '2.19 Lamp Check - Watt/수량/Lot',
+        shortTitle: 'Lamp Watt/Lot',
+        hideSpecColumn: true,
+        footnote: '※ RTS전용 설비 : 615W, 수량 290ea / ISSG전용 설비 : 730W, 수량 290ea',
+        columns: pmCols2,
+        rows: [
+          _textRow('Watt Check [W]', '', true, false),
+          _textRow('Generation Check [G]', '', true, false),
+          _textRow('수량 확인', '', true, false),
+          _textRow('Lot Number/개수 확인', '', false, true),
+        ],
       ),
       lr['lr_2_19_mux_power']!.copyWith(
         id: 'rpna_kr_2_19_mux_power',
@@ -11480,22 +11509,11 @@ class SeedData {
       'rpnaKrId': 'rpna_kr_2_15_blackbody',
       'rpnaOsId': 'rpna_os_2_15_blackbody',
     },
-    {
-      'id': 'common_vac_lamp_pyro_zone',
-      'lrId': 'lr_2_18_lamp_pyro_zone',
-      'lprrId': 'lprr_2_18_lamp_pyro_zone',
-      'cxmtId': 'rtp_2_18_lamp_pyro_zone',
-      'rpnaKrId': 'rpna_kr_2_18_lamp_pyro_zone',
-      'rpnaOsId': 'rpna_os_2_18_lamp_pyro_zone',
-    },
-    {
-      'id': 'common_vac_lamp_watt',
-      'lrId': 'lr_2_18_lamp_watt',
-      'lprrId': 'lprr_2_18_lamp_watt',
-      'cxmtId': 'rtp_2_18_lamp_watt',
-      'rpnaKrId': 'rpna_kr_2_18_lamp_watt',
-      'rpnaOsId': 'rpna_os_2_18_lamp_watt',
-    },
+    // [제거됨] common_vac_lamp_pyro_zone/common_vac_lamp_watt: 원본 PDF
+    // 재대조 결과 Pyro_7 담당 Zone 개수가 LR(6개)/LPRR·CXMT(4개)/
+    // RPNA(8개)로 전부 다르고, Lamp Watt/Generation 값도 LR(615W/XG)과
+    // RPNA(730W/5Gb)가 달라 "5개 양식 완전 동일"이 아니었다. 설비군별
+    // 독립 템플릿으로 분리하고 Pool에서는 제외한다.
     {
       'id': 'common_vac_particle_management',
       'lrId': 'lr_4_4_particle_management',

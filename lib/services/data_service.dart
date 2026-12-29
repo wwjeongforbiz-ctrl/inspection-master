@@ -457,7 +457,7 @@ class DataService extends ChangeNotifier {
     // 이미 수정했으나 seedVersion을 올리지 않아 기존에 시딩된 기기/브라우저
     // (Hive 로컬 DB)에는 반영되지 않았던 문제. seedVersion을 올려
     // _templatesBox를 강제 재시딩한다.
-    const seedVersion = 71;
+    const seedVersion = 72;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -1465,6 +1465,10 @@ class DataService extends ChangeNotifier {
     'rpna_os_2_11d_maglev_xyz_sensor',
     'rpna_kr_2_11e_maglev_param_setting',
     'rpna_os_2_11e_maglev_param_setting',
+    // Lamp Check: RPNA 전용 원본 대조 결과 Pyro_7 담당 Zone 개수가 LR과
+    // 달라(6개→8개) 전용 템플릿으로 분리한 것도 동일한 방식으로 동기화.
+    'rpna_kr_2_18_lamp_pyro_zone',
+    'rpna_os_2_18_lamp_pyro_zone',
   ];
 
   void _resyncRpnaMaglevFix() {
