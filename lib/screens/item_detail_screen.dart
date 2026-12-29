@@ -2892,23 +2892,31 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         i++;
         continue;
       }
-      TableRowResult? next;
-      if (i + 1 < rows.length) {
-        final cand = rows[i + 1];
+      // [수정] 요청("사진 3개가 가로로 배치되면 안될까? 원본처럼"): 원본
+      // 문서(Inspection Check Sheet)는 Orifice 섹션처럼 참고 사진이 2장이든
+      // 3장이든 한 행에 전부 나란히 배치한다. 기존에는 2개씩만 묶고 남는
+      // 1장은 아래 줄에 단독으로 떨어뜨려 비대칭으로 보였다. 이제 연속된
+      // "사진 1장짜리" 행을 모두 하나의 그룹으로 모아 한 줄에 가로 배치한다.
+      final group = <TableRowResult>[row];
+      var j = i + 1;
+      while (j < rows.length) {
+        final cand = rows[j];
         final candPairable =
             cand.referenceImageUrls.length == 1 &&
             !cand.graphInput &&
             !cand.fullWidthImage;
-        if (candPairable) next = cand;
+        if (!candPairable) break;
+        group.add(cand);
+        j++;
       }
-      if (next != null) {
+      if (group.length > 1) {
         blocks.add(
           Padding(
             padding: const EdgeInsets.only(top: 14),
-            child: _rowReferenceImagePair(row, next),
+            child: _rowReferenceImageGroup(group),
           ),
         );
-        i += 2;
+        i = j;
       } else {
         blocks.add(
           Padding(
@@ -3130,11 +3138,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  // 참고 사진이 1장뿐인 행 2개를 가로로 나란히 배치한다(각각 화면 폭의 절반씩
-  // 사용). 좁은 화면(모바일 폭)에서는 한 장의 폭이 너무 작아지지 않도록
-  // LayoutBuilder로 가용 폭을 확인해 일정 폭 이하면 세로 배치로 되돌린다.
-  Widget _rowReferenceImagePair(TableRowResult a, TableRowResult b) {
-    const minPairWidth = 320.0; // 이보다 좁으면 가로 2분할이 오히려 작아짐
+  // 참고 사진이 1장뿐인 행 N개(2개 이상)를 원본 Inspection Check Sheet처럼
+  // 한 줄에 가로로 나란히 배치한다(요청: "사진 3개가 가로로 배치되면 안될까?
+  // 원본처럼"). 좁은 화면(모바일 폭)에서는 한 장의 폭이 너무 작아지지 않도록
+  // LayoutBuilder로 가용 폭을 확인해 한 장당 최소 폭 미만이 되면 세로 배치로
+  // 되돌린다.
+  Widget _rowReferenceImageGroup(List<TableRowResult> rows) {
+    const minItemWidth = 220.0; // 이보다 좁아지면 가로 배치를 포기하고 세로로
     Widget singleImage(TableRowResult row) {
       final url = row.referenceImageUrls.first;
       return Column(
@@ -3163,39 +3173,43 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       );
     }
 
+    const gap = 12.0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < minPairWidth * 2 + 12) {
-            // 화면이 좁으면 가로 2분할 대신 세로로 쌓아 표시.
+          final n = rows.length;
+          if (constraints.maxWidth < minItemWidth * n + gap * (n - 1)) {
+            // 화면이 좁으면 가로 배치 대신 세로로 쌓아 표시.
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                singleImage(a),
-                const SizedBox(height: 14),
-                singleImage(b),
+                for (var k = 0; k < rows.length; k++) ...[
+                  if (k != 0) const SizedBox(height: 14),
+                  singleImage(rows[k]),
+                ],
               ],
             );
           }
           // 요청("박스에서 사진만 들어가야돼"): Expanded는 자식(사진 박스)을
-          // 실제 크기와 무관하게 Row 폭의 절반까지 강제로 늘려서, 사진보다
-          // 넓어진 빈 박스 안에 사진이 왼쪽으로 치우쳐 보이고 오른쪽에 흰
-          // 여백이 남는 문제가 있었다. Flexible(fit: loose)로 바꿔 각 사진
-          // 박스가 자기 실제 비율만큼만 차지하도록 한다.
-          // [버그 수정] mainAxisAlignment: center였을 때 이 Row 전체(사진 2장
+          // 실제 크기와 무관하게 Row 폭의 n분의 1까지 강제로 늘려서, 사진보다
+          // 넓어진 빈 박스 안에 사진이 치우쳐 보이고 여백이 남는 문제가
+          // 있었다. Flexible(fit: loose)로 바꿔 각 사진 박스가 자기 실제
+          // 비율만큼만 차지하도록 한다.
+          // [버그 수정] mainAxisAlignment: center였을 때 이 Row 전체(사진
           // 묶음)가 카드 폭 전체 기준으로 "그룹으로 가운데 정렬"되어, 바로
-          // 아래 단독 사진(Heater Exhaust 등, Column crossAxisAlignment.start
-          // 로 왼쪽 정렬됨)의 제목과 시작 위치가 어긋나 "제목이 옆으로
-          // 치우쳐 보인다"는 문제가 있었다. start로 바꿔 모든 참고 사진
-          // 블록(쌍 배치/단독 배치)의 좌측 기준선을 통일한다.
+          // 위/아래 단독 사진(Column crossAxisAlignment.start로 왼쪽
+          // 정렬됨)의 제목과 시작 위치가 어긋나 "제목이 옆으로 치우쳐
+          // 보인다"는 문제가 있었다. start로 바꿔 모든 참고 사진 블록(그룹
+          // 배치/단독 배치)의 좌측 기준선을 통일한다.
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              Flexible(fit: FlexFit.loose, child: singleImage(a)),
-              const SizedBox(width: 12),
-              Flexible(fit: FlexFit.loose, child: singleImage(b)),
+              for (var k = 0; k < rows.length; k++) ...[
+                if (k != 0) const SizedBox(width: gap),
+                Flexible(fit: FlexFit.loose, child: singleImage(rows[k])),
+              ],
             ],
           );
         },
