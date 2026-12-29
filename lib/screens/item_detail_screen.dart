@@ -3003,9 +3003,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       // 가능 (예: ELEC SETTING/JUMPER는 0.7).
                       referenceImageFull(
                         row.referenceImageUrls[i],
+                        // [수정] 기존 240은 _rowReferenceImagePair()의 220과
+                        // 달라, 같은 항목 안에서 사진(Maglev Purge/Gas
+                        // Injector 쌍 vs Heater Exhaust 단독)의 표시 높이가
+                        // 서로 달라 보이는 문제가 있었다. 220으로 통일.
                         maxHeight: row.fullWidthImage
                             ? 480
-                            : 240 * item.referenceImageScale,
+                            : 220 * item.referenceImageScale,
                         maxWidth: row.fullWidthImage
                             ? null
                             : 420 * item.referenceImageScale,
@@ -3178,11 +3182,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           // 실제 크기와 무관하게 Row 폭의 절반까지 강제로 늘려서, 사진보다
           // 넓어진 빈 박스 안에 사진이 왼쪽으로 치우쳐 보이고 오른쪽에 흰
           // 여백이 남는 문제가 있었다. Flexible(fit: loose)로 바꿔 각 사진
-          // 박스가 자기 실제 비율만큼만 차지하고, 남는 공간은 비우지 않고
-          // Row가 필요한 만큼만 차지하도록(가운데 정렬) 한다.
+          // 박스가 자기 실제 비율만큼만 차지하도록 한다.
+          // [버그 수정] mainAxisAlignment: center였을 때 이 Row 전체(사진 2장
+          // 묶음)가 카드 폭 전체 기준으로 "그룹으로 가운데 정렬"되어, 바로
+          // 아래 단독 사진(Heater Exhaust 등, Column crossAxisAlignment.start
+          // 로 왼쪽 정렬됨)의 제목과 시작 위치가 어긋나 "제목이 옆으로
+          // 치우쳐 보인다"는 문제가 있었다. start로 바꿔 모든 참고 사진
+          // 블록(쌍 배치/단독 배치)의 좌측 기준선을 통일한다.
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
               Flexible(fit: FlexFit.loose, child: singleImage(a)),
               const SizedBox(width: 12),
