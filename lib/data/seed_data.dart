@@ -1163,6 +1163,28 @@ class SeedData {
             '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
           ),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_stator_align.jpg',
+          'assets/reference/maglev_scb_check.jpg',
+          'assets/reference/maglev_levitation_gain_check.jpg',
+          'assets/reference/maglev_motor_gain_check.jpg',
+          'assets/reference/maglev_phase_angle_set_check.jpg',
+          'assets/reference/maglev_hall_optimize_option.jpg',
+          'assets/reference/maglev_xyz_sensor_check.jpg',
+          'assets/reference/maglev_parking_para.jpg',
+          'assets/reference/maglev_current_limit_time_increase.jpg',
+        ],
+        referenceImageLabels: const [
+          'Stator Align',
+          'SCB Check',
+          'Maglev 부상 Gain Check',
+          'Maglev Motor Gain Check',
+          'Maglev Phase Angle Set Check',
+          'Maglev Hall Optimize Option',
+          'Maglev X,Y,Z Sensor Check',
+          '부상 Parking Para',
+          '전류제한시간증가',
+        ],
       ),
       _tableItem(
         id: 'lr_2_12_baseplate',
@@ -1204,6 +1226,27 @@ class SeedData {
               'assets/reference/pyro_io_pyrometer1.jpg',
               'assets/reference/pyro_io_pyrometer235.jpg',
             ],
+          ),
+          TableRowTemplate(
+            label: 'Cavity Factor Table',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/pyro_cavity_factor_table.jpg',
+            ],
+            imageNote:
+                '※ 각 Pyrometer Cavity factor table을 복사하여 Excel sheet에 순서대로 '
+                '붙여넣기. Excel sheet 첫 칸이 <Re-Calibration → OK>로 전환되면 Cavity '
+                'factor table 정상.',
+          ),
+          TableRowTemplate(
+            label: 'Gain Options',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/pyro_gain_options.jpg',
+            ],
+            imageNote:
+                '※ 12MP RTN 설비의 경우, 700℃ 이하에서 가장 높은 값 설정 (예: 654℃) / '
+                '12LR RTS 설비의 경우, 전체에서 가장 높은 값으로 설정 (예: 828℃)',
           ),
         ],
       ),
@@ -2983,6 +3026,15 @@ class SeedData {
             '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
           ),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_stator_align.jpg',
+          'assets/reference/maglev_scb_check.jpg',
+          'assets/reference/maglev_levitation_gain_check.jpg',
+          'assets/reference/maglev_motor_gain_check.jpg',
+          'assets/reference/maglev_phase_angle_set_check.jpg',
+          'assets/reference/maglev_hall_optimize_option.jpg',
+          'assets/reference/maglev_xyz_sensor_check.jpg',
+        ],
         referenceImageLabels: const [
           'Stator Align',
           'SCB Check',
@@ -4243,6 +4295,15 @@ class SeedData {
             '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
           ),
           _okRow('가감속 SW 확인', 'Sa00003,00007,00005,00005;'),
+        ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_stator_align.jpg',
+          'assets/reference/maglev_scb_check.jpg',
+          'assets/reference/maglev_levitation_gain_check.jpg',
+          'assets/reference/maglev_motor_gain_check.jpg',
+          'assets/reference/maglev_phase_angle_set_check.jpg',
+          'assets/reference/maglev_hall_optimize_option.jpg',
+          'assets/reference/maglev_xyz_sensor_check.jpg',
         ],
         referenceImageLabels: const [
           'Stator Align',
@@ -8473,6 +8534,28 @@ class SeedData {
             '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
           ),
         ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_stator_align.jpg',
+          'assets/reference/maglev_scb_check.jpg',
+          'assets/reference/maglev_levitation_gain_check.jpg',
+          'assets/reference/maglev_motor_gain_check.jpg',
+          'assets/reference/maglev_phase_angle_set_check.jpg',
+          'assets/reference/maglev_hall_optimize_option.jpg',
+          'assets/reference/maglev_xyz_sensor_check.jpg',
+          'assets/reference/maglev_parking_para.jpg',
+          'assets/reference/maglev_current_limit_time_increase.jpg',
+        ],
+        referenceImageLabels: const [
+          'Stator Align',
+          'SCB Check',
+          'Maglev 부상 Gain Check',
+          'Maglev Motor Gain Check',
+          'Maglev Phase Angle Set Check',
+          'Maglev Hall Optimize Option',
+          'Maglev X,Y,Z Sensor Check',
+          '부상 Parking Para',
+          '전류제한시간증가',
+        ],
       ),
       _tableItem(
         id: 'rtp_2_12_baseplate',
@@ -8514,6 +8597,27 @@ class SeedData {
               'assets/reference/pyro_io_pyrometer1.jpg',
               'assets/reference/pyro_io_pyrometer235.jpg',
             ],
+          ),
+          TableRowTemplate(
+            label: 'Cavity Factor Table',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/pyro_cavity_factor_table.jpg',
+            ],
+            imageNote:
+                '※ 각 Pyrometer Cavity factor table을 복사하여 Excel sheet에 순서대로 '
+                '붙여넣기. Excel sheet 첫 칸이 <Re-Calibration → OK>로 전환되면 Cavity '
+                'factor table 정상.',
+          ),
+          TableRowTemplate(
+            label: 'Gain Options',
+            specText: '사진 참조',
+            referenceImageUrls: const [
+              'assets/reference/pyro_gain_options.jpg',
+            ],
+            imageNote:
+                '※ 12MP RTN 설비의 경우, 700℃ 이하에서 가장 높은 값 설정 (예: 654℃) / '
+                '12LR RTS 설비의 경우, 전체에서 가장 높은 값으로 설정 (예: 828℃)',
           ),
         ],
       ),
@@ -10782,6 +10886,28 @@ class SeedData {
             '{{Sv00800}},{{06000,00010}},04999,04999,04999,05001;',
           ),
           _okRow('가감속 SW 확인', 'Sa00003,00007,00005,00005;'),
+        ],
+        referenceImageUrls: const [
+          'assets/reference/maglev_stator_align.jpg',
+          'assets/reference/maglev_scb_check.jpg',
+          'assets/reference/maglev_levitation_gain_check.jpg',
+          'assets/reference/maglev_motor_gain_check.jpg',
+          'assets/reference/maglev_phase_angle_set_check.jpg',
+          'assets/reference/maglev_hall_optimize_option.jpg',
+          'assets/reference/maglev_xyz_sensor_check.jpg',
+          'assets/reference/maglev_parking_para.jpg',
+          'assets/reference/maglev_current_limit_time_increase.jpg',
+        ],
+        referenceImageLabels: const [
+          'Stator Align',
+          'SCB Check',
+          'Maglev 부상 Gain Check',
+          'Maglev Motor Gain Check',
+          'Maglev Phase Angle Set Check',
+          'Maglev Hall Optimize Option',
+          'Maglev X,Y,Z Sensor Check',
+          '부상 Parking Para',
+          '전류제한시간증가',
         ],
       ),
       _tableItem(

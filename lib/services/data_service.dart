@@ -457,7 +457,7 @@ class DataService extends ChangeNotifier {
     // 이미 수정했으나 seedVersion을 올리지 않아 기존에 시딩된 기기/브라우저
     // (Hive 로컬 DB)에는 반영되지 않았던 문제. seedVersion을 올려
     // _templatesBox를 강제 재시딩한다.
-    const seedVersion = 72;
+    const seedVersion = 73;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -611,6 +611,7 @@ class DataService extends ChangeNotifier {
     _resyncGasBoxDpRows();
     _resyncHotCycleTestRows();
     _resyncElecSettingJumperColumns();
+    _resyncPyroCavityGainRows();
     notifyListeners();
   }
 
@@ -691,6 +692,26 @@ class DataService extends ChangeNotifier {
 
   void _resyncMaglevReferenceRows() {
     for (final templateId in _kMaglevReferenceRowTemplateIds) {
+      _resyncRowsByLabel(templateId);
+    }
+  }
+
+  /// 버그 수정(v73): Pyrometer Setting Check의 "Cavity Factor Table"/
+  /// "Gain Options" 참고사진 2개 행이 과거 "불필요한 항목"으로 오판되어
+  /// 삭제되었다가, 원본 PDF(LR 33~34p, RPNA 27p) 재대조 결과 복원이
+  /// 필요함을 확인하여 다시 추가했다. 최신 템플릿 기준(행 2개 추가)으로
+  /// 기존 세션에 누락된 행을 라벨 매칭으로 복원한다(_resyncRowsByLabel
+  /// 재사용).
+  static const List<String> _kPyroCavityGainTemplateIds = [
+    'lr_2_13_pyro_setting',
+    'rtp_2_13_pyro_setting',
+    'lprr_2_13_pyro_setting',
+    'rpna_kr_2_13_pyro_setting',
+    'rpna_os_2_13_pyro_setting',
+  ];
+
+  void _resyncPyroCavityGainRows() {
+    for (final templateId in _kPyroCavityGainTemplateIds) {
       _resyncRowsByLabel(templateId);
     }
   }
