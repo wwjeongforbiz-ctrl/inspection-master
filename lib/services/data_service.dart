@@ -594,6 +594,7 @@ class DataService extends ChangeNotifier {
     sessions.sort((a, b) => b.startedAt.compareTo(a.startedAt));
     _cleanupStaleReferenceImages();
     _renameLegacyElecSettingRowLabels();
+    _resyncApcModelTypo();
     _resyncItemTextFromTemplates();
     _resyncItemPhotoSlots();
     _cleanupStaleEsdItems();
@@ -1423,6 +1424,32 @@ class DataService extends ChangeNotifier {
     '-7A13 WATER FLOW METER(HTR): 설정값(PM1 N/A)':
         '-7A13 WATER FLOW METER(HTR): 설정값',
   };
+
+  // v70: [버그 수정] RPNA(국내/해외) 2.10 APC Serial Number Check의 Model이
+  // 원본 문서 대조 결과 T3BIB-34610이 아니라 T2BA-35723임이 확인되어
+  // seed_data.dart는 수정했지만, 세션 보존 정책상 이미 생성된 기존 세션의
+  // TableRowResult.modelLabel은 예전 값이 그대로 남아 화면에 계속 구버전
+  // 값이 표시되는 문제가 있었다(제보: "아직 T3~인데 Model이"). 정확히
+  // 구버전 오타값(T3BIB-34610)과 일치하는 행만 새 값으로 교체한다(사용자가
+  // 이미 다른 값으로 직접 수정한 행은 덮어쓰지 않음).
+  void _resyncApcModelTypo() {
+    const oldValue = 'T3BIB-34610';
+    const newValue = 'T2BA-35723';
+    for (final session in sessions) {
+      var changed = false;
+      for (final item in session.items) {
+        for (final row in item.tableRows) {
+          if (row.modelLabel == oldValue) {
+            row.modelLabel = newValue;
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        _sessionsBox.put(session.id, session.toJson());
+      }
+    }
+  }
 
   void _renameLegacyElecSettingRowLabels() {
     for (final session in sessions) {
