@@ -10178,6 +10178,7 @@ class SeedData {
           'assets/reference/rpna_label_pcw_flowmeter_new.jpg',
           'assets/reference/rpna_label_fan.jpg',
           'assets/reference/rpna_label_spec.jpg',
+          'assets/reference/rpna_label_maglev_controller_fan.jpg',
         ],
         referenceImageLabels: const [
           'CP 공압 Line',
@@ -10187,6 +10188,7 @@ class SeedData {
           'PCW 유량계',
           'Fan',
           'SPEC 라벨',
+          'Maglev Controller Fan',
         ],
       ),
       _tableItem(
