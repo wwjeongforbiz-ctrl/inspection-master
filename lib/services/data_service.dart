@@ -451,7 +451,13 @@ class DataService extends ChangeNotifier {
     // 다 지워져 있는데?"). hideSpecColumn 제거 + specColumnScale:3.0으로
     // Spec 열 폭 확대. 기존 세션도 item-level resync(hideSpecColumn/
     // specColumnScale 비교)로 자동 동기화됨.
-    const seedVersion = 66;
+    // v67: RPNA(국내/해외) 1.5 표시 Label 부착 확인 항목에 원본 PDF 8번째
+    // 사진인 "Maglev Controller Fan"이 빠져있던 버그 수정(제보: "RPNA
+    // 보면 Maglev Controller Fan 사진 있는데 앱에는 안 나온다"). 코드는
+    // 이미 수정했으나 seedVersion을 올리지 않아 기존에 시딩된 기기/브라우저
+    // (Hive 로컬 DB)에는 반영되지 않았던 문제. seedVersion을 올려
+    // _templatesBox를 강제 재시딩한다.
+    const seedVersion = 67;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
