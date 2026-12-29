@@ -1239,32 +1239,25 @@ class SeedData {
               'assets/reference/pyro_setting_advanced.jpg',
             ],
           ),
+          // [수정] 원본 PDF(LR 33~34p, RPNA 26~27p) 재대조 결과, 체크
+          // 항목은 "Set up 항목"/"I/O Definitions" 2개뿐이며 Cavity Factor
+          // Table/Gain Options은 별도 번호의 체크 항목이 아니라 Setup 트리
+          // 하위 화면(I/O Definitions 사진 바로 다음 페이지에 이어지는
+          // 참고 자료)이다. 독립 행(3,4번)으로 추가했던 것은 오류이므로
+          // 제거하고, I/O Definitions 행의 참고사진에 통합한다.
           TableRowTemplate(
             label: 'I/O Definitions',
             specText: '사진 참조',
             referenceImageUrls: const [
               'assets/reference/pyro_io_pyrometer1.jpg',
               'assets/reference/pyro_io_pyrometer235.jpg',
-            ],
-          ),
-          TableRowTemplate(
-            label: 'Cavity Factor Table',
-            specText: '사진 참조',
-            referenceImageUrls: const [
               'assets/reference/pyro_cavity_factor_table.jpg',
+              'assets/reference/pyro_gain_options.jpg',
             ],
             imageNote:
                 '※ 각 Pyrometer Cavity factor table을 복사하여 Excel sheet에 순서대로 '
                 '붙여넣기. Excel sheet 첫 칸이 <Re-Calibration → OK>로 전환되면 Cavity '
-                'factor table 정상.',
-          ),
-          TableRowTemplate(
-            label: 'Gain Options',
-            specText: '사진 참조',
-            referenceImageUrls: const [
-              'assets/reference/pyro_gain_options.jpg',
-            ],
-            imageNote:
+                'factor table 정상.\n'
                 '※ 12MP RTN 설비의 경우, 700℃ 이하에서 가장 높은 값 설정 (예: 654℃) / '
                 '12LR RTS 설비의 경우, 전체에서 가장 높은 값으로 설정 (예: 828℃)',
           ),
@@ -8614,32 +8607,22 @@ class SeedData {
               'assets/reference/pyro_setting_advanced.jpg',
             ],
           ),
+          // [수정] 원본 PDF 재대조 결과, 체크 항목은 "Set up 항목"/
+          // "I/O Definitions" 2개뿐이며 Cavity Factor Table/Gain Options은
+          // 별도 참고사진이다. I/O Definitions 행에 통합한다.
           TableRowTemplate(
             label: 'I/O Definitions',
             specText: '사진 참조',
             referenceImageUrls: const [
               'assets/reference/pyro_io_pyrometer1.jpg',
               'assets/reference/pyro_io_pyrometer235.jpg',
-            ],
-          ),
-          TableRowTemplate(
-            label: 'Cavity Factor Table',
-            specText: '사진 참조',
-            referenceImageUrls: const [
               'assets/reference/pyro_cavity_factor_table.jpg',
+              'assets/reference/pyro_gain_options.jpg',
             ],
             imageNote:
                 '※ 각 Pyrometer Cavity factor table을 복사하여 Excel sheet에 순서대로 '
                 '붙여넣기. Excel sheet 첫 칸이 <Re-Calibration → OK>로 전환되면 Cavity '
-                'factor table 정상.',
-          ),
-          TableRowTemplate(
-            label: 'Gain Options',
-            specText: '사진 참조',
-            referenceImageUrls: const [
-              'assets/reference/pyro_gain_options.jpg',
-            ],
-            imageNote:
+                'factor table 정상.\n'
                 '※ 12MP RTN 설비의 경우, 700℃ 이하에서 가장 높은 값 설정 (예: 654℃) / '
                 '12LR RTS 설비의 경우, 전체에서 가장 높은 값으로 설정 (예: 828℃)',
           ),

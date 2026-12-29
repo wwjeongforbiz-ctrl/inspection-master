@@ -463,7 +463,13 @@ class DataService extends ChangeNotifier {
     // 각 해당 항목(기본 항목/Gain Check/Motor Gain/Hall Optimize/XYZ Sensor)
     // 아래로 재분배했다(VAC 계열: LR/RTP/RPNA_KR; LPRR/RPNA_OS는 자동 전파).
     // seedVersion을 올려 _templatesBox를 재시딩한다.
-    const seedVersion = 74;
+    // v75: [버그 수정, 정정] 원본 PDF 재대조 결과 Pyrometer Setting Check의
+    // "Cavity Factor Table"/"Gain Options"는 별도 체크 항목이 아니라
+    // "I/O Definitions" 참고사진에 포함되는 화면이었음을 확인. 직전
+    // 수정(v73)에서 독립 행으로 잘못 추가한 것을 제거하고 I/O Definitions
+    // 행의 참고사진으로 통합한다. seedVersion을 올려 _templatesBox를
+    // 재시딩한다.
+    const seedVersion = 75;
     if (_metaBox.get('seedVersion') != seedVersion) {
       await _customersBox.clear();
       await _sitesBox.clear();
@@ -618,6 +624,7 @@ class DataService extends ChangeNotifier {
     _resyncHotCycleTestRows();
     _resyncElecSettingJumperColumns();
     _resyncPyroCavityGainRows();
+    _removePyroCavityGainDummyRows();
     notifyListeners();
   }
 
@@ -719,6 +726,29 @@ class DataService extends ChangeNotifier {
   void _resyncPyroCavityGainRows() {
     for (final templateId in _kPyroCavityGainTemplateIds) {
       _resyncRowsByLabel(templateId);
+    }
+  }
+
+  /// [버그 수정, 정정] 원본 PDF(LR 33~34p, RPNA 26~27p)를 다시 정밀 대조한
+  /// 결과, Pyrometer Setting Check의 체크 항목은 "Set up 항목"/
+  /// "I/O Definitions" 2개뿐이고 "Cavity Factor Table"/"Gain Options"는
+  /// 별도 번호의 체크 항목이 아니라 I/O Definitions 바로 뒤에 이어지는
+  /// 참고사진(Setup 트리 하위 화면)이었다. 직전 수정에서 이를 독립된
+  /// 3,4번 행으로 잘못 추가했으므로 템플릿에서 제거하고(완료), 그 사이
+  /// 생성된 기존 세션에 남아있는 더미 행도 함께 제거한다.
+  void _removePyroCavityGainDummyRows() {
+    const labels = {'Cavity Factor Table', 'Gain Options'};
+    for (final session in sessions) {
+      for (final item in session.items) {
+        if (!_kPyroCavityGainTemplateIds.contains(item.templateId)) continue;
+        final before = item.tableRows.length;
+        item.tableRows = item.tableRows
+            .where((r) => !labels.contains(r.label))
+            .toList();
+        if (item.tableRows.length != before) {
+          _sessionsBox.put(session.id, session.toJson());
+        }
+      }
     }
   }
 
